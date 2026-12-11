@@ -11,6 +11,14 @@ Disponível em duas versões:
 
 ## Como jogar
 
+**Opção 1 — .exe (Windows):** baixe na [página de releases](https://github.com/Leogamer0511/leo-battlefielders/releases/latest):
+- `Battlefielders-2D-win64.zip` → versão 2D, roda **sem internet**
+- `Battlefielders-3D-win64.zip` → versão 3D, precisa de **internet** (carrega o Three.js de CDN)
+
+Extraia o zip e execute `Battlefielders-2D.exe` (ou `Battlefielders-3D.exe`).
+
+**Opção 2 — navegador:**
+
 1. Baixe `battlefielders.html` (2D) ou `battlefielders-3d.html` (3D)
 2. Abra no navegador (duplo clique)
 3. Escolha o modo: **Solo** (vs 20), **Duplas** (+1 aliado) ou **Squads** (+3 aliados)
@@ -48,6 +56,20 @@ No modo online:
 - `Esc` sai da partida
 
 > Como o jogo é estático, o servidor precisa rodar na sua máquina/VM (localhost, rede local ou qualquer host Node). Não dá para hospedar o servidor no GitHub Pages — só os arquivos do jogo.
+
+> No `.exe` também funciona: rode o servidor (`node server.js`) e informe o endereço na janelinha que abre ao clicar em 🌐 JOGAR ONLINE.
+
+## Versão Windows (.exe)
+
+As duas versões são empacotadas com Electron (janela própria, sem navegador):
+
+```bash
+cd desktop
+npm install
+npm run build
+```
+
+Os executáveis saem na pasta `dist/` (`Battlefielders-2D-win32-x64/Battlefielders-2D.exe` e `Battlefielders-3D-win32-x64/Battlefielders-3D.exe`). O build roda em qualquer sistema (Linux, macOS ou Windows) e gera o `.exe` para Windows 64 bits.
 
 ## Tela principal (lobby)
 

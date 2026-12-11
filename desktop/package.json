@@ -1,0 +1,13 @@
+{
+  "name": "battlefielders-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Empacotador desktop (.exe) do Battlefielders",
+  "main": "main.js",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6"
+  }
+}

@@ -908,8 +908,36 @@ function lootNet(itens){
   for(const l of loot)scene.remove(l.mesh);
   loot=itens.map(it=>criarLoot({tipo:it.tipo,wkey:it.wkey,i:it.i},it.x,it.y));
 }
-function conectarOnline(){
-  const url=prompt('Endereço do servidor (ws://IP:porta):','ws://localhost:8080');
+function pedirTexto(titulo,padrao){
+  return new Promise(res=>{
+    const ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;background:rgba(5,10,25,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:50;font-family:Arial';
+    const t=document.createElement('div');
+    t.style.cssText='color:#fff;font-size:18px;font-weight:bold;text-shadow:1px 1px 2px #000';
+    t.textContent=titulo;
+    const inp=document.createElement('input');
+    inp.value=padrao||'';
+    inp.style.cssText='width:min(420px,80vw);background:rgba(0,0,0,.6);border:2px solid #ffd23f;border-radius:8px;color:#fff;padding:10px 14px;font-size:15px;outline:none;text-align:center';
+    const linha=document.createElement('div');
+    linha.style.cssText='display:flex;gap:10px';
+    function botao(txt,cor,fn){
+      const b=document.createElement('button');
+      b.textContent=txt;
+      b.style.cssText='cursor:pointer;border:none;border-radius:8px;padding:10px 22px;font-size:14px;font-weight:bold;color:#050a19;background:'+cor;
+      b.onclick=fn;
+      return b;
+    }
+    function fechar(v){ov.remove();res(v)}
+    inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')fechar(inp.value.trim()||null);else if(e.key==='Escape')fechar(null)};
+    linha.appendChild(botao('✅ Conectar','#ffd23f',()=>fechar(inp.value.trim()||null)));
+    linha.appendChild(botao('✖ Cancelar','#ff5b68',()=>fechar(null)));
+    ov.appendChild(t);ov.appendChild(inp);ov.appendChild(linha);
+    document.body.appendChild(ov);
+    setTimeout(()=>inp.focus(),50);
+  });
+}
+async function conectarOnline(){
+  const url=await pedirTexto('Endereço do servidor (ws://IP:porta)','ws://localhost:8080');
   if(!url)return;
   iniciarMusica();
   document.getElementById('menu').style.display='none';
