@@ -27,6 +27,16 @@ Disponível em duas versões:
 
 A versão `battlefielders-3d.html` tem os mesmos modos, armas, kits, zona e minimapa da 2D, com câmera em terceira pessoa, mapa maior (2000×1200) e obstáculos em profundidade. A mira usa raycast do mouse no cenário — os controles são idênticos.
 
+## Tela principal (lobby)
+
+As duas versões abrem com um lobby no estilo battle royale:
+
+- **Logo** com gradiente e fundo animado
+- **Cards de modo** selecionáveis: Solo, Duplas e Squads (o modo escolhido fica salvo)
+- **Perfil**: apelido editável com avatar (salvo no navegador via localStorage)
+- **Estatísticas**: vitórias, abates e partidas acumuladas
+- Botão **INICIAR PARTIDA** e painel **COMO JOGAR** com os controles
+
 ## Recursos
 
 - **Modos de jogo**: Solo, Duplas e Squads — aliados de IA lutam ao seu lado

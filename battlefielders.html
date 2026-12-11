@@ -16,6 +16,39 @@
   .overlay button:hover{background:#ff5b68;transform:scale(1.03)}
   .overlay button.secundario{background:#2b3a67}
   .overlay button.secundario:hover{background:#3d4f8a}
+  .lobby{background:linear-gradient(135deg,#071022 0%,#0d2140 45%,#123a2e 100%);padding:20px}
+  @keyframes flutuar{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.15)}}
+  .lobby-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .glow{position:absolute;border-radius:50%;filter:blur(60px);opacity:.5}
+  .g1{width:420px;height:420px;background:rgba(230,57,70,.2);top:-120px;left:-100px;animation:flutuar 9s ease-in-out infinite}
+  .g2{width:520px;height:520px;background:rgba(255,210,63,.15);bottom:-160px;right:-120px;animation:flutuar 12s ease-in-out infinite reverse}
+  .g3{width:380px;height:380px;background:rgba(76,201,240,.13);top:30%;left:55%;animation:flutuar 10s ease-in-out infinite}
+  .topbar{position:absolute;top:16px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+  .versao{color:#7f95b5;font-size:13px;letter-spacing:1px}
+  .jogador{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);padding:6px 14px 6px 6px;border-radius:30px}
+  .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#e63946,#ff8f5b);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;color:#fff}
+  #nick{background:transparent;border:none;outline:none;color:#fff;font-size:15px;width:110px;font-family:inherit}
+  .logo{font-size:64px;margin:60px 0 0;letter-spacing:2px;background:linear-gradient(180deg,#fff,#ffd23f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 14px rgba(255,210,63,.35));z-index:2;position:relative}
+  .logo span{background:linear-gradient(180deg,#ff8f5b,#e63946);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .slogan{color:#aebcd6;margin:6px 0 26px;z-index:2;position:relative}
+  .modos{display:flex;gap:14px;z-index:2;flex-wrap:wrap;justify-content:center;position:relative}
+  .modo{width:175px;padding:18px 12px;border-radius:14px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);cursor:pointer;text-align:center;transition:.15s}
+  .modo:hover{transform:translateY(-4px);background:rgba(255,255,255,.1)}
+  .modo.sel{border-color:#ffd23f;background:rgba(255,210,63,.12);box-shadow:0 0 24px rgba(255,210,63,.25)}
+  .modo-icone{font-size:34px}
+  .modo-nome{font-size:20px;font-weight:bold;color:#fff;margin:6px 0 4px;letter-spacing:1px}
+  .modo-desc{font-size:12.5px;color:#9fb2cf}
+  .stats{margin:22px 0 8px;color:#cfd8ff;font-size:15px;background:rgba(0,0,0,.25);padding:8px 22px;border-radius:20px;z-index:2;position:relative}
+  .botoes-lobby{display:flex;flex-direction:column;gap:10px;align-items:center;z-index:2;position:relative}
+  button.jogar{background:linear-gradient(180deg,#ffd23f,#f5a623);color:#3a2200;font-weight:bold;font-size:24px;padding:16px 70px;border:none;border-radius:12px;cursor:pointer;box-shadow:0 6px 0 #b97a00,0 10px 24px rgba(0,0,0,.4);letter-spacing:1px;min-width:0}
+  button.jogar:hover{filter:brightness(1.08);transform:none}
+  button.jogar:active{transform:translateY(4px);box-shadow:0 2px 0 #b97a00}
+  button.como{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#cfd8ff;font-size:15px;padding:10px 30px;border-radius:10px;cursor:pointer;min-width:0}
+  button.como:hover{background:rgba(255,255,255,.15);transform:none}
+  table.controles{border-collapse:collapse;margin:10px 0 20px;font-size:17px}
+  table.controles td{padding:8px 18px;border-bottom:1px solid rgba(255,255,255,.12);color:#dfe8ff;text-align:left}
+  table.controles td:first-child{color:#ffd23f;font-weight:bold;text-align:center}
+  #ajuda{display:none}
   #over{display:none}
   #over h1{font-size:52px}
   .botoes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -26,19 +59,46 @@
 <div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span></div>
 <div id="zone">ZONA fecha em <span id="zt">10</span>s</div>
 <div id="toast"></div>
-<div id="menu" class="overlay">
-  <h1>BATTLEFIELDERS</h1>
-  <p>Battle royale — último time de pé vence!</p>
-  <button onclick="iniciar('solo')">👤 SOLO <small>(vs 20)</small></button>
-  <button onclick="iniciar('duos')">👥 DUPLAS <small>(+1 aliado)</small></button>
-  <button onclick="iniciar('squads')">🎮 SQUADS <small>(+3 aliados)</small></button>
+<div id="menu" class="overlay lobby">
+  <div class="lobby-bg"><span class="glow g1"></span><span class="glow g2"></span><span class="glow g3"></span></div>
+  <div class="topbar">
+    <span class="versao">BATTLEFIELDERS v1.0</span>
+    <div class="jogador">
+      <div class="avatar" id="avatar">J</div>
+      <input id="nick" maxlength="14" spellcheck="false" title="Seu apelido">
+    </div>
+  </div>
+  <h1 class="logo">BATTLE<span>FIELDERS</span></h1>
+  <p class="slogan">Monte seu esquadrão e seja o último de pé!</p>
+  <div class="modos">
+    <div class="modo" data-modo="solo" onclick="selecionarModo('solo')"><div class="modo-icone">👤</div><div class="modo-nome">SOLO</div><div class="modo-desc">Você contra 20 inimigos</div></div>
+    <div class="modo" data-modo="duos" onclick="selecionarModo('duos')"><div class="modo-icone">👥</div><div class="modo-nome">DUPLAS</div><div class="modo-desc">Dupla contra 10 duplas</div></div>
+    <div class="modo" data-modo="squads" onclick="selecionarModo('squads')"><div class="modo-icone">🎮</div><div class="modo-nome">SQUADS</div><div class="modo-desc">4 contra 5 squads</div></div>
+  </div>
+  <div class="stats" id="lobbyStats"></div>
+  <div class="botoes-lobby">
+    <button class="jogar" onclick="iniciarPartida()">▶ INICIAR PARTIDA</button>
+    <button class="como" onclick="mostrarAjuda()">❔ COMO JOGAR</button>
+  </div>
+</div>
+<div id="ajuda" class="overlay">
+  <h1 style="font-size:38px">COMO JOGAR</h1>
+  <table class="controles">
+    <tr><td>W A S D</td><td>Mover</td></tr>
+    <tr><td>Mouse</td><td>Mirar</td></tr>
+    <tr><td>Clique (segurar)</td><td>Atirar</td></tr>
+    <tr><td>1 / 2 / 3</td><td>Trocar de arma</td></tr>
+    <tr><td>Q ou E</td><td>Usar kit médico</td></tr>
+  </table>
+  <p class="slogan">💡 Fique dentro da zona segura! Caixas bloqueiam balas — use como cobertura.</p>
+  <button class="como" onclick="fecharAjuda()">VOLTAR</button>
 </div>
 <div id="over" class="overlay">
   <h1 id="otitle">VOCÊ MORREU</h1>
   <p id="ostats"></p>
   <div class="botoes">
     <button onclick="reiniciar()">JOGAR DE NOVO</button>
-    <button class="secundario" onclick="trocarModo()">TROCAR MODO</button>
+    <button class="secundario" onclick="trocarModo()">MENU PRINCIPAL</button>
   </div>
 </div>
 <script>
@@ -59,6 +119,24 @@ onkeydown=e=>{
   }
 };
 onkeyup=e=>KEY[e.key.toLowerCase()]=false;
+
+let modoSel='solo';
+function statsCarregar(){try{return JSON.parse(localStorage.getItem('bf_stats'))||{p:0,v:0,a:0}}catch(e){return{p:0,v:0,a:0}}}
+function statsSalvar(s){localStorage.setItem('bf_stats',JSON.stringify(s))}
+function atualizarLobby(){
+  const s=statsCarregar();
+  document.getElementById('lobbyStats').innerHTML=`🏆 ${s.v} vitórias &nbsp;•&nbsp; 💀 ${s.a} abates &nbsp;•&nbsp; 🎮 ${s.p} partidas`;
+}
+function selecionarModo(m){
+  modoSel=m;localStorage.setItem('bf_modo',m);
+  document.querySelectorAll('.modo').forEach(el=>el.classList.toggle('sel',el.dataset.modo===m));
+}
+function iniciarPartida(){novoJogo(modoSel)}
+function mostrarAjuda(){document.getElementById('ajuda').style.display='flex'}
+function fecharAjuda(){document.getElementById('ajuda').style.display='none'}
+function registrarStats(venceu){
+  const s=statsCarregar();s.p++;s.a+=kills;if(venceu)s.v++;statsSalvar(s);
+}
 
 const WEAPONS={
   pistola:{nome:'Pistola',dano:14,cd:12,spd:11,spread:0.05,pellets:1,cor:'#ffd23f'},
@@ -125,6 +203,7 @@ function iniciar(m){novoJogo(m)}
 function reiniciar(){novoJogo(mode)}
 function trocarModo(){
   document.getElementById('over').style.display='none';
+  atualizarLobby();
   document.getElementById('menu').style.display='flex';
 }
 
@@ -269,6 +348,7 @@ function update(){
 
 function fim(venceu){
   running=false;
+  registrarStats(venceu);
   const equipesVivas=new Set(ents.filter(e=>e.hp>0).map(e=>e.team)).size;
   const colocacao=venceu?1:equipesVivas+1;
   const total=enemyTeams+1;
@@ -372,6 +452,16 @@ function desenharLutador(p,cor){
 }
 
 function loop(){update();draw();requestAnimationFrame(loop)}
+const nickEl=document.getElementById('nick');
+nickEl.value=localStorage.getItem('bf_nick')||'Jogador';
+function salvarNick(){
+  const n=nickEl.value.trim()||'Jogador';
+  nickEl.value=n;localStorage.setItem('bf_nick',n);
+  document.getElementById('avatar').textContent=n[0].toUpperCase();
+}
+nickEl.addEventListener('input',salvarNick);
+selecionarModo(localStorage.getItem('bf_modo')||'solo');
+salvarNick();atualizarLobby();
 zone={x:W/2,y:H/2,r:Math.max(W,H)*0.75,timer:10*60,shrinking:false};
 loop();
 </script>
