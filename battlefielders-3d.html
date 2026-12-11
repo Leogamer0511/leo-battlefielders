@@ -12,22 +12,22 @@
   #mini{position:fixed;bottom:14px;right:14px;border:1px solid rgba(255,255,255,.3);border-radius:4px;pointer-events:none}
   .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,10,25,.9);color:#fff;z-index:10}
   .overlay h1{font-size:56px;margin:0 0 6px;color:#ffd23f;text-shadow:2px 2px 4px #000}
-  .overlay p{font-size:18px;margin:4px 0;color:#cfd8ff}
-  .overlay button{margin:8px;padding:14px 44px;font-size:20px;background:#e63946;color:#fff;border:none;border-radius:10px;cursor:pointer;min-width:280px}
-  .overlay button:hover{background:#ff5b68;transform:scale(1.03)}
-  .overlay button.secundario{background:#2b3a67}
-  .overlay button.secundario:hover{background:#3d4f8a}
-  .lobby{background:linear-gradient(135deg,#071022 0%,#0d2140 45%,#123a2e 100%);padding:20px}
+  .overlay p{font-size:18px;margin:4px 0;color:#f2e9cf}
+  .overlay button{margin:8px;padding:14px 44px;font-size:20px;background:linear-gradient(180deg,#ffd23f,#f5a623);color:#3a2200;font-weight:bold;border:none;border-radius:10px;cursor:pointer;min-width:280px}
+  .overlay button:hover{filter:brightness(1.1);transform:scale(1.03)}
+  .overlay button.secundario{background:rgba(255,255,255,.08);color:#f2e9cf;border:1px solid rgba(255,210,63,.4)}
+  .overlay button.secundario:hover{background:rgba(255,210,63,.18)}
+  .lobby{background:linear-gradient(135deg,#0e0c07 0%,#1a1408 50%,#0e0c07 100%);padding:20px}
   @keyframes flutuar{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.15)}}
   .lobby-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
   .glow{position:absolute;border-radius:50%;filter:blur(60px);opacity:.5}
-  .g1{width:420px;height:420px;background:rgba(230,57,70,.2);top:-120px;left:-100px;animation:flutuar 9s ease-in-out infinite}
+  .g1{width:420px;height:420px;background:rgba(255,210,63,.18);top:-120px;left:-100px;animation:flutuar 9s ease-in-out infinite}
   .g2{width:520px;height:520px;background:rgba(255,210,63,.15);bottom:-160px;right:-120px;animation:flutuar 12s ease-in-out infinite reverse}
-  .g3{width:380px;height:380px;background:rgba(76,201,240,.13);top:30%;left:55%;animation:flutuar 10s ease-in-out infinite}
+  .g3{width:380px;height:380px;background:rgba(255,255,255,.1);top:30%;left:55%;animation:flutuar 10s ease-in-out infinite}
   .topbar{position:absolute;top:16px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center;z-index:2}
-  .versao{color:#7f95b5;font-size:13px;letter-spacing:1px}
+  .versao{color:#c9b98f;font-size:13px;letter-spacing:1px}
   .jogador{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);padding:6px 14px 6px 6px;border-radius:30px}
-  .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#e63946,#ff8f5b);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;color:#fff}
+  .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ffd23f,#f5a623);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;color:#3a2200}
   .nickTxt{color:#fff;font-weight:bold;font-size:15px;text-shadow:1px 1px 2px #000}
   .sair{cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;margin-left:6px}
   .sair:hover{background:rgba(255,255,255,.15)}
@@ -54,9 +54,10 @@
   .skinCard button{cursor:pointer;border:none;border-radius:8px;background:#ffd23f;color:#3a2200;font-weight:bold;font-size:12px;padding:6px 12px}
   .skinCard button:disabled{background:rgba(255,255,255,.15);color:#8fa0bd;cursor:default}
   .swatch{width:46px;height:46px;border-radius:50%;border:4px solid}
-  .logo{font-size:44px;margin:52px 0 0;letter-spacing:2px;background:linear-gradient(180deg,#fff,#ffd23f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 14px rgba(255,210,63,.35));z-index:2;position:relative}
-  .logo span{background:linear-gradient(180deg,#ff8f5b,#e63946);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .slogan{color:#aebcd6;margin:2px 0 12px;z-index:2;position:relative}
+  .logo{font-size:46px;margin:40px 0 0;font-weight:900;letter-spacing:2px;color:#fff;-webkit-text-stroke:3px #f0b429;paint-order:stroke fill;text-shadow:0 3px 0 #d99a00,0 6px 0 #a86e00,0 12px 26px rgba(255,190,40,.4);z-index:2;position:relative}
+  .logo::before{content:'👑';display:block;font-size:38px;-webkit-text-stroke:0;text-shadow:none;margin-bottom:-4px;filter:drop-shadow(0 5px 12px rgba(255,190,40,.55))}
+  .logo span{background:linear-gradient(180deg,#fff3c4,#ffc61a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .slogan{color:#f2e9cf;margin:2px 0 12px;z-index:2;position:relative}
   .modos{display:flex;gap:10px;z-index:2;flex-wrap:wrap;justify-content:center;position:relative}
   .modo{width:150px;padding:12px 8px;border-radius:14px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);cursor:pointer;text-align:center;transition:.15s}
   .modo:hover{transform:translateY(-4px);background:rgba(255,255,255,.1)}
@@ -71,8 +72,8 @@
   button.jogar:active{transform:translateY(4px);box-shadow:0 2px 0 #b97a00}
   button.como{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#cfd8ff;font-size:15px;padding:10px 30px;border-radius:10px;cursor:pointer;min-width:0}
   button.como:hover{background:rgba(255,255,255,.15);transform:none}
-  button.online{background:#1d3557;border:1px solid #457b9d;color:#a8dadc;font-size:14px;padding:10px 30px;border-radius:12px;cursor:pointer;min-width:0}
-  button.online:hover{background:#2b4a7a;transform:none}
+  button.online{background:rgba(255,210,63,.1);border:1px solid rgba(255,210,63,.5);color:#ffd23f;font-size:14px;padding:10px 30px;border-radius:12px;cursor:pointer;min-width:0}
+  button.online:hover{background:rgba(255,210,63,.22);transform:none}
   table.controles{border-collapse:collapse;margin:10px 0 20px;font-size:17px}
   table.controles td{padding:8px 18px;border-bottom:1px solid rgba(255,255,255,.12);color:#dfe8ff;text-align:left}
   table.controles td:first-child{color:#ffd23f;font-weight:bold;text-align:center}
