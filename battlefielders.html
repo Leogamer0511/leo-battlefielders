@@ -179,6 +179,7 @@
     <div class="modo" data-modo="duos" onclick="selecionarModo('duos')"><div class="modo-icone">👥</div><div class="modo-nome">DUPLAS</div><div class="modo-desc">Dupla contra 10 duplas</div></div>
     <div class="modo" data-modo="squads" onclick="selecionarModo('squads')"><div class="modo-icone">🎮</div><div class="modo-nome">SQUADS</div><div class="modo-desc">4 contra 5 squads</div></div>
   </div>
+    <button class="lbtn" id="btnMapa" onclick="trocarMapa()">🗺️ MAPA: ALEATÓRIO</button>
     <div class="stats" id="lobbyStats"></div>
     <div class="botoes-lobby">
       <button class="jogar" onclick="iniciarPartida()">▶ INICIAR PARTIDA</button>
@@ -303,6 +304,20 @@ function atualizarLobby(){
 function selecionarModo(m){
   modoSel=m;localStorage.setItem('bf_modo',m);
   document.querySelectorAll('.modo').forEach(el=>el.classList.toggle('sel',el.dataset.modo===m));
+}
+let mapaSel=String(localStorage.getItem('bf_mapa')||'aleatorio');
+function trocarMapa(){
+  const opts=['aleatorio','0','1','2','3'];
+  mapaSel=opts[(opts.indexOf(mapaSel)+1)%opts.length];
+  localStorage.setItem('bf_mapa',mapaSel);
+  atualizarBtnMapa();
+}
+function atualizarBtnMapa(){
+  document.getElementById('btnMapa').textContent=mapaSel==='aleatorio'?'🗺️ MAPA: ALEATÓRIO':'🗺️ MAPA: '+MAPAS[+mapaSel].nome.toUpperCase();
+}
+function escolherMapa(){
+  if(mapaSel!=='aleatorio')return MAPAS[+mapaSel];
+  return MAPAS[Math.floor(Math.random()*MAPAS.length)];
 }
 const NICKS=['Tigrao_BR','xX_Sniper_Xx','Lobo_Solitario','Falcao_Negro','VTZ_Pro','KingBR','RainhaDoPvP','Zeca_Trocao','NoScope777','Mirtin_Gamer','CapivaraDoCerrado','Sombra_X','TropaDoHype','Leleco_TV','Fenix_BR','Caconauta','ZeroDois','VitinhoZika','PandaBR','SasukeBR','YuriStark','NinjaDaMata','Corvo_77','DedeGamer','MestreWu','TrovaoBR','Fantasma_04','PipocaGamer','LoboAlfa','Raio_Laser'];
 let nicksPartida=[],nicksBots=[],loadingTimer=null;
@@ -434,7 +449,13 @@ const COMUNS=['pistola','rifle','smg','escopeta','sniper'];
 const LENDARIAS=['sniper','minigun'];
 const MODOS={solo:{aliados:0,grupos:20},duos:{aliados:1,grupos:10},squads:{aliados:3,grupos:5}};
 
-const OBST=[['b',200,150,120,60],['b',700,400,60,160],['b',1100,200,180,50],['b',400,700,200,60],['b',950,650,60,120],['b',150,520,60,120],['b',1250,500,140,60]];
+const MAPAS=[
+  {nome:'Campos Verdes',chao:'#12311f',chao2:'#0d2818',obstC:'#2e4a2e',obstL:'#4a7a4a',obst:[['b',200,150,120,60],['b',700,400,60,160],['b',1100,200,180,50],['b',400,700,200,60],['b',950,650,60,120],['b',150,520,60,120],['b',1250,500,140,60]]},
+  {nome:'Deserto',chao:'#4a3a20',chao2:'#3e311b',obstC:'#7a6238',obstL:'#a88f56',obst:[['b',250,200,160,70],['b',600,450,80,200],['b',1050,180,220,60],['b',350,650,240,70],['b',1000,600,80,150],['b',120,600,80,140],['b',1300,450,160,60]]},
+  {nome:'Cidade Noturna',chao:'#141b2e',chao2:'#0e1422',obstC:'#2a3550',obstL:'#4a5a8a',obst:[['b',180,120,220,80],['b',550,300,70,220],['b',980,150,260,70],['b',300,620,260,70],['b',900,550,70,180],['b',1250,300,200,70],['b',650,700,180,60]]},
+  {nome:'Neve',chao:'#9fb4cc',chao2:'#8fa4bd',obstC:'#5d708c',obstL:'#7d92b0',obst:[['b',220,250,140,80],['b',680,380,90,180],['b',1120,220,200,60],['b',420,680,220,60],['b',940,620,70,130],['b',140,500,70,130],['b',1280,480,150,70]]}
+];
+let OBST=MAPAS[0].obst,mapaAtual=MAPAS[0];
 const PLR_SPD=3.6,BOT_SPD=2.1;
 
 function dist(a,b,c,d){return Math.hypot(a-c,b-d)}
@@ -485,6 +506,7 @@ function flash(txt){
 function novoJogo(m){
   mode=m;
   const cfg=MODOS[m];
+  mapaAtual=escolherMapa();OBST=mapaAtual.obst;
   teamSize=cfg.aliados+1; enemyTeams=cfg.grupos;
   ents=[];bullets=[];loot=[];walls=[];baus=[];espec=null;kills=0;shake=0;healing=0;running=true;
   feedTimer=400;document.getElementById('feed').innerHTML='';
@@ -513,6 +535,7 @@ function novoJogo(m){
   player=ents[0];
   document.getElementById('over').style.display='none';
   document.getElementById('menu').style.display='none';
+  flash('🗺️ Mapa: '+mapaAtual.nome);
 }
 function iniciar(m){novoJogo(m)}
 function reiniciar(){montarNicks();novoJogo(mode)}
@@ -746,9 +769,9 @@ function fim(venceu){
 function draw(){
   ctx.save();
   if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
-  ctx.fillStyle='#12311f';ctx.fillRect(-10,-10,W+20,H+20);
-  ctx.fillStyle='#0d2818';for(let x=0;x<W;x+=80)for(let y=0;y<H;y+=80)if((x+y)/80%2===0)ctx.fillRect(x,y,80,80);
-  for(const o of OBST){ctx.fillStyle='#2e4a2e';ctx.fillRect(o[1],o[2],o[3],o[4]);ctx.strokeStyle='#4a7a4a';ctx.strokeRect(o[1],o[2],o[3],o[4])}
+  ctx.fillStyle=mapaAtual.chao;ctx.fillRect(-10,-10,W+20,H+20);
+  ctx.fillStyle=mapaAtual.chao2;for(let x=0;x<W;x+=80)for(let y=0;y<H;y+=80)if((x+y)/80%2===0)ctx.fillRect(x,y,80,80);
+  for(const o of OBST){ctx.fillStyle=mapaAtual.obstC;ctx.fillRect(o[1],o[2],o[3],o[4]);ctx.strokeStyle=mapaAtual.obstL;ctx.strokeRect(o[1],o[2],o[3],o[4])}
   if(zone){
     ctx.save();
     ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(zone.x,zone.y,zone.r,0,6.29,true);
@@ -1021,6 +1044,7 @@ function desenharPrev(){
   g.globalAlpha=1;
 }
 selecionarModo(localStorage.getItem('bf_modo')||'solo');
+atualizarBtnMapa();
 const contaSalva=contaAtual();
 if(contaSalva&&contasCarregar()[contaSalva]){
   document.getElementById('conta').style.display='none';
@@ -1101,6 +1125,7 @@ function encerrarOnline(msg){
 }
 function novoJogoOnline(m){
   mode='online';
+  mapaAtual=MAPAS[0];OBST=MAPAS[0].obst;
   ents=[];bullets=[];loot=[];walls=[];baus=[];espec=null;kills=0;shake=0;healing=0;running=true;
   feedTimer=1000000000;document.getElementById('feed').innerHTML='';
   document.getElementById('chatMsgs').innerHTML='';chatTimer=800;

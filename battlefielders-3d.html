@@ -181,6 +181,7 @@
     <div class="modo" data-modo="duos" onclick="selecionarModo('duos')"><div class="modo-icone">👥</div><div class="modo-nome">DUPLAS</div><div class="modo-desc">Dupla contra 10 duplas</div></div>
     <div class="modo" data-modo="squads" onclick="selecionarModo('squads')"><div class="modo-icone">🎮</div><div class="modo-nome">SQUADS</div><div class="modo-desc">4 contra 5 squads</div></div>
   </div>
+    <button class="lbtn" id="btnMapa" onclick="trocarMapa()">🗺️ MAPA: ALEATÓRIO</button>
     <div class="stats" id="lobbyStats"></div>
     <div class="botoes-lobby">
       <button class="jogar" onclick="iniciarPartida()">▶ INICIAR PARTIDA</button>
@@ -246,14 +247,37 @@ const gtex=new THREE.CanvasTexture(gcv);gtex.wrapS=gtex.wrapT=THREE.RepeatWrappi
 const chao=new THREE.Mesh(new THREE.PlaneGeometry(WORLD.w,WORLD.h),new THREE.MeshLambertMaterial({map:gtex}));
 chao.rotation.x=-Math.PI/2;chao.position.set(WORLD.w/2,0,WORLD.h/2);scene.add(chao);
 
-const OBST=[[300,220,180,90],[1050,600,90,240],[1650,300,270,75],[600,1050,300,90],[1425,975,90,180],[225,780,90,180],[1875,750,210,90]];
+const MAPAS=[
+  {nome:'Campos Verdes',chao1:'#12311f',chao2:'#0d2818',obstC:0x3a5a3a,obstL:0x6a9a6a,fog:0x0a1428,obst:[[300,220,180,90],[1050,600,90,240],[1650,300,270,75],[600,1050,300,90],[1425,975,90,180],[225,780,90,180],[1875,750,210,90]]},
+  {nome:'Deserto',chao1:'#b89b62',chao2:'#a88950',obstC:0x7a6238,obstL:0xb89b62,fog:0x2a2418,obst:[[350,240,220,100],[1150,560,110,280],[1750,280,300,90],[650,1020,340,100],[1520,900,110,200],[280,840,110,200],[2000,700,260,100]]},
+  {nome:'Cidade Noturna',chao1:'#1a2338',chao2:'#141b2e',obstC:0x2a3550,obstL:0x4a5a8a,fog:0x0a1020,obst:[[250,150,280,110],[750,350,100,280],[1350,180,340,100],[450,880,340,100],[1250,760,100,240],[1700,420,280,100],[900,980,240,90]]},
+  {nome:'Neve',chao1:'#dfe9f4',chao2:'#cdd9e8',obstC:0x8fa3bd,obstL:0xb8c8dd,fog:0x8ba0b8,obst:[[320,280,190,110],[900,480,120,240],[1500,260,270,90],[580,1000,300,90],[1300,880,100,180],[300,700,100,180],[1820,680,220,100]]}
+];
+let OBST=MAPAS[0].obst,mapaAtual=MAPAS[0];
 const obstMat=new THREE.MeshLambertMaterial({color:0x3a5a3a});
 const obstEdge=new THREE.LineBasicMaterial({color:0x6a9a6a});
-for(const o of OBST){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(o[2],36,o[3]),obstMat);
-  m.position.set(o[0]+o[2]/2,18,o[1]+o[3]/2);scene.add(m);
-  const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),obstEdge);m.add(e);
+let obstMeshes=[];
+function montarObstaculos(mapa){
+  for(const m of obstMeshes)scene.remove(m);
+  obstMeshes=[];
+  OBST=mapa.obst;
+  obstMat.color.set(mapa.obstC);
+  obstEdge.color.set(mapa.obstL);
+  for(const o of OBST){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(o[2],36,o[3]),obstMat);
+    m.position.set(o[0]+o[2]/2,18,o[1]+o[3]/2);scene.add(m);
+    const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),obstEdge);m.add(e);
+    obstMeshes.push(m);
+  }
 }
+function aplicarTemaChao(mapa){
+  g2.fillStyle=mapa.chao1;g2.fillRect(0,0,64,64);
+  g2.fillStyle=mapa.chao2;g2.fillRect(0,0,32,32);g2.fillRect(32,32,32,32);
+  gtex.needsUpdate=true;
+  scene.background.set(mapa.fog);
+  scene.fog.color.set(mapa.fog);
+}
+montarObstaculos(MAPAS[0]);
 
 // zona
 const zoneWall=new THREE.Mesh(new THREE.CylinderGeometry(1,1,50,64,1,true),
@@ -350,6 +374,20 @@ function atualizarLobby(){
 function selecionarModo(m){
   modoSel=m;localStorage.setItem('bf_modo',m);
   document.querySelectorAll('.modo').forEach(el=>el.classList.toggle('sel',el.dataset.modo===m));
+}
+let mapaSel=String(localStorage.getItem('bf_mapa')||'aleatorio');
+function trocarMapa(){
+  const opts=['aleatorio','0','1','2','3'];
+  mapaSel=opts[(opts.indexOf(mapaSel)+1)%opts.length];
+  localStorage.setItem('bf_mapa',mapaSel);
+  atualizarBtnMapa();
+}
+function atualizarBtnMapa(){
+  document.getElementById('btnMapa').textContent=mapaSel==='aleatorio'?'🗺️ MAPA: ALEATÓRIO':'🗺️ MAPA: '+MAPAS[+mapaSel].nome.toUpperCase();
+}
+function escolherMapa(){
+  if(mapaSel!=='aleatorio')return MAPAS[+mapaSel];
+  return MAPAS[Math.floor(Math.random()*MAPAS.length)];
 }
 const NICKS=['Tigrao_BR','xX_Sniper_Xx','Lobo_Solitario','Falcao_Negro','VTZ_Pro','KingBR','RainhaDoPvP','Zeca_Trocao','NoScope777','Mirtin_Gamer','CapivaraDoCerrado','Sombra_X','TropaDoHype','Leleco_TV','Fenix_BR','Caconauta','ZeroDois','VitinhoZika','PandaBR','SasukeBR','YuriStark','NinjaDaMata','Corvo_77','DedeGamer','MestreWu','TrovaoBR','Fantasma_04','PipocaGamer','LoboAlfa','Raio_Laser'];
 let nicksPartida=[],nicksBots=[],loadingTimer=null;
@@ -587,6 +625,7 @@ function novoJogo(m){
   for(const b of baus)scene.remove(b.mesh);
   mode=m;
   const cfg=MODOS[m];
+  mapaAtual=escolherMapa();montarObstaculos(mapaAtual);aplicarTemaChao(mapaAtual);
   teamSize=cfg.aliados+1;enemyTeams=cfg.grupos;
   for(const w of walls)scene.remove(w.mesh);
   ents=[];bullets=[];loot=[];walls=[];baus=[];espec=null;kills=0;shake=0;healing=0;running=true;
@@ -615,6 +654,7 @@ function novoJogo(m){
   for(const e of ents){atualizarBarra(e);sincronizarMesh(e)}
   document.getElementById('over').style.display='none';
   document.getElementById('menu').style.display='none';
+  flash('🗺️ Mapa: '+mapaAtual.nome);
 }
 function iniciar(m){novoJogo(m)}
 function reiniciar(){montarNicks();novoJogo(mode)}
@@ -1106,6 +1146,7 @@ function desenharPrev(){
   g.globalAlpha=1;
 }
 selecionarModo(localStorage.getItem('bf_modo')||'solo');
+atualizarBtnMapa();
 const contaSalva=contaAtual();
 if(contaSalva&&contasCarregar()[contaSalva]){
   document.getElementById('conta').style.display='none';
@@ -1208,6 +1249,7 @@ function encerrarOnline(msg){
 }
 function novoJogoOnline(m){
   mode='online';
+  mapaAtual=MAPAS[0];montarObstaculos(MAPAS[0]);aplicarTemaChao(MAPAS[0]);
   for(const e of ents)scene.remove(e.mesh);
   for(const b of bullets)scene.remove(b.mesh);
   for(const l of loot)scene.remove(l.mesh);
