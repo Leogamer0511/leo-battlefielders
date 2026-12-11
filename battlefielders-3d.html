@@ -109,6 +109,7 @@
     <tr><td>F</td><td>Implantar parede de gel</td></tr>
   </table>
   <p class="slogan">💡 Fique dentro da zona segura! Caixas bloqueiam balas — use como cobertura.</p>
+  <p class="slogan">🎁 Procure os baús dourados: armas lendárias!</p>
   <button class="como" onclick="fecharAjuda()">VOLTAR</button>
 </div>
 <div id="loading" class="overlay">
@@ -177,6 +178,7 @@ healRing.rotation.x=Math.PI/2;healRing.visible=false;scene.add(healRing);
 const KEY={},MOUSE={x:innerWidth/2,y:innerHeight/2,down:false};
 const raycaster=new THREE.Raycaster(),planeAim=new THREE.Plane(new THREE.Vector3(0,1,0),-16),aimPt=new THREE.Vector3();
 let running=false,player=null,ents=[],bullets=[],loot=[],walls=[],zone=null;
+let baus=[],espec=null;
 let kills=0,shake=0,healing=0,mode='solo',teamSize=1,enemyTeams=20,toastTimer=0,feedTimer=400;
 
 onmousemove=e=>{MOUSE.x=e.clientX;MOUSE.y=e.clientY};
@@ -320,9 +322,12 @@ const WEAPONS={
   rifle:{nome:'Rifle',dano:16,cd:9,spd:18,spread:0.08,pellets:1,cor:0xffb347},
   smg:{nome:'SMG',dano:9,cd:5,spd:17,spread:0.14,pellets:1,cor:0xffe08a},
   escopeta:{nome:'Escopeta',dano:10,cd:38,spd:13,spread:0.30,pellets:6,cor:0xff9e6d},
-  sniper:{nome:'Sniper',dano:70,cd:70,spd:30,spread:0.004,pellets:1,cor:0x9fd0ff}
+  sniper:{nome:'Sniper',dano:70,cd:70,spd:30,spread:0.004,pellets:1,cor:0x9fd0ff},
+  minigun:{nome:'Minigun',dano:11,cd:3,spd:19,spread:0.18,pellets:1,cor:0xff4d6d}
 };
 const WKEYS=Object.keys(WEAPONS);
+const COMUNS=['pistola','rifle','smg','escopeta','sniper'];
+const LENDARIAS=['sniper','minigun'];
 const MODOS={solo:{aliados:0,grupos:20},duos:{aliados:1,grupos:10},squads:{aliados:3,grupos:5}};
 const PLR_SPD=4.6,BOT_SPD=2.8;
 
@@ -428,11 +433,12 @@ function novoJogo(m){
   for(const b of bullets)scene.remove(b.mesh);
   for(const l of loot)scene.remove(l.mesh);
   for(const w of walls)scene.remove(w.mesh);
+  for(const b of baus)scene.remove(b.mesh);
   mode=m;
   const cfg=MODOS[m];
   teamSize=cfg.aliados+1;enemyTeams=cfg.grupos;
   for(const w of walls)scene.remove(w.mesh);
-  ents=[];bullets=[];loot=[];walls=[];kills=0;shake=0;healing=0;running=true;
+  ents=[];bullets=[];loot=[];walls=[];baus=[];espec=null;kills=0;shake=0;healing=0;running=true;
   feedTimer=400;document.getElementById('feed').innerHTML='';
   zone={x:WORLD.w/2,y:WORLD.h/2,r:Math.max(WORLD.w,WORLD.h)*0.75,timer:10*60,shrinking:false};
   ents.push(criarEnt(WORLD.w/2,WORLD.h/2,0,true));
@@ -441,7 +447,7 @@ function novoJogo(m){
     const base=posLivre(20);
     for(let i=0;i<teamSize;i++){
       const e=criarEnt(base.x+(Math.random()-.5)*70,base.y+(Math.random()-.5)*70,g+1,false);
-      e.weapons=[WKEYS[Math.floor(Math.random()*WKEYS.length)]];
+      e.weapons=[COMUNS[Math.floor(Math.random()*COMUNS.length)]];
       ents.push(e);
     }
   }
@@ -449,9 +455,10 @@ function novoJogo(m){
     const p=posLivre(20);
     const r=Math.random();
     if(r<0.35)loot.push(criarLoot({tipo:'kit'},p.x,p.y));
-    else if(r<0.72)loot.push(criarLoot({tipo:'arma',wkey:WKEYS[Math.floor(Math.random()*WKEYS.length)]},p.x,p.y));
+    else if(r<0.72)loot.push(criarLoot({tipo:'arma',wkey:COMUNS[Math.floor(Math.random()*COMUNS.length)]},p.x,p.y));
     else loot.push(criarLoot({tipo:'parede'},p.x,p.y));
   }
+  for(let i=0;i<5;i++){const b=posLivre(24);baus.push(criarBau(b.x,b.y))}
   player=ents[0];
   for(const e of ents){atualizarBarra(e);sincronizarMesh(e)}
   document.getElementById('over').style.display='none';
@@ -490,11 +497,31 @@ function criarLoot(l,x,y){
   scene.add(g);
   return {...l,x,y,mesh:g};
 }
+function criarBau(x,y){
+  const g=new THREE.Group();
+  const base=new THREE.Mesh(new THREE.BoxGeometry(26,16,18),new THREE.MeshLambertMaterial({color:0xc9a227}));
+  g.add(base);
+  const tampa=new THREE.Mesh(new THREE.BoxGeometry(26,6,18),new THREE.MeshLambertMaterial({color:0xffd23f}));
+  tampa.position.y=11;g.add(tampa);
+  const luz=new THREE.PointLight(0xffd23f,1,90);
+  luz.position.y=18;g.add(luz);
+  g.position.set(x,4,y);
+  g.userData.fase=Math.random()*6.28;
+  scene.add(g);
+  return {x,y,mesh:g};
+}
 function dropar(e){
   const r=Math.random();
   if(r<0.25)loot.push(criarLoot({tipo:'kit'},e.x,e.y));
-  else if(r<0.5)loot.push(criarLoot({tipo:'arma',wkey:WKEYS[Math.floor(Math.random()*WKEYS.length)]},e.x,e.y));
+  else if(r<0.5)loot.push(criarLoot({tipo:'arma',wkey:COMUNS[Math.floor(Math.random()*COMUNS.length)]},e.x,e.y));
   else if(r<0.65)loot.push(criarLoot({tipo:'parede'},e.x,e.y));
+}
+function morteJogador(){
+  if(espec||player.hp>0)return;
+  dropar(player);
+  const vivo=ents.find(e=>e.team===0&&!e.isPlayer&&e.hp>0);
+  if(vivo){espec=vivo;flash('👀 Você morreu — espectando '+vivo.nick+'!')}
+  else fim(false);
 }
 
 function disparar(ent,ang){
@@ -521,7 +548,8 @@ function dano(alvo,q,dono){
     if(dono&&dono.isPlayer){kills++;document.getElementById('kills').textContent=kills;flash('💀 Abate! +1')}
     else if(dono)feed(`${dono.nick} eliminou ${alvo.nick}`);
     else feed(`☠️ ${alvo.nick} morreu fora da zona`);
-    dropar(alvo);
+    if(net.online&&alvo.isPlayer)morrerOnline();
+    if(!net.online){if(alvo.isPlayer)morteJogador();else dropar(alvo)}
   }
 }
 function alvosDe(b){return ents.filter(e=>e.hp>0&&e.team!==b.team)}
@@ -574,6 +602,22 @@ function update(){
         }
       }
     }
+    for(let i=baus.length-1;i>=0;i--){
+      const bau=baus[i];
+      if(dist(bau.x,bau.y,p.x,p.y)<28){
+        let wk=LENDARIAS[Math.floor(Math.random()*LENDARIAS.length)];
+        if(p.weapons.includes(wk))wk=LENDARIAS.find(k=>!p.weapons.includes(k))||wk;
+        if(p.weapons.length<3){p.weapons.push(wk);p.wslot=p.weapons.length-1}
+        else p.weapons[p.wslot]=wk;
+        scene.remove(bau.mesh);baus.splice(i,1);flash('🎁 Baú lendário: '+WEAPONS[wk].nome+'!');
+      }
+    }
+  }
+
+  if(espec&&espec.hp<=0){
+    espec=ents.find(e=>e.team===0&&!e.isPlayer&&e.hp>0)||null;
+    if(!espec)fim(false);
+    else flash('👀 Espectando '+espec.nick);
   }
 
   for(const b of ents){
@@ -623,7 +667,7 @@ function update(){
   if(player.hp>0&&dist(player.x,player.y,zone.x,zone.y)>zone.r){
     if(net.online)net.assassino=null;
     player.hp-=0.12;atualizarBarra(player);
-    if(player.hp<=0){if(net.online)morrerOnline();else{dropar(player);fim(false)}}
+    if(player.hp<=0){if(net.online)morrerOnline();else morteJogador()}
   }
 
   for(let i=bullets.length-1;i>=0;i--){
@@ -679,6 +723,10 @@ function update(){
     l.mesh.rotation.y+=0.03;
     l.mesh.position.y=l.mesh.userData.baseY+Math.sin(performance.now()*0.003+l.mesh.userData.fase)*3;
   }
+  for(const bau of baus){
+    bau.mesh.rotation.y+=0.012;
+    bau.mesh.position.y=4+Math.sin(performance.now()*0.002+bau.mesh.userData.fase)*2;
+  }
 
   shake=Math.max(0,shake-0.5);
   if(toastTimer>0){toastTimer--;if(toastTimer===0)document.getElementById('toast').style.display='none'}
@@ -694,11 +742,12 @@ function fim(venceu){
   registrarStats(venceu);
   const equipesVivas=new Set(ents.filter(e=>e.hp>0).map(e=>e.team)).size;
   const colocacao=venceu?1:equipesVivas+1;
-  document.getElementById('otitle').textContent=venceu?'🏆 VITÓRIA!':'☠️ VOCÊ MORREU';
+  document.getElementById('otitle').textContent=venceu?(espec?'🏆 SEU TIME VENCEU!':'🏆 VITÓRIA!'):(espec?'☠️ SEU TIME FOI ELIMINADO':'☠️ VOCÊ MORREU');
   document.getElementById('otitle').style.color=venceu?'#ffd23f':'#ff5b68';
   document.getElementById('ostats').textContent=
     `${kills} abates • #${colocacao} de ${enemyTeams+1} equipes • modo ${mode==='solo'?'Solo':mode==='duos'?'Duplas':'Squads'}`;
   document.getElementById('over').style.display='flex';
+  espec=null;
 }
 
 function desenharMinimapa(){
@@ -714,6 +763,8 @@ function desenharMinimapa(){
   for(const l of loot)mctx.fillRect(ox+l.x*s-1.5,oy+l.y*s-1.5,3,3);
   mctx.fillStyle='#9fdcff';
   for(const w of walls)mctx.fillRect(ox+w.x*s-2,oy+w.y*s-2,4,4);
+  mctx.fillStyle='#ffd23f';
+  for(const bau of baus)mctx.fillRect(ox+bau.x*s-2.5,oy+bau.y*s-2.5,5,5);
   for(const e of ents){
     if(e.hp<=0)continue;
     mctx.fillStyle=e.isPlayer?'#4cc9f0':(e.team===0?'#3ddc63':'#ff5b68');
@@ -725,9 +776,10 @@ function loop(){
   requestAnimationFrame(loop);
   if(running)update();
   if(player){
-    const alvoAng=Math.atan2(aimPt.z-player.y,aimPt.x-player.x);
-    if(running&&player.hp>0)player.ang=alvoAng;
-    const tx=player.x,ty=player.y;
+    const camAlvo=(espec&&espec.hp>0)?espec:player;
+    const alvoAng=Math.atan2(aimPt.z-camAlvo.y,aimPt.x-camAlvo.x);
+    if(running&&player.hp>0&&!espec)player.ang=alvoAng;
+    const tx=camAlvo.x,ty=camAlvo.y;
     camera.position.x+=(tx-camera.position.x)*0.12;
     camera.position.z+=(ty+85-camera.position.z)*0.12;
     camera.position.y+=(95-camera.position.y)*0.12;
@@ -819,7 +871,8 @@ function novoJogoOnline(m){
   for(const b of bullets)scene.remove(b.mesh);
   for(const l of loot)scene.remove(l.mesh);
   for(const w of walls)if(w.mesh)scene.remove(w.mesh);
-  ents=[];bullets=[];loot=[];walls=[];kills=0;shake=0;healing=0;running=true;
+  for(const b of baus)scene.remove(b.mesh);
+  ents=[];bullets=[];loot=[];walls=[];baus=[];espec=null;kills=0;shake=0;healing=0;running=true;
   feedTimer=1000000000;document.getElementById('feed').innerHTML='';
   zone={x:m.zona.x,y:m.zona.y,r:m.zona.r,timer:m.zona.timer,shrinking:false};
   const p=criarEnt(m.eu.x,m.eu.y,0,true);
