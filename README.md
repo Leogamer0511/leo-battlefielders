@@ -17,9 +17,14 @@ Disponível em duas versões:
 
 Extraia o zip e execute `Battlefielders-2D.exe` (ou `Battlefielders-3D.exe`).
 
-**Opção 2 — navegador:**
+**Opção 2 — jogar no navegador (link direto):**
 
-1. Baixe `battlefielders.html` (2D) ou `battlefielders-3d.html` (3D)
+- 🎮 [**Jogar Battlefielders 2D**](https://leogamer0511.github.io/leo-battlefielders/battlefielders.html)
+- 🎮 [**Jogar Battlefielders 3D**](https://leogamer0511.github.io/leo-battlefielders/battlefielders-3d.html)
+
+**Opção 3 — navegador (offline):**
+
+1. Baixe [`battlefielders.html`](battlefielders.html) (2D) ou [`battlefielders-3d.html`](battlefielders-3d.html) (3D)
 2. Abra no navegador (duplo clique)
 3. Escolha o modo: **Solo** (vs 20), **Duplas** (+1 aliado) ou **Squads** (+3 aliados)
 
