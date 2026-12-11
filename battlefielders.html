@@ -66,7 +66,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span> &nbsp;|&nbsp; 🌐 <span id="ping">23</span>ms</div>
+<div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span> &nbsp;|&nbsp; 🧊 <span id="paredes">2</span> (F) &nbsp;|&nbsp; 🌐 <span id="ping">23</span>ms</div>
 <div id="zone">ZONA fecha em <span id="zt">10</span>s</div>
 <div id="toast"></div>
 <div id="feed"></div>
@@ -101,6 +101,7 @@
     <tr><td>Clique (segurar)</td><td>Atirar</td></tr>
     <tr><td>1 / 2 / 3</td><td>Trocar de arma</td></tr>
     <tr><td>Q ou E</td><td>Usar kit médico</td></tr>
+    <tr><td>F</td><td>Implantar parede de gel</td></tr>
   </table>
   <p class="slogan">💡 Fique dentro da zona segura! Caixas bloqueiam balas — use como cobertura.</p>
   <button class="como" onclick="fecharAjuda()">VOLTAR</button>
@@ -125,7 +126,7 @@ const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W,H; function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight} resize(); onresize=resize;
 
 const KEY={},MOUSE={x:W/2,y:H/2,down:false};
-let running=false,player=null,ents=[],bullets=[],loot=[],zone=null;
+let running=false,player=null,ents=[],bullets=[],loot=[],walls=[],zone=null;
 let kills=0,shake=0,healing=0,mode='solo',teamSize=1,enemyTeams=20,toastTimer=0,feedTimer=400;
 
 onmousemove=e=>{MOUSE.x=e.clientX;MOUSE.y=e.clientY};
@@ -135,6 +136,7 @@ onkeydown=e=>{
   if(running&&player){
     if(k==='1'||k==='2'||k==='3'){const i=+k-1;if(player.weapons[i]){player.wslot=i;flash('🔫 '+WEAPONS[player.weapons[i]].nome)}}
     if((k==='q'||k==='e')&&player.kits>0&&player.hp<100&&healing===0)healing=120;
+    if(k==='f')soltarParede();
   }
 };
 onkeyup=e=>KEY[e.key.toLowerCase()]=false;
@@ -279,13 +281,31 @@ function dist(a,b,c,d){return Math.hypot(a-c,b-d)}
 function colideObst(x,y,r){return OBST.some(o=>x>o[1]-r&&x<o[1]+o[3]+r&&y>o[2]-r&&y<o[2]+o[4]+r)}
 function temLOS(x1,y1,x2,y2){
   const d=dist(x1,y1,x2,y2),passos=Math.ceil(d/24);
-  for(let i=1;i<passos;i++){const t=i/passos;if(colideObst(x1+(x2-x1)*t,y1+(y2-y1)*t,2))return false}
+  for(let i=1;i<passos;i++){const t=i/passos;if(colideObst(x1+(x2-x1)*t,y1+(y2-y1)*t,2)||colideParede(x1+(x2-x1)*t,y1+(y2-y1)*t,2))return false}
   return true;
+}
+function colideParede(x,y,r){
+  for(const w of walls){
+    if(w.hp<=0)continue;
+    const dx=x-w.x,dy=y-w.y,c=Math.cos(w.ang),s=Math.sin(w.ang);
+    const lx=dx*c+dy*s,ly=-dx*s+dy*c;
+    if(Math.abs(lx)<7+r&&Math.abs(ly)<48+r)return w;
+  }
+  return null;
+}
+function colideTudo(x,y,r){return colideObst(x,y,r)||!!colideParede(x,y,r)}
+function soltarParede(){
+  if(!running||!player||player.hp<=0)return;
+  if(player.paredes<=0){flash('❌ Sem paredes de gel');return}
+  const wx=player.x+Math.cos(player.ang)*52,wy=player.y+Math.sin(player.ang)*52;
+  if(colideObst(wx,wy,10))return;
+  player.paredes--;
+  walls.push({x:wx,y:wy,ang:player.ang,hp:150,max:150});
 }
 function criarEnt(x,y,team,isPlayer){
   const nick=isPlayer?(localStorage.getItem('bf_nick')||'Você'):(nicksBots.length?nicksBots.shift():'Recruta');
   return {x,y,hp:100,r:14,ang:0,cd:Math.random()*40,hurt:0,team,isPlayer,nick,
-    weapons:['pistola'],wslot:0,kits:isPlayer?1:0,wt:0,wx:x,wy:y,strafe:Math.random()<0.5?1:-1};
+    weapons:['pistola'],wslot:0,kits:isPlayer?1:0,paredes:isPlayer?2:0,wt:0,wx:x,wy:y,strafe:Math.random()<0.5?1:-1};
 }
 function posLivre(r){
   let x,y,t=0;
@@ -301,7 +321,7 @@ function novoJogo(m){
   mode=m;
   const cfg=MODOS[m];
   teamSize=cfg.aliados+1; enemyTeams=cfg.grupos;
-  ents=[];bullets=[];loot=[];kills=0;shake=0;healing=0;running=true;
+  ents=[];bullets=[];loot=[];walls=[];kills=0;shake=0;healing=0;running=true;
   feedTimer=400;document.getElementById('feed').innerHTML='';
   zone={x:W/2,y:H/2,r:Math.max(W,H)*0.75,timer:10*60,shrinking:false};
   ents.push(criarEnt(W/2,H/2,0,true));
@@ -318,8 +338,10 @@ function novoJogo(m){
   }
   for(let i=0;i<26;i++){
     const p=posLivre(20);
-    if(Math.random()<0.45)loot.push({tipo:'kit',x:p.x,y:p.y});
-    else loot.push({tipo:'arma',wkey:WKEYS[Math.floor(Math.random()*WKEYS.length)],x:p.x,y:p.y});
+    const r=Math.random();
+    if(r<0.35)loot.push({tipo:'kit',x:p.x,y:p.y});
+    else if(r<0.72)loot.push({tipo:'arma',wkey:WKEYS[Math.floor(Math.random()*WKEYS.length)],x:p.x,y:p.y});
+    else loot.push({tipo:'parede',x:p.x,y:p.y});
   }
   player=ents[0];
   document.getElementById('over').style.display='none';
@@ -355,8 +377,9 @@ function dano(alvo,q,dono){
 }
 function dropar(e){
   const r=Math.random();
-  if(r<0.3)loot.push({tipo:'kit',x:e.x,y:e.y});
-  else if(r<0.6)loot.push({tipo:'arma',wkey:WKEYS[Math.floor(Math.random()*WKEYS.length)],x:e.x,y:e.y});
+  if(r<0.25)loot.push({tipo:'kit',x:e.x,y:e.y});
+  else if(r<0.5)loot.push({tipo:'arma',wkey:WKEYS[Math.floor(Math.random()*WKEYS.length)],x:e.x,y:e.y});
+  else if(r<0.65)loot.push({tipo:'parede',x:e.x,y:e.y});
 }
 function alvosDe(b){
   return ents.filter(e=>e.hp>0&&e.team!==b.team);
@@ -375,8 +398,8 @@ function update(){
     let dx=(KEY['d']?1:0)-(KEY['a']?1:0), dy=(KEY['s']?1:0)-(KEY['w']?1:0);
     if(dx&&dy){dx*=0.707;dy*=0.707}
     const nx=p.x+dx*PLR_SPD,ny=p.y+dy*PLR_SPD;
-    if(!colideObst(nx,p.y,14))p.x=nx;
-    if(!colideObst(p.x,ny,14))p.y=ny;
+    if(!colideTudo(nx,p.y,14))p.x=nx;
+    if(!colideTudo(p.x,ny,14))p.y=ny;
     p.x=Math.max(14,Math.min(W-14,p.x));p.y=Math.max(14,Math.min(H-14,p.y));
     p.ang=Math.atan2(MOUSE.y-p.y,MOUSE.x-p.x);
     p.hurt=Math.max(0,p.hurt-1);
@@ -387,6 +410,7 @@ function update(){
       const l=loot[i];
       if(dist(l.x,l.y,p.x,p.y)<24){
         if(l.tipo==='kit'&&p.kits<5){p.kits++;loot.splice(i,1);flash('🩹 Kit médico (+1)')}
+        else if(l.tipo==='parede'&&p.paredes<3){p.paredes++;loot.splice(i,1);flash('🧊 Parede de gel (+1)')}
         else if(l.tipo==='arma'&&!p.weapons.includes(l.wkey)){
           if(p.weapons.length<3){p.weapons.push(l.wkey);p.wslot=p.weapons.length-1}
           else p.weapons[p.wslot]=l.wkey;
@@ -426,8 +450,8 @@ function update(){
     }
     if(b.cd>0)b.cd--;
     const nbx=b.x+mx,nby=b.y+my;
-    if(!colideObst(nbx,b.y,14))b.x=Math.max(14,Math.min(W-14,nbx));
-    if(!colideObst(b.x,nby,14))b.y=Math.max(14,Math.min(H-14,nby));
+    if(!colideTudo(nbx,b.y,14))b.x=Math.max(14,Math.min(W-14,nbx));
+    if(!colideTudo(b.x,nby,14))b.y=Math.max(14,Math.min(H-14,nby));
     if(dist(b.x,b.y,zone.x,zone.y)>zone.r){b.hp-=0.08;if(b.hp<=0){feed(`☠️ ${b.nick} morreu fora da zona`);dropar(b)}}
   }
 
@@ -450,6 +474,8 @@ function update(){
     for(let s=0;s<2;s++){
       b.x+=b.vx/2;b.y+=b.vy/2;
       if(colideObst(b.x,b.y,3)){b.vida=0;break}
+      const pw=colideParede(b.x,b.y,3);
+      if(pw){pw.hp-=b.dmg;b.vida=0;break}
       let atingiu=false;
       for(const e of ents){
         if(e.hp>0&&e.team!==b.dono.team&&dist(b.x,b.y,e.x,e.y)<e.r+4){
@@ -483,6 +509,7 @@ function update(){
   document.getElementById('hp').textContent=Math.max(0,Math.ceil(player.hp));
   document.getElementById('arma').textContent=WEAPONS[player.weapons[player.wslot]].nome;
   document.getElementById('kits').textContent=player.kits;
+  document.getElementById('paredes').textContent=player.paredes;
   document.getElementById('alive').textContent=ents.filter(e=>e.hp>0).length;
 }
 
@@ -523,6 +550,15 @@ function draw(){
       ctx.fillStyle='#333';ctx.fillRect(2,-2,10,3);
       ctx.restore();
     }
+  }
+  // paredes de gel
+  walls=walls.filter(w=>w.hp>0);
+  for(const w of walls){
+    ctx.save();ctx.translate(w.x,w.y);ctx.rotate(w.ang);
+    ctx.fillStyle=`rgba(140,220,255,${0.25+0.35*w.hp/w.max})`;
+    ctx.fillRect(-7,-48,14,96);
+    ctx.strokeStyle='#e8f8ff';ctx.lineWidth=2;ctx.strokeRect(-7,-48,14,96);
+    ctx.restore();
   }
   // entidades
   for(const e of ents){
@@ -566,6 +602,8 @@ function desenharMinimapa(){
   ctx.beginPath();ctx.arc(ox+zone.x*s,oy+zone.y*s,zone.r*s,0,6.29);ctx.stroke();
   ctx.fillStyle='#ffd23f';
   for(const l of loot)ctx.fillRect(ox+l.x*s-1.5,oy+l.y*s-1.5,3,3);
+  ctx.fillStyle='#9fdcff';
+  for(const w of walls)ctx.fillRect(ox+w.x*s-2,oy+w.y*s-2,4,4);
   for(const e of ents){
     if(e.hp<=0)continue;
     ctx.fillStyle=e.isPlayer?'#4cc9f0':(e.team===0?'#3ddc63':'#ff5b68');
