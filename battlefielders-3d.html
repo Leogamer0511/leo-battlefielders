@@ -35,25 +35,43 @@
   .conta-card input{width:280px;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.25);border-radius:10px;color:#fff;padding:11px 14px;font-size:15px;outline:none;text-align:center}
   .conta-card input:focus{border-color:#ffd23f}
   .conta-msg{min-height:18px;font-size:13px;color:#aebcd6;text-align:center}
-  #nick{background:transparent;border:none;outline:none;color:#fff;font-size:15px;width:110px;font-family:inherit}
-  .logo{font-size:64px;margin:60px 0 0;letter-spacing:2px;background:linear-gradient(180deg,#fff,#ffd23f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 14px rgba(255,210,63,.35));z-index:2;position:relative}
+  .moedasTop{background:rgba(0,0,0,.4);border:1px solid rgba(255,210,63,.4);color:#ffd23f;font-weight:bold;font-size:14px;padding:8px 14px;border-radius:20px}
+  .lobby-corpo{display:flex;gap:14px;align-items:center;justify-content:center;width:min(1000px,96vw);z-index:2;position:relative;flex:1}
+  .lobby-menu{display:flex;flex-direction:column;gap:10px;justify-content:center}
+  .lbtn{cursor:pointer;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#e8eefc;font-size:14px;font-weight:bold;padding:12px 16px;border-radius:12px;letter-spacing:.5px}
+  .lbtn:hover{background:rgba(255,255,255,.12)}
+  .personagem{display:flex;flex-direction:column;align-items:center}
+  #prevCv{filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}
+  .skinBar{display:flex;align-items:center;gap:10px;margin-top:-6px}
+  .skinBar button{cursor:pointer;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.4);color:#fff;font-size:16px;border-radius:10px;padding:6px 14px}
+  .skinBar button:hover{background:rgba(255,255,255,.12)}
+  #skinNome{font-weight:bold;font-size:18px;color:#ffd23f;letter-spacing:1px;min-width:130px;text-align:center}
+  .lobby-direita{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center}
+  .loja-grid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+  .skinCard{display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px;width:120px}
+  .skinCard b{color:#fff;font-size:14px;letter-spacing:1px}
+  .skinCard span{font-size:12px;color:#aebcd6}
+  .skinCard button{cursor:pointer;border:none;border-radius:8px;background:#ffd23f;color:#3a2200;font-weight:bold;font-size:12px;padding:6px 12px}
+  .skinCard button:disabled{background:rgba(255,255,255,.15);color:#8fa0bd;cursor:default}
+  .swatch{width:46px;height:46px;border-radius:50%;border:4px solid}
+  .logo{font-size:44px;margin:52px 0 0;letter-spacing:2px;background:linear-gradient(180deg,#fff,#ffd23f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 14px rgba(255,210,63,.35));z-index:2;position:relative}
   .logo span{background:linear-gradient(180deg,#ff8f5b,#e63946);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .slogan{color:#aebcd6;margin:6px 0 26px;z-index:2;position:relative}
-  .modos{display:flex;gap:14px;z-index:2;flex-wrap:wrap;justify-content:center;position:relative}
-  .modo{width:175px;padding:18px 12px;border-radius:14px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);cursor:pointer;text-align:center;transition:.15s}
+  .slogan{color:#aebcd6;margin:2px 0 12px;z-index:2;position:relative}
+  .modos{display:flex;gap:10px;z-index:2;flex-wrap:wrap;justify-content:center;position:relative}
+  .modo{width:150px;padding:12px 8px;border-radius:14px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);cursor:pointer;text-align:center;transition:.15s}
   .modo:hover{transform:translateY(-4px);background:rgba(255,255,255,.1)}
   .modo.sel{border-color:#ffd23f;background:rgba(255,210,63,.12);box-shadow:0 0 24px rgba(255,210,63,.25)}
-  .modo-icone{font-size:34px}
-  .modo-nome{font-size:20px;font-weight:bold;color:#fff;margin:6px 0 4px;letter-spacing:1px}
-  .modo-desc{font-size:12.5px;color:#9fb2cf}
-  .stats{margin:22px 0 8px;color:#cfd8ff;font-size:15px;background:rgba(0,0,0,.25);padding:8px 22px;border-radius:20px;z-index:2;position:relative}
+  .modo-icone{font-size:26px}
+  .modo-nome{font-size:16px;font-weight:bold;color:#fff;margin:2px 0 2px;letter-spacing:1px}
+  .modo-desc{font-size:11px;color:#9fb2cf}
+  .stats{margin:2px 0 6px;color:#cfd8ff;font-size:15px;background:rgba(0,0,0,.25);padding:8px 22px;border-radius:20px;z-index:2;position:relative}
   .botoes-lobby{display:flex;flex-direction:column;gap:10px;align-items:center;z-index:2;position:relative}
-  button.jogar{background:linear-gradient(180deg,#ffd23f,#f5a623);color:#3a2200;font-weight:bold;font-size:24px;padding:16px 70px;border:none;border-radius:12px;cursor:pointer;box-shadow:0 6px 0 #b97a00,0 10px 24px rgba(0,0,0,.4);letter-spacing:1px;min-width:0}
+  button.jogar{background:linear-gradient(180deg,#ffd23f,#f5a623);color:#3a2200;font-weight:bold;font-size:19px;padding:13px 46px;border:none;border-radius:12px;cursor:pointer;box-shadow:0 6px 0 #b97a00,0 10px 24px rgba(0,0,0,.4);letter-spacing:1px;min-width:0}
   button.jogar:hover{filter:brightness(1.08);transform:none}
   button.jogar:active{transform:translateY(4px);box-shadow:0 2px 0 #b97a00}
   button.como{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#cfd8ff;font-size:15px;padding:10px 30px;border-radius:10px;cursor:pointer;min-width:0}
   button.como:hover{background:rgba(255,255,255,.15);transform:none}
-  button.online{background:#1d3557;border:1px solid #457b9d;color:#a8dadc;font-size:16px;padding:12px 40px;border-radius:12px;cursor:pointer;min-width:0}
+  button.online{background:#1d3557;border:1px solid #457b9d;color:#a8dadc;font-size:14px;padding:10px 30px;border-radius:12px;cursor:pointer;min-width:0}
   button.online:hover{background:#2b4a7a;transform:none}
   table.controles{border-collapse:collapse;margin:10px 0 20px;font-size:17px}
   table.controles td{padding:8px 18px;border-bottom:1px solid rgba(255,255,255,.12);color:#dfe8ff;text-align:left}
@@ -108,6 +126,14 @@
   </div>
 </div>
 <button id="musicaBtn" onclick="toggleMusica()" title="Ligar/desligar música">🔇</button>
+<div id="loja" class="overlay" style="z-index:12">
+  <div class="conta-card" style="width:min(620px,94vw)">
+    <h1 style="font-size:28px;margin:0">🛒 LOJA DE SKINS</h1>
+    <div style="color:#ffd23f;font-weight:bold;font-size:18px" id="lojaMoedas">🪙 0</div>
+    <div id="lojaGrid" class="loja-grid"></div>
+    <button class="como" onclick="fecharLoja()">VOLTAR</button>
+  </div>
+</div>
 <div id="conta" class="overlay" style="z-index:11">
   <div class="conta-card">
     <h1 style="font-size:32px;margin:0">👤 SUA CONTA</h1>
@@ -122,24 +148,46 @@
   <div class="lobby-bg"><span class="glow g1"></span><span class="glow g2"></span><span class="glow g3"></span></div>
   <div class="topbar">
     <span class="versao">BATTLEFIELDERS 3D v1.0</span>
+    <div style="display:flex;align-items:center;gap:10px">
+    <span class="moedasTop" id="moedasTop">🪙 0</span>
     <div class="jogador">
       <div class="avatar" id="avatar">J</div>
       <span id="nickTxt" class="nickTxt">Jogador</span>
       <button class="sair" onclick="sairConta()" title="Trocar de conta">⏏ Sair</button>
     </div>
+    </div>
   </div>
   <h1 class="logo">BATTLE<span>FIELDERS</span> 3D</h1>
   <p class="slogan">Terceira pessoa — monte seu esquadrão e seja o último de pé!</p>
-  <div class="modos">
+  <div class="lobby-corpo">
+    <div class="lobby-menu">
+      <button class="lbtn" onclick="abrirLoja()">🛒 LOJA</button>
+      <button class="lbtn" onclick="toastLobby('🔒 MISSÕES — em breve!')">📋 MISSÕES</button>
+      <button class="lbtn" onclick="toastLobby('🔒 PASSE — em breve!')">🏆 PASSE</button>
+      <button class="lbtn" onclick="toastLobby('🎒 INVENTÁRIO — em breve!')">🎒 ITENS</button>
+    </div>
+    <div class="personagem">
+      <canvas id="prevCv" width="300" height="340"></canvas>
+      <div class="skinBar">
+        <button onclick="trocarSkin(-1)">◀</button>
+        <span id="skinNome">RAIO</span>
+        <button onclick="trocarSkin(1)">▶</button>
+      </div>
+      <button class="lbtn" onclick="abrirLoja()" style="margin-top:8px">🎨 TROCAR SKIN</button>
+    </div>
+    <div class="lobby-direita">
+    <div class="modos">
     <div class="modo" data-modo="solo" onclick="selecionarModo('solo')"><div class="modo-icone">👤</div><div class="modo-nome">SOLO</div><div class="modo-desc">Você contra 20 inimigos</div></div>
     <div class="modo" data-modo="duos" onclick="selecionarModo('duos')"><div class="modo-icone">👥</div><div class="modo-nome">DUPLAS</div><div class="modo-desc">Dupla contra 10 duplas</div></div>
     <div class="modo" data-modo="squads" onclick="selecionarModo('squads')"><div class="modo-icone">🎮</div><div class="modo-nome">SQUADS</div><div class="modo-desc">4 contra 5 squads</div></div>
   </div>
-  <div class="stats" id="lobbyStats"></div>
-  <div class="botoes-lobby">
-    <button class="jogar" onclick="iniciarPartida()">▶ INICIAR PARTIDA</button>
-    <button class="online" onclick="conectarOnline()">🌐 JOGAR ONLINE</button>
-    <button class="como" onclick="mostrarAjuda()">❔ COMO JOGAR</button>
+    <div class="stats" id="lobbyStats"></div>
+    <div class="botoes-lobby">
+      <button class="jogar" onclick="iniciarPartida()">▶ INICIAR PARTIDA</button>
+      <button class="online" onclick="conectarOnline()">🌐 JOGAR ONLINE</button>
+      <button class="como" onclick="mostrarAjuda()">❔ COMO JOGAR</button>
+    </div>
+    </div>
   </div>
 </div>
 <div id="ajuda" class="overlay">
@@ -413,6 +461,11 @@ function mostrarAjuda(){document.getElementById('ajuda').style.display='flex'}
 function fecharAjuda(){document.getElementById('ajuda').style.display='none'}
 function registrarStats(venceu){
   const s=statsCarregar();s.p++;s.a+=kills;if(venceu)s.v++;statsSalvar(s);
+  const n=contaAtual();
+  if(n){
+    const contas=contasCarregar();const c=contas[n];
+    if(c){c.moedas=(c.moedas||0)+kills*10+(venceu?100:0);contasSalvar(contas);atualizarTop()}
+  }
 }
 
 const WEAPONS={
@@ -501,7 +554,7 @@ function criarNickSprite(txt,cor){
 }
 function criarEnt(x,y,team,isPlayer){
   const nick=isPlayer?(localStorage.getItem('bf_nick')||'Você'):(nicksBots.length?nicksBots.shift():'Recruta');
-  const cor=isPlayer?0x4cc9f0:(team===0?0x3ddc63:0xff5b68);
+  const cor=isPlayer?skinCorHex():(team===0?0x3ddc63:0xff5b68);
   const mesh=criarMesh(cor);
   if(!isPlayer){
     const spr=criarNickSprite(nick,team===0?'#3ddc63':'#ff9aa5');
@@ -868,7 +921,7 @@ function desenharMinimapa(){
   for(const bau of baus)mctx.fillRect(ox+bau.x*s-2.5,oy+bau.y*s-2.5,5,5);
   for(const e of ents){
     if(e.hp<=0)continue;
-    mctx.fillStyle=e.isPlayer?'#4cc9f0':(e.team===0?'#3ddc63':'#ff5b68');
+    mctx.fillStyle=e.isPlayer?skinAtual().c1:(e.team===0?'#3ddc63':'#ff5b68');
     mctx.beginPath();mctx.arc(ox+e.x*s,oy+e.y*s,e.isPlayer?4:2.5,0,6.29);mctx.fill();
   }
 }
@@ -890,6 +943,7 @@ function loop(){
   }
   renderer.render(scene,camera);
   desenharMinimapa();
+  desenharPrev();
 }
 // ===== CONTA (sem e-mail) =====
 function hashSenha(s){let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(16)}
@@ -929,9 +983,127 @@ function aplicarConta(nick){
     try{contas[nick].stats=JSON.parse(localStorage.getItem('bf_stats'));contasSalvar(contas)}catch(e){}
   }
   localStorage.setItem('bf_nick',nick);
+  if(contas[nick]&&contas[nick].moedas==null){contas[nick].moedas=100;contas[nick].skins=['RAIO','FÚRIA'];contas[nick].skin='RAIO';contasSalvar(contas)}
   document.getElementById('avatar').textContent=nick[0].toUpperCase();
   document.getElementById('nickTxt').textContent=nick;
+  atualizarTop();
+  atualizarSkinUI();
   atualizarLobby();
+}
+const SKINS=[
+  {nome:'RAIO',c1:'#4cc9f0',c2:'#123a4a',preco:0},
+  {nome:'FÚRIA',c1:'#ff5b68',c2:'#4a1218',preco:0},
+  {nome:'NEON',c1:'#b366ff',c2:'#2a1050',preco:150},
+  {nome:'TÓXICA',c1:'#7dff5b',c2:'#1a4010',preco:200},
+  {nome:'OURO',c1:'#ffd23f',c2:'#4a3a05',preco:300},
+  {nome:'FANTASMA',c1:'#e8eefc',c2:'#39445c',preco:400}
+];
+function skinAtual(){
+  const n=contaAtual();const c=n&&contasCarregar()[n];
+  return SKINS.find(s=>s.nome===(c&&c.skin))||SKINS[0];
+}
+function skinCorHex(){return parseInt(skinAtual().c1.slice(1),16)}
+function skinPrevAtual(){
+  const n=contaAtual();const c=n&&contasCarregar()[n];
+  return SKINS.find(s=>s.nome===(c&&(c.skinPrev||c.skin)))||SKINS[0];
+}
+function atualizarSkinUI(){
+  const s=skinPrevAtual();
+  const n=contaAtual();const c=n&&contasCarregar()[n];
+  const dono=c&&(c.skins||[]).includes(s.nome);
+  document.getElementById('skinNome').textContent=s.nome+(dono?'':' 🔒');
+}
+function trocarSkin(dir){
+  const n=contaAtual();if(!n)return;
+  const contas=contasCarregar();const c=contas[n];
+  let i=SKINS.findIndex(s=>s.nome===(c.skinPrev||c.skin));
+  i=(i+dir+SKINS.length)%SKINS.length;
+  const s=SKINS[i];
+  c.skinPrev=s.nome;
+  if((c.skins||[]).includes(s.nome))c.skin=s.nome;
+  contasSalvar(contas);
+  atualizarSkinUI();
+}
+function atualizarTop(){
+  const n=contaAtual();const c=n&&contasCarregar()[n];
+  document.getElementById('moedasTop').textContent='🪙 '+((c&&c.moedas)||0);
+}
+function toastLobby(txt){
+  const el=document.getElementById('toast');
+  el.textContent=txt;el.style.display='block';
+  clearTimeout(toastLobby.t);
+  toastLobby.t=setTimeout(()=>{el.style.display='none'},2500);
+}
+function abrirLoja(){document.getElementById('loja').style.display='flex';renderLoja()}
+function fecharLoja(){document.getElementById('loja').style.display='none'}
+function renderLoja(){
+  const n=contaAtual();if(!n)return;
+  const contas=contasCarregar();const c=contas[n];
+  document.getElementById('lojaMoedas').textContent='🪙 '+c.moedas;
+  const grid=document.getElementById('lojaGrid');
+  grid.innerHTML='';
+  for(const s of SKINS){
+    const dono=(c.skins||[]).includes(s.nome);
+    const eq=c.skin===s.nome;
+    const card=document.createElement('div');
+    card.className='skinCard';
+    const sw=document.createElement('div');
+    sw.className='swatch';sw.style.background=s.c1;sw.style.borderColor=s.c2;
+    card.appendChild(sw);
+    const nm=document.createElement('b');nm.textContent=s.nome;card.appendChild(nm);
+    const st=document.createElement('span');
+    st.textContent=eq?'✅ equipada':(dono?'comprada':'🪙 '+s.preco);
+    card.appendChild(st);
+    const b=document.createElement('button');
+    if(eq){b.textContent='USANDO';b.disabled=true}
+    else if(dono){b.textContent='EQUIPAR';b.onclick=()=>{c.skin=s.nome;contasSalvar(contas);renderLoja();atualizarSkinUI()}}
+    else{b.textContent='COMPRAR';b.disabled=(c.moedas||0)<s.preco;b.onclick=()=>{c.moedas-=s.preco;c.skins=[...(c.skins||[]),s.nome];c.skin=s.nome;contasSalvar(contas);renderLoja();atualizarSkinUI();toastLobby('🎉 Skin '+s.nome+' comprada!')}}
+    card.appendChild(b);
+    grid.appendChild(card);
+  }
+}
+function desenharPrev(){
+  const cv=document.getElementById('prevCv');
+  if(!cv||running)return;
+  if(document.getElementById('menu').style.display==='none')return;
+  const g=cv.getContext('2d');
+  g.clearRect(0,0,cv.width,cv.height);
+  const t=performance.now()*0.001;
+  const bob=Math.sin(t*2.2)*3;
+  const cx=150,cy=120+bob;
+  const sk=skinPrevAtual();
+  g.fillStyle='rgba(0,0,0,.4)';
+  g.beginPath();g.ellipse(cx,306,58,13,0,0,6.29);g.fill();
+  g.fillStyle='#22304a';
+  g.fillRect(cx-26,208,20,86);g.fillRect(cx+6,208,20,86);
+  g.fillStyle='#141a28';
+  g.fillRect(cx-30,288,28,12);g.fillRect(cx+4,288,28,12);
+  g.fillStyle=sk.c1;
+  g.beginPath();g.roundRect(cx-36,cy+26,72,94,16);g.fill();
+  g.fillStyle=sk.c2;
+  g.beginPath();g.roundRect(cx-36,cy+26,72,40,16);g.fill();
+  g.fillStyle='rgba(255,255,255,.25)';
+  g.fillRect(cx-2,cy+30,4,84);
+  g.fillStyle=sk.c1;
+  g.beginPath();g.roundRect(cx-54,cy+32,17,70,9);g.fill();
+  g.beginPath();g.roundRect(cx+37,cy+32,17,70,9);g.fill();
+  g.fillStyle=sk.c2;
+  g.beginPath();g.roundRect(cx-54,cy+92,17,16,7);g.fill();
+  g.beginPath();g.roundRect(cx+37,cy+92,17,16,7);g.fill();
+  g.save();g.translate(cx+45,cy+100);g.rotate(-0.45);
+  g.fillStyle='#2c2c34';g.fillRect(0,-5,40,10);g.fillRect(30,3,7,12);g.fillRect(6,5,10,8);
+  g.restore();
+  g.fillStyle='#ffd9b3';
+  g.beginPath();g.arc(cx,cy,27,0,6.29);g.fill();
+  g.fillStyle=sk.c2;
+  g.beginPath();g.arc(cx,cy-7,27,Math.PI,0);g.fill();
+  g.fillRect(cx-27,cy-10,54,6);
+  g.fillStyle='#1b2433';
+  g.beginPath();g.arc(cx-9,cy+4,3.2,0,6.29);g.fill();
+  g.beginPath();g.arc(cx+9,cy+4,3.2,0,6.29);g.fill();
+  g.strokeStyle=sk.c1;g.globalAlpha=.35;g.lineWidth=3;
+  g.beginPath();g.ellipse(cx,300,78,20,0,0,6.29);g.stroke();
+  g.globalAlpha=1;
 }
 selecionarModo(localStorage.getItem('bf_modo')||'solo');
 const contaSalva=contaAtual();
