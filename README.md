@@ -22,6 +22,7 @@ Disponível em duas versões:
 | Clique (segurar) | Atirar |
 | `1` `2` `3` | Trocar de arma |
 | `Q` ou `E` | Usar kit médico |
+| `F` | Implantar parede de gel |
 
 ## Versão 3D
 
@@ -52,7 +53,8 @@ As duas versões abrem com um lobby no estilo battle royale:
 - **5 armas** com características próprias: Pistola, Rifle, SMG, Escopeta (6 balas por tiro) e Sniper
 - **Até 3 armas no inventário**, troque com as teclas `1`–`3`
 - **Kits médicos**: carregue até 5 e cure 50 de vida ao longo de 2s (atirar cancela a cura)
-- **Loot pelo mapa**: armas e kits espalhados; inimigos derrotados podem dropar itens
+- **Loot pelo mapa**: armas, kits e paredes de gel espalhados; inimigos derrotados podem dropar itens
+- **Parede de gel**: implante cobertura instantânea com `F` — bloqueia balas e movimento, tem 150 de vida e racha até quebrar (carregue até 3)
 - **Minimapa** no canto inferior direito: zona, loot, aliados e inimigos
 - Zona segura que encolhe em ondas, com contagem regressiva
 - Obstáculos que bloqueiam movimento e balas (IA usa linha de visão para atirar)
