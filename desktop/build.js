@@ -2,6 +2,16 @@ const fs = require('fs');
 const path = require('path');
 const packager = require('@electron/packager');
 
+const IDIOMAS = new Set(['en-US.pak', 'pt-BR.pak', 'pt-PT.pak']);
+
+function limparLocais(dir) {
+  const loc = path.join(dir, 'locales');
+  if (!fs.existsSync(loc)) return;
+  for (const f of fs.readdirSync(loc)) {
+    if (!IDIOMAS.has(f)) fs.unlinkSync(path.join(loc, f));
+  }
+}
+
 const ELETRON = '33.2.0';
 const jogos = [
   { arquivo: 'battlefielders.html', nome: 'Battlefielders-2D', titulo: 'Battlefielders 2D' },
@@ -32,6 +42,7 @@ const jogos = [
       appCopyright: 'Battlefielders',
       win32metadata: { FileDescription: j.titulo, ProductName: j.titulo }
     });
+    for (const pasta of saida) limparLocais(pasta);
     console.log('Gerado em:', saida.join(', '));
   }
   fs.rmSync(tmp, { recursive: true, force: true });

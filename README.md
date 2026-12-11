@@ -11,9 +11,9 @@ Disponível em duas versões:
 
 ## Como jogar
 
-**Opção 1 — .exe (Windows):** baixe na [página de releases](https://github.com/Leogamer0511/leo-battlefielders/releases/latest):
-- `Battlefielders-2D-win64.zip` → versão 2D, roda **sem internet**
-- `Battlefielders-3D-win64.zip` → versão 3D, precisa de **internet** (carrega o Three.js de CDN)
+**Opção 1 — .exe (Windows):** baixe direto da pasta [`download/`](download/) do repositório:
+- [Battlefielders-2D-win64.zip](download/Battlefielders-2D-win64.zip) → versão 2D, roda **sem internet**
+- [Battlefielders-3D-win64.zip](download/Battlefielders-3D-win64.zip) → versão 3D, precisa de **internet** (carrega o Three.js de CDN)
 
 Extraia o zip e execute `Battlefielders-2D.exe` (ou `Battlefielders-3D.exe`).
 
@@ -69,7 +69,7 @@ npm install
 npm run build
 ```
 
-Os executáveis saem na pasta `dist/` (`Battlefielders-2D-win32-x64/Battlefielders-2D.exe` e `Battlefielders-3D-win32-x64/Battlefielders-3D.exe`). O build roda em qualquer sistema (Linux, macOS ou Windows) e gera o `.exe` para Windows 64 bits.
+Os executáveis saem na pasta `dist/` (`Battlefielders-2D-win32-x64/Battlefielders-2D.exe` e `Battlefielders-3D-win32-x64/Battlefielders-3D.exe`). O build roda em qualquer sistema (Linux, macOS ou Windows) e gera o `.exe` para Windows 64 bits. O script remove automaticamente os 55 idiomas do Electron (deixando português e inglês) para deixar o pacote menor.
 
 ## Tela principal (lobby)
 
