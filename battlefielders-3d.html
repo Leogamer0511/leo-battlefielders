@@ -46,6 +46,8 @@
   button.jogar:active{transform:translateY(4px);box-shadow:0 2px 0 #b97a00}
   button.como{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#cfd8ff;font-size:15px;padding:10px 30px;border-radius:10px;cursor:pointer;min-width:0}
   button.como:hover{background:rgba(255,255,255,.15);transform:none}
+  button.online{background:#1d3557;border:1px solid #457b9d;color:#a8dadc;font-size:16px;padding:12px 40px;border-radius:12px;cursor:pointer;min-width:0}
+  button.online:hover{background:#2b4a7a;transform:none}
   table.controles{border-collapse:collapse;margin:10px 0 20px;font-size:17px}
   table.controles td{padding:8px 18px;border-bottom:1px solid rgba(255,255,255,.12);color:#dfe8ff;text-align:left}
   table.controles td:first-child{color:#ffd23f;font-weight:bold;text-align:center}
@@ -92,6 +94,7 @@
   <div class="stats" id="lobbyStats"></div>
   <div class="botoes-lobby">
     <button class="jogar" onclick="iniciarPartida()">▶ INICIAR PARTIDA</button>
+    <button class="online" onclick="conectarOnline()">🌐 JOGAR ONLINE</button>
     <button class="como" onclick="mostrarAjuda()">❔ COMO JOGAR</button>
   </div>
 </div>
@@ -184,6 +187,7 @@ onkeydown=e=>{
     if(k==='1'||k==='2'||k==='3'){const i=+k-1;if(player.weapons[i]){player.wslot=i;flash('🔫 '+WEAPONS[player.weapons[i]].nome)}}
     if((k==='q'||k==='e')&&player.kits>0&&player.hp<100&&healing===0)healing=120;
     if(k==='f')soltarParede();
+    if(k==='escape'&&net.online)encerrarOnline('🔌 Você saiu da partida');
   }
 };
 onkeyup=e=>KEY[e.key.toLowerCase()]=false;
@@ -351,6 +355,11 @@ function soltarParede(){
   m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:0xe8f8ff})));
   scene.add(m);
   walls.push({x:wx,y:wy,ang:player.ang,hp:150,max:150,mesh:m,mat});
+  if(net.online&&net.ws.readyState===1){
+    const wid=net.wid++;
+    walls[walls.length-1].wid=wid;
+    net.ws.send(JSON.stringify({t:'parede',wid,x:Math.round(wx),y:Math.round(wy),ang:+player.ang.toFixed(2)}));
+  }
 }
 
 function criarMesh(cor){
@@ -498,10 +507,15 @@ function disparar(ent,ang){
     scene.add(mesh);
     bullets.push({x:ent.x,y:ent.y,vx:Math.cos(a)*w.spd,vy:Math.sin(a)*w.spd,dono:ent,dmg:w.dano,vida:90,mesh});
   }
-  if(ent.isPlayer)shake=4;
+  if(ent.isPlayer){
+    shake=4;
+    if(net.online&&net.ws.readyState===1)net.ws.send(JSON.stringify({t:'tiro',x:Math.round(ent.x),y:Math.round(ent.y),ang:+ang.toFixed(2),arma:ent.weapons[ent.wslot]}));
+  }
 }
 function dano(alvo,q,dono){
   if(alvo.hp<=0)return;
+  if(net.online&&!alvo.isPlayer)return;
+  if(alvo.isPlayer&&dono&&dono.id!=null)net.assassino=dono.id;
   alvo.hp-=q;alvo.hurt=6;atualizarBarra(alvo);
   if(alvo.hp<=0){
     if(dono&&dono.isPlayer){kills++;document.getElementById('kills').textContent=kills;flash('💀 Abate! +1')}
@@ -550,6 +564,7 @@ function update(){
     for(let i=loot.length-1;i>=0;i--){
       const l=loot[i];
       if(dist(l.x,l.y,p.x,p.y)<26){
+        if(net.online&&net.ws.readyState===1)net.ws.send(JSON.stringify({t:'pegou',i:l.i}));
         if(l.tipo==='kit'&&p.kits<5){p.kits++;scene.remove(l.mesh);loot.splice(i,1);flash('🩹 Kit médico (+1)')}
         else if(l.tipo==='parede'&&p.paredes<3){p.paredes++;scene.remove(l.mesh);loot.splice(i,1);flash('🧊 Parede de gel (+1)')}
         else if(l.tipo==='arma'&&!p.weapons.includes(l.wkey)){
@@ -562,7 +577,7 @@ function update(){
   }
 
   for(const b of ents){
-    if(b.isPlayer||b.hp<=0)continue;
+    if(b.isPlayer||b.hp<=0||b.remoto)continue;
     b.hurt=Math.max(0,b.hurt-1);
     if(b.cd>0)b.cd--;
     const inimigos=alvosDe(b);
@@ -594,18 +609,21 @@ function update(){
     if(dist(b.x,b.y,zone.x,zone.y)>zone.r){b.hp-=0.08;atualizarBarra(b);if(b.hp<=0){feed(`☠️ ${b.nick} morreu fora da zona`);dropar(b)}}
   }
 
-  zone.timer--;
-  document.getElementById('zt').textContent=Math.max(0,Math.ceil(zone.timer/60));
-  if(zone.timer<=0){
-    if(!zone.shrinking)zone.shrinking=true;
-    zone.r-=zone.r*0.0012+0.15;
-    if(zone.r<100){zone.shrinking=false;zone.timer=15*60}
+  if(!net.online){
+    zone.timer--;
+    document.getElementById('zt').textContent=Math.max(0,Math.ceil(zone.timer/60));
+    if(zone.timer<=0){
+      if(!zone.shrinking)zone.shrinking=true;
+      zone.r-=zone.r*0.0012+0.15;
+      if(zone.r<100){zone.shrinking=false;zone.timer=15*60}
+    }
   }
   zoneWall.position.set(zone.x,25,zone.y);zoneWall.scale.set(zone.r,1,zone.r);
   zoneRing.position.set(zone.x,0.5,zone.y);zoneRing.scale.set(zone.r,zone.r,1);
   if(player.hp>0&&dist(player.x,player.y,zone.x,zone.y)>zone.r){
+    if(net.online)net.assassino=null;
     player.hp-=0.12;atualizarBarra(player);
-    if(player.hp<=0){dropar(player);fim(false)}
+    if(player.hp<=0){if(net.online)morrerOnline();else{dropar(player);fim(false)}}
   }
 
   for(let i=bullets.length-1;i>=0;i--){
@@ -614,10 +632,17 @@ function update(){
       b.x+=b.vx/2;b.y+=b.vy/2;
       if(colideObst(b.x,b.y,3)){morta=true;break}
       const pw=colideParede(b.x,b.y,3);
-      if(pw){pw.hp-=b.dmg;if(pw.mat)pw.mat.opacity=0.3+0.35*pw.hp/pw.max;morta=true;break}
+      if(pw){
+        if(!net.online||b.dono.isPlayer)pw.hp-=b.dmg;
+        if(pw.mat)pw.mat.opacity=0.3+0.35*pw.hp/pw.max;
+        if(net.online&&b.dono.isPlayer&&pw.hp<=0&&pw.wid&&net.ws.readyState===1)net.ws.send(JSON.stringify({t:'paredeFim',wid:pw.wid}));
+        morta=true;break;
+      }
       for(const e of ents){
-        if(e.hp>0&&e.team!==b.dono.team&&dist(b.x,b.y,e.x,e.y)<e.r+4){
-          dano(e,b.dmg,b.dono);morta=true;break;
+        const inimigo=net.online?(e!==b.dono):(e.team!==b.dono.team);
+        if(e.hp>0&&inimigo&&dist(b.x,b.y,e.x,e.y)<e.r+4){
+          if(!net.online||e.isPlayer)dano(e,b.dmg,b.dono);
+          morta=true;break;
         }
       }
     }
@@ -627,8 +652,8 @@ function update(){
     }else b.mesh.position.set(b.x,16,b.y);
   }
 
-  feedTimer--;
-  if(feedTimer<=0){
+  if(!net.online)feedTimer--;
+  if(!net.online&&feedTimer<=0){
     feedTimer=300+Math.random()*300;
     const vivos=ents.filter(e=>e.hp>0&&e.team!==0);
     if(vivos.length>2){
@@ -639,7 +664,12 @@ function update(){
     }
   }
 
-  if(!ents.some(e=>e.hp>0&&e.team!==0))fim(true);
+  if(!net.online&&!ents.some(e=>e.hp>0&&e.team!==0))fim(true);
+
+  if(net.online&&net.ws.readyState===1){
+    net.netTick++;
+    if(net.netTick%4===0)net.ws.send(JSON.stringify({t:'estado',x:Math.round(player.x),y:Math.round(player.y),ang:+player.ang.toFixed(2),hp:Math.max(0,Math.round(player.hp)),arma:player.weapons[player.wslot],kits:player.kits,paredes:player.paredes}));
+  }
 
   for(let i=walls.length-1;i>=0;i--){
     if(walls[i].hp<=0){scene.remove(walls[i].mesh);walls.splice(i,1)}
@@ -718,6 +748,144 @@ function salvarNick(){
 nickEl.addEventListener('input',salvarNick);
 selecionarModo(localStorage.getItem('bf_modo')||'solo');
 salvarNick();atualizarLobby();
+
+// ===== ONLINE =====
+let net={ws:null,id:null,online:false,wid:1,assassino:null,mandouMorre:false,netTick:0};
+function entPorId(id){return ents.find(e=>e.id===id)}
+function reviverRemoto(e){
+  e.morto=false;
+  if(e.mesh){
+    e.mesh.rotation.z=0;
+    e.mesh.userData.bar.spr.visible=true;
+    if(e.mesh.userData.nickSpr)e.mesh.userData.nickSpr.visible=true;
+    atualizarBarra(e);
+  }
+}
+function adicionarRemoto(id,nick,x,y){
+  const e=criarEnt(x,y,1,false);
+  e.id=id;e.nick=nick;e.remoto=true;
+  ents.push(e);atualizarBarra(e);
+  return e;
+}
+function removerRemoto(id){
+  const e=entPorId(id);
+  if(e){scene.remove(e.mesh);ents.splice(ents.indexOf(e),1)}
+}
+function criarParedeNet(wid,x,y,ang){
+  const mat=new THREE.MeshLambertMaterial({color:0x9fdcff,transparent:true,opacity:0.65});
+  const m=new THREE.Mesh(new THREE.BoxGeometry(14,36,96),mat);
+  m.position.set(x,18,y);m.rotation.y=-ang;
+  m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:0xe8f8ff})));
+  scene.add(m);
+  walls.push({x,y,ang,hp:150,max:150,wid,mesh:m,mat});
+}
+function lootNet(itens){
+  for(const l of loot)scene.remove(l.mesh);
+  loot=itens.map(it=>criarLoot({tipo:it.tipo,wkey:it.wkey,i:it.i},it.x,it.y));
+}
+function conectarOnline(){
+  const url=prompt('Endereço do servidor (ws://IP:porta):','ws://localhost:8080');
+  if(!url)return;
+  iniciarMusica();
+  document.getElementById('menu').style.display='none';
+  const lo=document.getElementById('loading');lo.style.display='flex';
+  document.getElementById('loadModo').textContent='ONLINE';
+  document.getElementById('barraFill').style.width='40%';
+  document.getElementById('lpct').textContent='conectando...';
+  document.getElementById('joinlist').innerHTML='';
+  let ws;
+  try{ws=new WebSocket(url)}catch(e){lo.style.display='none';document.getElementById('menu').style.display='flex';flash('❌ Endereço inválido');return}
+  net={ws,id:null,online:false,wid:1,assassino:null,mandouMorre:false,netTick:0};
+  ws.onopen=()=>ws.send(JSON.stringify({t:'join',nick:localStorage.getItem('bf_nick')||'Jogador'}));
+  ws.onmessage=ev=>{try{netMsg(JSON.parse(ev.data))}catch(e){}};
+  ws.onclose=()=>{
+    if(net.online)encerrarOnline('🔌 Conexão perdida');
+    else{lo.style.display='none';document.getElementById('menu').style.display='flex';flash('❌ Não foi possível conectar ao servidor')}
+  };
+  ws.onerror=()=>{};
+}
+function encerrarOnline(msg){
+  try{net.ws.close()}catch(e){}
+  net.online=false;running=false;
+  document.getElementById('loading').style.display='none';
+  document.getElementById('over').style.display='none';
+  atualizarLobby();
+  document.getElementById('menu').style.display='flex';
+  if(msg)flash(msg);
+}
+function novoJogoOnline(m){
+  mode='online';
+  for(const e of ents)scene.remove(e.mesh);
+  for(const b of bullets)scene.remove(b.mesh);
+  for(const l of loot)scene.remove(l.mesh);
+  for(const w of walls)if(w.mesh)scene.remove(w.mesh);
+  ents=[];bullets=[];loot=[];walls=[];kills=0;shake=0;healing=0;running=true;
+  feedTimer=1000000000;document.getElementById('feed').innerHTML='';
+  zone={x:m.zona.x,y:m.zona.y,r:m.zona.r,timer:m.zona.timer,shrinking:false};
+  const p=criarEnt(m.eu.x,m.eu.y,0,true);
+  p.id=net.id;ents.push(p);player=p;
+  for(const j of m.jogadores)adicionarRemoto(j.id,j.nick,j.x,j.y);
+  lootNet(m.loot);
+  atualizarBarra(player);
+}
+function netMsg(m){
+  if(m.t==='bemvindo'){
+    net.id=m.id;net.online=true;
+    novoJogoOnline(m);
+    document.getElementById('barraFill').style.width='100%';
+    document.getElementById('lpct').textContent='conectado!';
+    setTimeout(()=>{document.getElementById('loading').style.display='none'},400);
+  }else if(m.t==='entrou'){
+    adicionarRemoto(m.id,m.nick,m.x,m.y);feed('➕ '+(m.nick||'Jogador')+' entrou');
+  }else if(m.t==='saiu'){
+    const e=entPorId(m.id);if(e)feed('➖ '+e.nick+' saiu');removerRemoto(m.id);
+  }else if(m.t==='estado'){
+    const e=entPorId(m.id);
+    if(e&&!e.isPlayer){
+      e.x=m.x;e.y=m.y;e.ang=m.ang;e.weapons=[m.arma];
+      if(e.hp!==m.hp)e.hurt=6;
+      if(e.morto&&m.hp>0)reviverRemoto(e);
+      e.hp=m.hp;atualizarBarra(e);
+    }
+  }else if(m.t==='tiro'){
+    const e=entPorId(m.id);
+    if(e&&e.hp>0){
+      const w=WEAPONS[m.arma]||WEAPONS.pistola;
+      for(let i=0;i<w.pellets;i++){
+        const a=m.ang+(Math.random()-.5)*w.spread*2;
+        const mesh=new THREE.Mesh(new THREE.SphereGeometry(1.6,6,6),new THREE.MeshBasicMaterial({color:w.cor}));
+        mesh.position.set(m.x,16,m.y);scene.add(mesh);
+        bullets.push({x:m.x,y:m.y,vx:Math.cos(a)*w.spd,vy:Math.sin(a)*w.spd,dono:e,dmg:w.dano,vida:90,mesh,cor:w.cor});
+      }
+    }
+  }else if(m.t==='morri'){
+    const e=entPorId(m.id);
+    if(e&&e.hp>0)e.hp=0;
+    feed(m.nickA?`💀 ${m.nickA} eliminou ${m.nick}`:`☠️ ${m.nick} morreu fora da zona`);
+  }else if(m.t==='respawn'){
+    const e=entPorId(m.id);
+    if(e){e.x=m.x;e.y=m.y;reviverRemoto(e)}
+    if(m.id===net.id){
+      player.hp=100;player.x=m.x;player.y=m.y;healing=0;
+      net.mandouMorre=false;net.assassino=null;
+      atualizarBarra(player);flash('✅ Você voltou à partida!');
+    }
+  }else if(m.t==='zona'){
+    zone.x=m.x;zone.y=m.y;zone.r=m.r;
+    zone.timer=typeof m.timer==='number'?m.timer:0;
+    document.getElementById('zt').textContent=m.timer;
+  }else if(m.t==='loot')lootNet(m.itens);
+  else if(m.t==='parede')criarParedeNet(m.wid,m.x,m.y,m.ang);
+  else if(m.t==='paredeFim'){
+    const i=walls.findIndex(w=>w.wid===m.wid);
+    if(i>=0){if(walls[i].mesh)scene.remove(walls[i].mesh);walls.splice(i,1)}
+  }
+}
+function morrerOnline(){
+  if(!net.online||net.mandouMorre)return;
+  net.mandouMorre=true;
+  if(net.ws.readyState===1)net.ws.send(JSON.stringify({t:'morri',assassino:net.assassino}));
+}
 zone={x:WORLD.w/2,y:WORLD.h/2,r:Math.max(WORLD.w,WORLD.h)*0.75,timer:10*60,shrinking:false};
 aimPt.set(WORLD.w/2+100,16,WORLD.h/2);
 loop();
