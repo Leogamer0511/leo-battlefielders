@@ -1,10 +1,17 @@
 # leo-battlefielders
 
-**Battlefielders** — jogo de tiro estilo battle royale em HTML + JavaScript puro, num único arquivo. Escolha **Solo, Duplas ou Squads**, colete armas e kits médicos e seja o último time de pé!
+**Battlefielders** — jogo de tiro estilo battle royale em HTML + JavaScript, num único arquivo. Escolha **Solo, Duplas ou Squads**, colete armas e kits médicos e seja o último time de pé!
+
+Disponível em duas versões:
+
+| Versão | Arquivo | Tecnologia |
+|---|---|---|
+| 2D (clássica) | `battlefielders.html` | HTML5 Canvas, sem dependências |
+| 3D (terceira pessoa) | `battlefielders-3d.html` | Three.js via CDN (precisa de internet) |
 
 ## Como jogar
 
-1. Baixe `battlefielders.html`
+1. Baixe `battlefielders.html` (2D) ou `battlefielders-3d.html` (3D)
 2. Abra no navegador (duplo clique)
 3. Escolha o modo: **Solo** (vs 20), **Duplas** (+1 aliado) ou **Squads** (+3 aliados)
 
@@ -15,6 +22,10 @@
 | Clique (segurar) | Atirar |
 | `1` `2` `3` | Trocar de arma |
 | `Q` ou `E` | Usar kit médico |
+
+## Versão 3D
+
+A versão `battlefielders-3d.html` tem os mesmos modos, armas, kits, zona e minimapa da 2D, com câmera em terceira pessoa, mapa maior (2000×1200) e obstáculos em profundidade. A mira usa raycast do mouse no cenário — os controles são idênticos.
 
 ## Recursos
 
@@ -31,5 +42,5 @@
 
 ## Tecnologias
 
-- HTML5 Canvas
-- JavaScript puro (sem dependências)
+- HTML5 Canvas (versão 2D) e Three.js/WebGL (versão 3D)
+- JavaScript puro (a 3D carrega o Three.js via CDN)
