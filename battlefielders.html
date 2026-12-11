@@ -9,7 +9,7 @@
   #hud{position:fixed;top:10px;left:10px;color:#fff;font-size:16px;text-shadow:1px 1px 2px #000;pointer-events:none}
   #zone{position:fixed;top:10px;right:10px;color:#9fd0ff;font-size:16px;text-align:right;text-shadow:1px 1px 2px #000;pointer-events:none}
   #toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);color:#ffd23f;font-size:18px;text-shadow:1px 1px 2px #000;pointer-events:none;display:none}
-  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,10,25,.9);color:#fff}
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,10,25,.9);color:#fff;z-index:10}
   .overlay h1{font-size:56px;margin:0 0 6px;color:#ffd23f;text-shadow:2px 2px 4px #000}
   .overlay p{font-size:18px;margin:4px 0;color:#cfd8ff}
   .overlay button{margin:8px;padding:14px 44px;font-size:20px;background:#e63946;color:#fff;border:none;border-radius:10px;cursor:pointer;min-width:260px}
@@ -53,6 +53,15 @@
   #ajuda{display:none}
   #feed{position:fixed;top:44px;right:12px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none;z-index:6}
   #feed div{background:rgba(0,0,0,.55);color:#e8eefc;padding:4px 10px;border-radius:6px;font-size:12.5px;text-shadow:1px 1px 2px #000}
+  #chat{position:fixed;left:14px;bottom:80px;width:300px;z-index:5}
+  #chatMsgs{display:flex;flex-direction:column;gap:3px;margin-bottom:6px;pointer-events:none}
+  #chatMsgs div{background:rgba(0,0,0,.55);color:#e8eefc;padding:4px 10px;border-radius:6px;font-size:12.5px;text-shadow:1px 1px 2px #000;width:fit-content;max-width:100%;word-break:break-word;transition:opacity .8s}
+  #chatFrases{display:flex;gap:4px;margin-bottom:4px;flex-wrap:wrap}
+  #chatFrases button{cursor:pointer;border:none;border-radius:6px;background:rgba(0,0,0,.55);color:#e8eefc;padding:3px 8px;font-size:11.5px}
+  #chatBar{display:flex;gap:4px;align-items:center}
+  #chatBar button{cursor:pointer;border:none;border-radius:6px;background:rgba(0,0,0,.55);padding:4px 6px;font-size:14px}
+  #chatInput{flex:1;min-width:0;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);border-radius:6px;color:#fff;padding:5px 8px;font-size:12.5px;outline:none}
+  #chatInput:focus{border-color:#ffd23f}
   #musicaBtn{position:fixed;bottom:14px;left:14px;z-index:6;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:18px;padding:8px 12px;border-radius:10px;cursor:pointer}
   #musicaBtn:hover{background:rgba(0,0,0,.65)}
   #loading{display:none;z-index:12}
@@ -72,6 +81,23 @@
 <div id="zone">ZONA fecha em <span id="zt">10</span>s</div>
 <div id="toast"></div>
 <div id="feed"></div>
+<div id="chat">
+  <div id="chatFrases">
+    <button onclick="chatEnviar('🛡️ Defendam a zona!')">🛡️ Zona!</button>
+    <button onclick="chatEnviar('🧪 Preciso de kit!')">🧪 Kit!</button>
+    <button onclick="chatEnviar('⚔️ Vamos atacar!')">⚔️ Atacar!</button>
+    <button onclick="chatEnviar('🙏 Valeu!')">🙏 Valeu!</button>
+  </div>
+  <div id="chatMsgs"></div>
+  <div id="chatBar">
+    <button onclick="chatEnviar('🔥')">🔥</button>
+    <button onclick="chatEnviar('💀')">💀</button>
+    <button onclick="chatEnviar('😂')">😂</button>
+    <button onclick="chatEnviar('👍')">👍</button>
+    <button onclick="chatEnviar('❤️')">❤️</button>
+    <input id="chatInput" maxlength="80" placeholder="Enter p/ conversar" autocomplete="off">
+  </div>
+</div>
 <button id="musicaBtn" onclick="toggleMusica()" title="Ligar/desligar música">🔇</button>
 <div id="menu" class="overlay lobby">
   <div class="lobby-bg"><span class="glow g1"></span><span class="glow g2"></span><span class="glow g3"></span></div>
@@ -105,6 +131,7 @@
     <tr><td>1 / 2 / 3</td><td>Trocar de arma</td></tr>
     <tr><td>Q ou E</td><td>Usar kit médico</td></tr>
     <tr><td>F</td><td>Implantar parede de gel</td></tr>
+    <tr><td>Enter</td><td>Abrir chat (Enter envia, Esc fecha)</td></tr>
   </table>
   <p class="slogan">💡 Fique dentro da zona segura! Caixas bloqueiam balas — use como cobertura.</p>
   <p class="slogan">🎁 Procure os baús dourados: armas lendárias!</p>
@@ -135,17 +162,60 @@ let baus=[],espec=null;
 let kills=0,shake=0,healing=0,mode='solo',teamSize=1,enemyTeams=20,toastTimer=0,feedTimer=400;
 
 onmousemove=e=>{MOUSE.x=e.clientX;MOUSE.y=e.clientY};
-onmousedown=()=>MOUSE.down=true; onmouseup=()=>MOUSE.down=false;
+onmousedown=e=>{if(!e.target.closest('#chat'))MOUSE.down=true}; onmouseup=()=>MOUSE.down=false;
 onkeydown=e=>{
-  const k=e.key.toLowerCase(); KEY[k]=true;
+  const k=e.key.toLowerCase();
+  if(chatAberto){
+    if(k==='enter'){const i=document.getElementById('chatInput');if(i.value.trim())chatEnviar(i.value);fecharChat()}
+    else if(k==='escape')fecharChat();
+    return;
+  }
+  KEY[k]=true;
   if(running&&player){
     if(k==='1'||k==='2'||k==='3'){const i=+k-1;if(player.weapons[i]){player.wslot=i;flash('🔫 '+WEAPONS[player.weapons[i]].nome)}}
     if((k==='q'||k==='e')&&player.kits>0&&player.hp<100&&healing===0)healing=120;
     if(k==='f')soltarParede();
+    if(k==='enter')abrirChat();
     if(k==='escape'&&net.online)encerrarOnline('🔌 Você saiu da partida');
   }
 };
 onkeyup=e=>KEY[e.key.toLowerCase()]=false;
+
+// ===== CHAT =====
+let chatAberto=false,chatTimer=800;
+const CHAT_BOTS=['😊 Bora!','🔥 Vamos!','🛡️ Cobrindo você!','👀 Inimigo na área!','💀 Foi de base kkk','🧪 Alguém tem kit?','😅 Por pouco!','🏆 Esse é nosso!','🧊 Parede erguida!','😎 Tranquilo'];
+function chatMsg(nick,txt,cor){
+  const box=document.getElementById('chatMsgs');
+  const d=document.createElement('div');
+  const b=document.createElement('b');
+  b.style.color=cor||'#ffd23f';b.textContent=nick+': ';
+  d.appendChild(b);d.appendChild(document.createTextNode(txt));
+  box.appendChild(d);
+  while(box.children.length>6)box.removeChild(box.firstChild);
+  setTimeout(()=>{d.style.opacity='0'},7000);
+  setTimeout(()=>{if(d.parentNode)d.parentNode.removeChild(d)},8000);
+}
+function abrirChat(){if(!running)return;document.getElementById('chatInput').focus();chatAberto=true}
+function fecharChat(){const i=document.getElementById('chatInput');i.blur();chatAberto=false;i.value=''}
+function chatRespostaBot(){
+  setTimeout(()=>{
+    if(!running)return;
+    const vivos=ents.filter(e=>!e.isPlayer&&e.hp>0);
+    if(!vivos.length)return;
+    const b=vivos[Math.floor(Math.random()*vivos.length)];
+    chatMsg(b.nick,CHAT_BOTS[Math.floor(Math.random()*CHAT_BOTS.length)],b.team===0?'#3ddc63':'#ff9aa5');
+  },600+Math.random()*1800);
+}
+function chatEnviar(txt){
+  txt=String(txt||'').trim().slice(0,80);
+  if(!txt)return;
+  document.getElementById('chatInput').value='';
+  if(net.online&&net.ws.readyState===1){net.ws.send(JSON.stringify({t:'chat',msg:txt}));return}
+  chatMsg('Você',txt,'#4cc9f0');
+  chatRespostaBot();
+}
+document.getElementById('chatInput').addEventListener('focus',()=>chatAberto=true);
+document.getElementById('chatInput').addEventListener('blur',()=>chatAberto=false);
 
 let modoSel='solo';
 function statsCarregar(){try{return JSON.parse(localStorage.getItem('bf_stats'))||{p:0,v:0,a:0}}catch(e){return{p:0,v:0,a:0}}}
@@ -337,6 +407,7 @@ function novoJogo(m){
   teamSize=cfg.aliados+1; enemyTeams=cfg.grupos;
   ents=[];bullets=[];loot=[];walls=[];baus=[];espec=null;kills=0;shake=0;healing=0;running=true;
   feedTimer=400;document.getElementById('feed').innerHTML='';
+  document.getElementById('chatMsgs').innerHTML='';chatTimer=800;
   zone={x:W/2,y:H/2,r:Math.max(W,H)*0.75,timer:10*60,shrinking:false};
   ents.push(criarEnt(W/2,H/2,0,true));
   for(let a=0;a<cfg.aliados;a++){
@@ -555,6 +626,8 @@ function update(){
     }
   }
 
+  if(!net.online){chatTimer--;if(chatTimer<=0){chatTimer=900+Math.random()*1500;chatRespostaBot()}}
+
   // fim de jogo
   if(!net.online){
     const inimigosVivos=ents.some(e=>e.hp>0&&e.team!==0);
@@ -763,6 +836,7 @@ function novoJogoOnline(m){
   mode='online';
   ents=[];bullets=[];loot=[];walls=[];baus=[];espec=null;kills=0;shake=0;healing=0;running=true;
   feedTimer=1000000000;document.getElementById('feed').innerHTML='';
+  document.getElementById('chatMsgs').innerHTML='';chatTimer=800;
   zone={x:m.zona.x,y:m.zona.y,r:m.zona.r,timer:m.zona.timer,shrinking:false};
   const p=criarEnt(m.eu.x,m.eu.y,0,true);
   p.id=net.id;ents.push(p);player=p;
@@ -810,6 +884,9 @@ function netMsg(m){
       player.x=Math.max(14,Math.min(W-14,player.x));player.y=Math.max(14,Math.min(H-14,player.y));
       net.mandouMorre=false;net.assassino=null;flash('✅ Você voltou à partida!');
     }
+  }else if(m.t==='chat'){
+    const e=entPorId(m.id);
+    chatMsg(m.id===net.id?'Você':m.nick,m.msg,m.id===net.id?'#4cc9f0':(e&&e.team===0?'#3ddc63':'#ff9aa5'));
   }else if(m.t==='zona'){
     zone.x=m.x;zone.y=m.y;zone.r=m.r;
     zone.timer=typeof m.timer==='number'?m.timer:0;
