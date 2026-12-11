@@ -59,6 +59,7 @@ No modo online:
 - Paredes de gel visíveis para todos (a parede quebra por quem atirou nela)
 - **Chat entre jogadores**: mensagens retransmitidas pelo servidor para todos, com frases rápidas e emojis
 - `Esc` sai da partida
+- O online usa o layout fixo do mapa Campos Verdes (definido pelo servidor) para todos os clientes ficarem sincronizados — a escolha de mapa vale para as partidas locais
 
 > Como o jogo é estático, o servidor precisa rodar na sua máquina/VM (localhost, rede local ou qualquer host Node). Não dá para hospedar o servidor no GitHub Pages — só os arquivos do jogo.
 
@@ -104,6 +105,7 @@ As duas versões abrem com um lobby estilo Free Fire, com o **personagem no cent
 ## Recursos
 
 - **Modos de jogo**: Solo, Duplas e Squads — aliados de IA lutam ao seu lado
+- **4 mapas** com visual e obstáculos próprios: Campos Verdes, Deserto, Cidade Noturna e Neve — escolha um fixo no lobby (botão 🗺️ MAPA) ou deixe em ALEATÓRIO para variar a cada partida; o nome do mapa aparece na tela no início da partida
 - **6 armas** com características próprias: Pistola, Rifle, SMG, Escopeta (6 balas por tiro), Sniper e Minigun
 - **Baús lendários**: 5 baús dourados brilhando pelo mapa — abrem uma arma lendária (Sniper ou Minigun)!
 - **Modo espectador**: se você morrer em Duplas/Squads, continua na partida assistindo seus aliados (a câmera segue cada um); o time inteiro caindo é game over
