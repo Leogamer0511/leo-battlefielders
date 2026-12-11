@@ -49,6 +49,16 @@
   table.controles td{padding:8px 18px;border-bottom:1px solid rgba(255,255,255,.12);color:#dfe8ff;text-align:left}
   table.controles td:first-child{color:#ffd23f;font-weight:bold;text-align:center}
   #ajuda{display:none}
+  #feed{position:fixed;top:44px;right:12px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none;z-index:6}
+  #feed div{background:rgba(0,0,0,.55);color:#e8eefc;padding:4px 10px;border-radius:6px;font-size:12.5px;text-shadow:1px 1px 2px #000}
+  #musicaBtn{position:fixed;bottom:14px;left:14px;z-index:6;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:18px;padding:8px 12px;border-radius:10px;cursor:pointer}
+  #musicaBtn:hover{background:rgba(0,0,0,.65)}
+  #loading{display:none;z-index:12}
+  #loading .barra{width:min(520px,80vw);height:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:8px;overflow:hidden}
+  #barraFill{height:100%;width:0%;background:linear-gradient(90deg,#ffd23f,#ff8f5b)}
+  .pct{color:#ffd23f;font-weight:bold;margin:8px 0 16px}
+  .servidor{color:#8fe3a2;font-size:15px;margin:2px 0 16px}
+  #joinlist{color:#3ddc63;font-size:13.5px;text-align:center;max-height:170px;overflow:hidden;line-height:1.5}
   #over{display:none}
   #over h1{font-size:52px}
   .botoes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -56,9 +66,11 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span></div>
+<div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span> &nbsp;|&nbsp; 🌐 <span id="ping">23</span>ms</div>
 <div id="zone">ZONA fecha em <span id="zt">10</span>s</div>
 <div id="toast"></div>
+<div id="feed"></div>
+<button id="musicaBtn" onclick="toggleMusica()" title="Ligar/desligar música">🔇</button>
 <div id="menu" class="overlay lobby">
   <div class="lobby-bg"><span class="glow g1"></span><span class="glow g2"></span><span class="glow g3"></span></div>
   <div class="topbar">
@@ -93,6 +105,13 @@
   <p class="slogan">💡 Fique dentro da zona segura! Caixas bloqueiam balas — use como cobertura.</p>
   <button class="como" onclick="fecharAjuda()">VOLTAR</button>
 </div>
+<div id="loading" class="overlay">
+  <h1 class="logo" style="font-size:44px;margin-top:0">BATTLE<span>FIELDERS</span></h1>
+  <div class="servidor">🌐 Conectando ao servidor BR #127 — modo <b id="loadModo">SOLO</b></div>
+  <div class="barra"><div id="barraFill"></div></div>
+  <div class="pct" id="lpct">0%</div>
+  <div id="joinlist"></div>
+</div>
 <div id="over" class="overlay">
   <h1 id="otitle">VOCÊ MORREU</h1>
   <p id="ostats"></p>
@@ -107,7 +126,7 @@ let W,H; function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight} resize
 
 const KEY={},MOUSE={x:W/2,y:H/2,down:false};
 let running=false,player=null,ents=[],bullets=[],loot=[],zone=null;
-let kills=0,shake=0,healing=0,mode='solo',teamSize=1,enemyTeams=20,toastTimer=0;
+let kills=0,shake=0,healing=0,mode='solo',teamSize=1,enemyTeams=20,toastTimer=0,feedTimer=400;
 
 onmousemove=e=>{MOUSE.x=e.clientX;MOUSE.y=e.clientY};
 onmousedown=()=>MOUSE.down=true; onmouseup=()=>MOUSE.down=false;
@@ -131,7 +150,112 @@ function selecionarModo(m){
   modoSel=m;localStorage.setItem('bf_modo',m);
   document.querySelectorAll('.modo').forEach(el=>el.classList.toggle('sel',el.dataset.modo===m));
 }
-function iniciarPartida(){novoJogo(modoSel)}
+const NICKS=['Tigrao_BR','xX_Sniper_Xx','Lobo_Solitario','Falcao_Negro','VTZ_Pro','KingBR','RainhaDoPvP','Zeca_Trocao','NoScope777','Mirtin_Gamer','CapivaraDoCerrado','Sombra_X','TropaDoHype','Leleco_TV','Fenix_BR','Caconauta','ZeroDois','VitinhoZika','PandaBR','SasukeBR','YuriStark','NinjaDaMata','Corvo_77','DedeGamer','MestreWu','TrovaoBR','Fantasma_04','PipocaGamer','LoboAlfa','Raio_Laser'];
+let nicksPartida=[],nicksBots=[],loadingTimer=null;
+function montarNicks(){
+  const cfg=MODOS[modoSel],total=(cfg.aliados+1)*(cfg.grupos+1);
+  const lista=[localStorage.getItem('bf_nick')||'Você'];
+  const emb=[...NICKS].sort(()=>Math.random()-0.5);
+  for(let i=0;lista.length<total;i++)lista.push(emb[i%emb.length]);
+  nicksPartida=lista;nicksBots=lista.slice(1);
+  return lista;
+}
+function feed(msg){
+  const el=document.getElementById('feed');
+  const d=document.createElement('div');d.textContent=msg;
+  el.appendChild(d);
+  while(el.children.length>6)el.removeChild(el.firstChild);
+  setTimeout(()=>{if(d.parentNode)d.remove()},4000);
+}
+function iniciarPartida(){
+  iniciarMusica();
+  const lista=montarNicks();
+  document.getElementById('menu').style.display='none';
+  document.getElementById('over').style.display='none';
+  const lo=document.getElementById('loading');lo.style.display='flex';
+  document.getElementById('loadModo').textContent=modoSel==='solo'?'SOLO':modoSel==='duos'?'DUPLAS':'SQUADS';
+  const jl=document.getElementById('joinlist');jl.innerHTML='';
+  let prog=0,joins=0;
+  clearInterval(loadingTimer);
+  loadingTimer=setInterval(()=>{
+    prog=Math.min(100,prog+3+Math.random()*7);
+    document.getElementById('barraFill').style.width=prog+'%';
+    document.getElementById('lpct').textContent=Math.floor(prog)+'%';
+    const alvo=Math.floor(prog/100*lista.length);
+    while(joins<alvo&&joins<lista.length){
+      const d=document.createElement('div');
+      d.textContent='✔ '+lista[joins]+' entrou na partida';
+      jl.appendChild(d);if(jl.children.length>8)jl.removeChild(jl.firstChild);
+      joins++;
+    }
+    if(prog>=100){
+      clearInterval(loadingTimer);
+      setTimeout(()=>{lo.style.display='none';novoJogo(modoSel)},500);
+    }
+  },70);
+}
+let actx=null,gMusica=null,mPasso=0,mProx=0,noiseBuf=null,dCurve=null;
+const PASSO=60/140/2;
+const RIFF=[0,0,0,null,3,3,3,null,5,5,5,null,3,3,7,5];
+function iniciarMusica(){
+  if(actx){if(actx.state==='suspended')actx.resume();return}
+  actx=new (window.AudioContext||window.webkitAudioContext)();
+  gMusica=actx.createGain();gMusica.gain.value=0.5;gMusica.connect(actx.destination);
+  noiseBuf=actx.createBuffer(1,actx.sampleRate*0.2,actx.sampleRate);
+  const nd=noiseBuf.getChannelData(0);
+  for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  mProx=actx.currentTime+0.1;
+  setInterval(agendarMusica,60);
+  document.getElementById('musicaBtn').textContent='🔊';
+}
+function agendarMusica(){
+  while(mProx<actx.currentTime+0.3){
+    const s=mPasso%16,t=mProx,semi=RIFF[s];
+    if(semi!==null){riff(t,semi,PASSO*0.9);baixo(t,semi,PASSO*0.9)}
+    if(s%8===0||s===10)bumbo(t);
+    if(s%8===4)caixa(t);
+    chimbal(t);
+    mProx+=PASSO;mPasso++;
+  }
+}
+function riff(t,semi,dur){
+  if(!dCurve){dCurve=new Float32Array(512);for(let i=0;i<512;i++){const x=i/512*2-1;dCurve[i]=Math.tanh(3*x)}}
+  const f=82.41*Math.pow(2,semi/12);
+  const ws=actx.createWaveShaper();ws.curve=dCurve;
+  const g=actx.createGain();g.gain.setValueAtTime(0.09,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  ws.connect(g);g.connect(gMusica);
+  [f,f*1.5].forEach(fr=>{const o=actx.createOscillator();o.type='sawtooth';o.frequency.value=fr;o.connect(ws);o.start(t);o.stop(t+dur)});
+}
+function baixo(t,semi,dur){
+  const o=actx.createOscillator();o.type='triangle';o.frequency.value=82.41*Math.pow(2,semi/12)/2;
+  const g=actx.createGain();g.gain.setValueAtTime(0.16,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g);g.connect(gMusica);o.start(t);o.stop(t+dur);
+}
+function bumbo(t){
+  const o=actx.createOscillator();o.type='sine';
+  o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+0.12);
+  const g=actx.createGain();g.gain.setValueAtTime(0.5,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.13);
+  o.connect(g);g.connect(gMusica);o.start(t);o.stop(t+0.14);
+}
+function caixa(t){
+  const src=actx.createBufferSource();src.buffer=noiseBuf;
+  const f=actx.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;
+  const g=actx.createGain();g.gain.setValueAtTime(0.3,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.12);
+  src.connect(f);f.connect(g);g.connect(gMusica);src.start(t);src.stop(t+0.13);
+}
+function chimbal(t){
+  const src=actx.createBufferSource();src.buffer=noiseBuf;
+  const f=actx.createBiquadFilter();f.type='highpass';f.frequency.value=8000;
+  const g=actx.createGain();g.gain.setValueAtTime(0.1,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.04);
+  src.connect(f);f.connect(g);g.connect(gMusica);src.start(t);src.stop(t+0.05);
+}
+function toggleMusica(){
+  if(!actx)return;
+  const on=gMusica.gain.value===0;
+  gMusica.gain.value=on?0.5:0;
+  document.getElementById('musicaBtn').textContent=on?'🔊':'🔇';
+}
+setInterval(()=>{const p=document.getElementById('ping');if(p)p.textContent=18+Math.floor(Math.random()*24)},2000);
 function mostrarAjuda(){document.getElementById('ajuda').style.display='flex'}
 function fecharAjuda(){document.getElementById('ajuda').style.display='none'}
 function registrarStats(venceu){
@@ -159,7 +283,8 @@ function temLOS(x1,y1,x2,y2){
   return true;
 }
 function criarEnt(x,y,team,isPlayer){
-  return {x,y,hp:100,r:14,ang:0,cd:Math.random()*40,hurt:0,team,isPlayer,
+  const nick=isPlayer?(localStorage.getItem('bf_nick')||'Você'):(nicksBots.length?nicksBots.shift():'Recruta');
+  return {x,y,hp:100,r:14,ang:0,cd:Math.random()*40,hurt:0,team,isPlayer,nick,
     weapons:['pistola'],wslot:0,kits:isPlayer?1:0,wt:0,wx:x,wy:y,strafe:Math.random()<0.5?1:-1};
 }
 function posLivre(r){
@@ -177,6 +302,7 @@ function novoJogo(m){
   const cfg=MODOS[m];
   teamSize=cfg.aliados+1; enemyTeams=cfg.grupos;
   ents=[];bullets=[];loot=[];kills=0;shake=0;healing=0;running=true;
+  feedTimer=400;document.getElementById('feed').innerHTML='';
   zone={x:W/2,y:H/2,r:Math.max(W,H)*0.75,timer:10*60,shrinking:false};
   ents.push(criarEnt(W/2,H/2,0,true));
   for(let a=0;a<cfg.aliados;a++){
@@ -200,7 +326,7 @@ function novoJogo(m){
   document.getElementById('menu').style.display='none';
 }
 function iniciar(m){novoJogo(m)}
-function reiniciar(){novoJogo(mode)}
+function reiniciar(){montarNicks();novoJogo(mode)}
 function trocarModo(){
   document.getElementById('over').style.display='none';
   atualizarLobby();
@@ -222,6 +348,8 @@ function dano(alvo,q,dono){
   alvo.hp-=q;alvo.hurt=6;
   if(alvo.hp<=0){
     if(dono&&dono.isPlayer){kills++;document.getElementById('kills').textContent=kills;flash('💀 Abate! +1')}
+    else if(dono)feed(`${dono.nick} eliminou ${alvo.nick}`);
+    else feed(`☠️ ${alvo.nick} morreu fora da zona`);
     dropar(alvo);
   }
 }
@@ -300,7 +428,7 @@ function update(){
     const nbx=b.x+mx,nby=b.y+my;
     if(!colideObst(nbx,b.y,14))b.x=Math.max(14,Math.min(W-14,nbx));
     if(!colideObst(b.x,nby,14))b.y=Math.max(14,Math.min(H-14,nby));
-    if(dist(b.x,b.y,zone.x,zone.y)>zone.r){b.hp-=0.08;if(b.hp<=0)dropar(b)}
+    if(dist(b.x,b.y,zone.x,zone.y)>zone.r){b.hp-=0.08;if(b.hp<=0){feed(`☠️ ${b.nick} morreu fora da zona`);dropar(b)}}
   }
 
   // zona
@@ -332,6 +460,18 @@ function update(){
     }
     b.vida--;
     if(b.vida<=0||b.x<-20||b.x>W+20||b.y<-20||b.y>H+20)bullets.splice(i,1);
+  }
+
+  feedTimer--;
+  if(feedTimer<=0){
+    feedTimer=300+Math.random()*300;
+    const vivos=ents.filter(e=>e.hp>0&&e.team!==0);
+    if(vivos.length>2){
+      const a=vivos[Math.floor(Math.random()*vivos.length)];
+      let b=null,t=0;
+      do{b=vivos[Math.floor(Math.random()*vivos.length)];t++}while((b===a||b.team===a.team)&&t<20);
+      if(b&&b.team!==a.team)dano(b,200,a);
+    }
   }
 
   // fim de jogo
@@ -445,9 +585,10 @@ function desenharLutador(p,cor){
   ctx.restore();
   ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(p.x-16,p.y-p.r-10,32,5);
   ctx.fillStyle=p.hp>40?'#3ddc63':'#ff5b68';ctx.fillRect(p.x-16,p.y-p.r-10,32*Math.max(0,p.hp)/100,5);
-  if(p.team===0&&!p.isPlayer){
-    ctx.fillStyle='#3ddc63';ctx.font='11px Arial';ctx.textAlign='center';
-    ctx.fillText('ALIADO',p.x,p.y-p.r-16);ctx.textAlign='left';
+  if(!p.isPlayer){
+    ctx.font='11px Arial';ctx.textAlign='center';
+    ctx.fillStyle=p.team===0?'#3ddc63':'#ff9aa5';
+    ctx.fillText(p.nick,p.x,p.y-p.r-16);ctx.textAlign='left';
   }
 }
 
