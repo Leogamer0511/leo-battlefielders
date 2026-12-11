@@ -28,6 +28,25 @@ Disponível em duas versões:
 
 A versão `battlefielders-3d.html` tem os mesmos modos, armas, kits, zona e minimapa da 2D, com câmera em terceira pessoa, mapa maior (2000×1200) e obstáculos em profundidade. A mira usa raycast do mouse no cenário — os controles são idênticos.
 
+## Multiplayer online (server real)
+
+O jogo tem um modo online de verdade com `server.js` — servidor WebSocket escrito em **Node.js puro, sem nenhuma dependência**:
+
+```bash
+node server.js          # roda na porta 8080 (ou PORT=3000 node server.js)
+```
+
+Depois, no jogo: **lobby > 🌐 JOGAR ONLINE** e informe `ws://localhost:8080` (ou `ws://SEU_IP:8080` para amigos na mesma rede).
+
+No modo online:
+- Partida **deathmatch com jogadores reais** (sem bots): sync de posição/tiros a ~15 Hz, vitima é autoridade do próprio dano
+- Kill feed real, respawn em 5s, zona segura controlada e sincronizada pelo servidor (1x/s)
+- Loot compartilhado: quem chega primeiro pega; itens renascem em 30s
+- Paredes de gel visíveis para todos (a parede quebra por quem atirou nela)
+- `Esc` sai da partida
+
+> Como o jogo é estático, o servidor precisa rodar na sua máquina/VM (localhost, rede local ou qualquer host Node). Não dá para hospedar o servidor no GitHub Pages — só os arquivos do jogo.
+
 ## Tela principal (lobby)
 
 As duas versões abrem com um lobby no estilo battle royale:
@@ -50,7 +69,9 @@ As duas versões abrem com um lobby no estilo battle royale:
 ## Recursos
 
 - **Modos de jogo**: Solo, Duplas e Squads — aliados de IA lutam ao seu lado
-- **5 armas** com características próprias: Pistola, Rifle, SMG, Escopeta (6 balas por tiro) e Sniper
+- **6 armas** com características próprias: Pistola, Rifle, SMG, Escopeta (6 balas por tiro), Sniper e Minigun
+- **Baús lendários**: 5 baús dourados brilhando pelo mapa — abrem uma arma lendária (Sniper ou Minigun)!
+- **Modo espectador**: se você morrer em Duplas/Squads, continua na partida assistindo seus aliados (a câmera segue cada um); o time inteiro caindo é game over
 - **Até 3 armas no inventário**, troque com as teclas `1`–`3`
 - **Kits médicos**: carregue até 5 e cure 50 de vida ao longo de 2s (atirar cancela a cura)
 - **Loot pelo mapa**: armas, kits e paredes de gel espalhados; inimigos derrotados podem dropar itens
@@ -65,3 +86,4 @@ As duas versões abrem com um lobby no estilo battle royale:
 
 - HTML5 Canvas (versão 2D) e Three.js/WebGL (versão 3D)
 - JavaScript puro (a 3D carrega o Three.js via CDN)
+- Servidor multiplayer: Node.js puro com WebSocket implementado à mão (zero dependências)
