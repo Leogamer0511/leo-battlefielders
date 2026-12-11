@@ -28,6 +28,13 @@
   .versao{color:#7f95b5;font-size:13px;letter-spacing:1px}
   .jogador{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);padding:6px 14px 6px 6px;border-radius:30px}
   .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#e63946,#ff8f5b);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;color:#fff}
+  .nickTxt{color:#fff;font-weight:bold;font-size:15px;text-shadow:1px 1px 2px #000}
+  .sair{cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;margin-left:6px}
+  .sair:hover{background:rgba(255,255,255,.15)}
+  .conta-card{display:flex;flex-direction:column;gap:12px;align-items:center;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:34px 40px;backdrop-filter:blur(6px)}
+  .conta-card input{width:280px;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.25);border-radius:10px;color:#fff;padding:11px 14px;font-size:15px;outline:none;text-align:center}
+  .conta-card input:focus{border-color:#ffd23f}
+  .conta-msg{min-height:18px;font-size:13px;color:#aebcd6;text-align:center}
   #nick{background:transparent;border:none;outline:none;color:#fff;font-size:15px;width:110px;font-family:inherit}
   .logo{font-size:64px;margin:60px 0 0;letter-spacing:2px;background:linear-gradient(180deg,#fff,#ffd23f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 14px rgba(255,210,63,.35));z-index:2;position:relative}
   .logo span{background:linear-gradient(180deg,#ff8f5b,#e63946);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -101,13 +108,24 @@
   </div>
 </div>
 <button id="musicaBtn" onclick="toggleMusica()" title="Ligar/desligar música">🔇</button>
+<div id="conta" class="overlay" style="z-index:11">
+  <div class="conta-card">
+    <h1 style="font-size:32px;margin:0">👤 SUA CONTA</h1>
+    <p class="slogan" style="margin:0">Sem e-mail — só nick e senha! ✨<br><small style="color:#7a89a8">A conta fica salva neste dispositivo</small></p>
+    <input id="contaNick" maxlength="14" placeholder="Nick (ex: ProGamerBR)" spellcheck="false" autocomplete="off" onkeydown="if(event.key==='Enter')entrarConta()">
+    <input id="contaSenha" type="password" maxlength="20" placeholder="Senha (opcional)" onkeydown="if(event.key==='Enter')entrarConta()">
+    <div id="contaMsg" class="conta-msg"></div>
+    <button class="jogar" onclick="entrarConta()">▶ ENTRAR / CRIAR CONTA</button>
+  </div>
+</div>
 <div id="menu" class="overlay lobby">
   <div class="lobby-bg"><span class="glow g1"></span><span class="glow g2"></span><span class="glow g3"></span></div>
   <div class="topbar">
     <span class="versao">BATTLEFIELDERS 3D v1.0</span>
     <div class="jogador">
       <div class="avatar" id="avatar">J</div>
-      <input id="nick" maxlength="14" spellcheck="false" title="Seu apelido">
+      <span id="nickTxt" class="nickTxt">Jogador</span>
+      <button class="sair" onclick="sairConta()" title="Trocar de conta">⏏ Sair</button>
     </div>
   </div>
   <h1 class="logo">BATTLE<span>FIELDERS</span> 3D</h1>
@@ -265,8 +283,18 @@ document.getElementById('chatInput').addEventListener('focus',()=>chatAberto=tru
 document.getElementById('chatInput').addEventListener('blur',()=>chatAberto=false);
 
 let modoSel='solo';
-function statsCarregar(){try{return JSON.parse(localStorage.getItem('bf_stats'))||{p:0,v:0,a:0}}catch(e){return{p:0,v:0,a:0}}}
-function statsSalvar(s){localStorage.setItem('bf_stats',JSON.stringify(s))}
+function statsCarregar(){
+  const nick=contaAtual();
+  const c=nick&&contasCarregar()[nick];
+  if(c&&c.stats)return {...c.stats};
+  return {p:0,v:0,a:0};
+}
+function statsSalvar(s){
+  const nick=contaAtual();
+  if(!nick)return;
+  const contas=contasCarregar();
+  if(contas[nick]){contas[nick].stats=s;contasSalvar(contas)}
+}
 function atualizarLobby(){
   const s=statsCarregar();
   document.getElementById('lobbyStats').innerHTML=`🏆 ${s.v} vitórias &nbsp;•&nbsp; 💀 ${s.a} abates &nbsp;•&nbsp; 🎮 ${s.p} partidas`;
@@ -863,16 +891,56 @@ function loop(){
   renderer.render(scene,camera);
   desenharMinimapa();
 }
-const nickEl=document.getElementById('nick');
-nickEl.value=localStorage.getItem('bf_nick')||'Jogador';
-function salvarNick(){
-  const n=nickEl.value.trim()||'Jogador';
-  nickEl.value=n;localStorage.setItem('bf_nick',n);
-  document.getElementById('avatar').textContent=n[0].toUpperCase();
+// ===== CONTA (sem e-mail) =====
+function hashSenha(s){let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(16)}
+function contasCarregar(){try{return JSON.parse(localStorage.getItem('bf_contas'))||{}}catch(e){return{}}}
+function contasSalvar(c){localStorage.setItem('bf_contas',JSON.stringify(c))}
+function contaAtual(){return localStorage.getItem('bf_conta')}
+function entrarConta(){
+  const nick=document.getElementById('contaNick').value.trim();
+  const senha=document.getElementById('contaSenha').value;
+  const msg=document.getElementById('contaMsg');
+  if(nick.length<2){msg.textContent='❌ O nick precisa ter pelo menos 2 letras';msg.style.color='#ff5b68';return}
+  const contas=contasCarregar();
+  if(contas[nick]){
+    if(contas[nick].senha!==hashSenha(senha)){msg.textContent='❌ Senha incorreta dessa conta';msg.style.color='#ff5b68';return}
+    msg.textContent='✅ Bem-vindo de volta, '+nick+'!';msg.style.color='#3ddc63';
+  }else{
+    contas[nick]={senha:hashSenha(senha),stats:null,criado:Date.now()};
+    contasSalvar(contas);
+    msg.textContent='✅ Conta criada! Bora jogar, '+nick+'!';msg.style.color='#3ddc63';
+  }
+  localStorage.setItem('bf_conta',nick);
+  setTimeout(()=>{document.getElementById('conta').style.display='none';aplicarConta(nick)},600);
 }
-nickEl.addEventListener('input',salvarNick);
+function sairConta(){
+  if(running)return;
+  localStorage.removeItem('bf_conta');
+  document.getElementById('contaSenha').value='';
+  document.getElementById('contaMsg').textContent='';
+  document.getElementById('contaNick').value='';
+  document.getElementById('menu').style.display='none';
+  document.getElementById('conta').style.display='flex';
+  document.getElementById('contaNick').focus();
+}
+function aplicarConta(nick){
+  const contas=contasCarregar();
+  if(contas[nick]&&!contas[nick].stats&&localStorage.getItem('bf_stats')){
+    try{contas[nick].stats=JSON.parse(localStorage.getItem('bf_stats'));contasSalvar(contas)}catch(e){}
+  }
+  localStorage.setItem('bf_nick',nick);
+  document.getElementById('avatar').textContent=nick[0].toUpperCase();
+  document.getElementById('nickTxt').textContent=nick;
+  atualizarLobby();
+}
 selecionarModo(localStorage.getItem('bf_modo')||'solo');
-salvarNick();atualizarLobby();
+const contaSalva=contaAtual();
+if(contaSalva&&contasCarregar()[contaSalva]){
+  document.getElementById('conta').style.display='none';
+  aplicarConta(contaSalva);
+}else{
+  document.getElementById('contaNick').focus();
+}
 
 // ===== ONLINE =====
 let net={ws:null,id:null,online:false,wid:1,assassino:null,mandouMorre:false,netTick:0};

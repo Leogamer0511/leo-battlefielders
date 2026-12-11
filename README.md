@@ -82,9 +82,11 @@ As duas versões abrem com um lobby no estilo battle royale:
 
 - **Logo** com gradiente e fundo animado
 - **Cards de modo** selecionáveis: Solo, Duplas e Squads (o modo escolhido fica salvo)
-- **Perfil**: apelido editável com avatar (salvo no navegador via localStorage)
-- **Estatísticas**: vitórias, abates e partidas acumuladas
+- **Conta sem e-mail**: entre com **nick + senha** — nick novo cria a conta na hora; senha protege o nick e é opcional
+- **Multi-contas**: botão ⏏ Sair no topo do lobby para trocar de conta; cada conta tem **estatísticas próprias** (vitórias, abates, partidas)
 - Botão **INICIAR PARTIDA** e painel **COMO JOGAR** com os controles
+
+> A conta fica salva no dispositivo/navegador (localStorage, senha protegida por hash) — não há servidor de contas; no modo 🌐 ONLINE seu nick da conta é usado automaticamente.
 
 ## Multimídia e "multiplayer"
 
