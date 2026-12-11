@@ -76,15 +76,21 @@ npm run build
 
 Os executáveis saem na pasta `dist/` (`Battlefielders-2D-win32-x64/Battlefielders-2D.exe` e `Battlefielders-3D-win32-x64/Battlefielders-3D.exe`). O build roda em qualquer sistema (Linux, macOS ou Windows) e gera o `.exe` para Windows 64 bits. O script remove automaticamente os 55 idiomas do Electron (deixando português e inglês) para deixar o pacote menor.
 
-## Tela principal (lobby)
+## Tela principal (lobby estilo Free Fire)
 
-As duas versões abrem com um lobby no estilo battle royale:
+As duas versões abrem com um lobby estilo Free Fire, com o **personagem no centro**:
 
-- **Logo** com gradiente e fundo animado
-- **Cards de modo** selecionáveis: Solo, Duplas e Squads (o modo escolhido fica salvo)
-- **Perfil**: apelido editável com avatar (salvo no navegador via localStorage)
-- **Estatísticas**: vitórias, abates e partidas acumuladas
+- **Personagem animado** no meio da tela, com a skin equipada (respirando/balançando)
+- **6 personagens/skins**: RAIO e FÚRIA (grátis), NEON, TÓXICA, OURO e FANTASMA (na loja) — troque com as setas ◀ ▶ ou na **🛒 LOJA**
+- **Moedas 🪙**: começa com 100; ganha **+10 por abate** e **+100 por vitória** — use para comprar skins (a skin equipada aparece no jogo!)
+- **Menu lateral** estilo Free Fire: LOJA, MISSÕES, PASSE e ITENS (os últimos são aperitivos — em breve!)
+- **Cards de modo** à direita: Solo, Duplas e Squads (o modo escolhido fica salvo)
+- **Conta sem e-mail**: entre com **nick + senha** — nick novo cria a conta na hora; senha protege o nick e é opcional
+- **Multi-contas**: botão ⏏ Sair no topo do lobby para trocar de conta; cada conta tem **estatísticas próprias** (vitórias, abates, partidas)
 - Botão **INICIAR PARTIDA** e painel **COMO JOGAR** com os controles
+- **Moedas e skins ficam salvos** junto com a conta (por dispositivo)
+
+> A conta fica salva no dispositivo/navegador (localStorage, senha protegida por hash) — não há servidor de contas; no modo 🌐 ONLINE seu nick da conta é usado automaticamente.
 
 ## Multimídia e "multiplayer"
 
