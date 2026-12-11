@@ -37,6 +37,15 @@ As duas versões abrem com um lobby no estilo battle royale:
 - **Estatísticas**: vitórias, abates e partidas acumuladas
 - Botão **INICIAR PARTIDA** e painel **COMO JOGAR** com os controles
 
+## Multimídia e "multiplayer"
+
+- **Música rock de fundo** sintetizada em tempo real (WebAudio — guitarra com distorção, baixo, bumbo, caixa e chimbal), com botão 🔊/🔇 no canto inferior esquerdo
+- **Tela de carregamento** estilo partida online: conexão ao "servidor BR #127", barra de progresso e lista de jogadores entrando
+- **Simulação de multiplayer**: bots com apelidos visíveis sobre os personagens, **kill feed** ("X eliminou Y") e batalhas entre outras duplas/squads acontecendo pelo mapa
+- Indicador de **servidor e ping** no HUD
+
+> A partida é local (um jogador contra bots) — os elementos de multiplayer são simulados para dar clima de partida online.
+
 ## Recursos
 
 - **Modos de jogo**: Solo, Duplas e Squads — aliados de IA lutam ao seu lado
