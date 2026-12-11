@@ -1,27 +1,67 @@
 # leo-battlefielders
 
-**Battlefielders** — jogo de tiro estilo battle royale em HTML + JavaScript puro, num único arquivo. Você contra 20 bots, com zona segura que encolhe.
+**Battlefielders** — jogo de tiro estilo battle royale em HTML + JavaScript, num único arquivo. Escolha **Solo, Duplas ou Squads**, colete armas e kits médicos e seja o último time de pé!
+
+Disponível em duas versões:
+
+| Versão | Arquivo | Tecnologia |
+|---|---|---|
+| 2D (clássica) | `battlefielders.html` | HTML5 Canvas, sem dependências |
+| 3D (terceira pessoa) | `battlefielders-3d.html` | Three.js via CDN (precisa de internet) |
 
 ## Como jogar
 
-1. Baixe `battlefielders.html`
+1. Baixe `battlefielders.html` (2D) ou `battlefielders-3d.html` (3D)
 2. Abra no navegador (duplo clique)
+3. Escolha o modo: **Solo** (vs 20), **Duplas** (+1 aliado) ou **Squads** (+3 aliados)
 
 | Controle | Ação |
 |---|---|
 | `W` `A` `S` `D` | Mover |
 | Mouse | Mirar |
 | Clique (segurar) | Atirar |
+| `1` `2` `3` | Trocar de arma |
+| `Q` ou `E` | Usar kit médico |
+| `F` | Implantar parede de gel |
+
+## Versão 3D
+
+A versão `battlefielders-3d.html` tem os mesmos modos, armas, kits, zona e minimapa da 2D, com câmera em terceira pessoa, mapa maior (2000×1200) e obstáculos em profundidade. A mira usa raycast do mouse no cenário — os controles são idênticos.
+
+## Tela principal (lobby)
+
+As duas versões abrem com um lobby no estilo battle royale:
+
+- **Logo** com gradiente e fundo animado
+- **Cards de modo** selecionáveis: Solo, Duplas e Squads (o modo escolhido fica salvo)
+- **Perfil**: apelido editável com avatar (salvo no navegador via localStorage)
+- **Estatísticas**: vitórias, abates e partidas acumuladas
+- Botão **INICIAR PARTIDA** e painel **COMO JOGAR** com os controles
+
+## Multimídia e "multiplayer"
+
+- **Música rock de fundo** sintetizada em tempo real (WebAudio — guitarra com distorção, baixo, bumbo, caixa e chimbal), com botão 🔊/🔇 no canto inferior esquerdo
+- **Tela de carregamento** estilo partida online: conexão ao "servidor BR #127", barra de progresso e lista de jogadores entrando
+- **Simulação de multiplayer**: bots com apelidos visíveis sobre os personagens, **kill feed** ("X eliminou Y") e batalhas entre outras duplas/squads acontecendo pelo mapa
+- Indicador de **servidor e ping** no HUD
+
+> A partida é local (um jogador contra bots) — os elementos de multiplayer são simulados para dar clima de partida online.
 
 ## Recursos
 
-- 20 bots com IA (perseguem, atiram com imprecisão e recuam de perto)
+- **Modos de jogo**: Solo, Duplas e Squads — aliados de IA lutam ao seu lado
+- **5 armas** com características próprias: Pistola, Rifle, SMG, Escopeta (6 balas por tiro) e Sniper
+- **Até 3 armas no inventário**, troque com as teclas `1`–`3`
+- **Kits médicos**: carregue até 5 e cure 50 de vida ao longo de 2s (atirar cancela a cura)
+- **Loot pelo mapa**: armas, kits e paredes de gel espalhados; inimigos derrotados podem dropar itens
+- **Parede de gel**: implante cobertura instantânea com `F` — bloqueia balas e movimento, tem 150 de vida e racha até quebrar (carregue até 3)
+- **Minimapa** no canto inferior direito: zona, loot, aliados e inimigos
 - Zona segura que encolhe em ondas, com contagem regressiva
-- Obstáculos que bloqueiam movimento e balas (use como cobertura)
-- HUD com vida, abates e jogadores vivos
-- Tela de vitória com estatísticas
+- Obstáculos que bloqueiam movimento e balas (IA usa linha de visão para atirar)
+- HUD com vida, arma, kits, abates e jogadores vivos
+- Tela de fim de jogo com abates e colocação (#X de Y equipes)
 
 ## Tecnologias
 
-- HTML5 Canvas
-- JavaScript puro (sem dependências)
+- HTML5 Canvas (versão 2D) e Three.js/WebGL (versão 3D)
+- JavaScript puro (a 3D carrega o Three.js via CDN)
