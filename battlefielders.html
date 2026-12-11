@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>BATTLEFIELDERS</title>
+<style>
+  html,body{margin:0;padding:0;overflow:hidden;background:#0a0f1e;font-family:Arial,sans-serif}
+  canvas{display:block;cursor:crosshair}
+  #hud{position:fixed;top:10px;left:10px;color:#fff;font-size:16px;text-shadow:1px 1px 2px #000;pointer-events:none}
+  #zone{position:fixed;top:10px;right:10px;color:#9fd0ff;font-size:16px;text-align:right;text-shadow:1px 1px 2px #000;pointer-events:none}
+  #over{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.75);color:#fff}
+  #over h1{font-size:52px;margin:0 0 10px}
+  #over p{font-size:20px;margin:4px 0}
+  #over button{margin-top:20px;padding:12px 32px;font-size:18px;background:#e63946;color:#fff;border:none;border-radius:8px;cursor:pointer}
+  #over button:hover{background:#ff5b68}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="ammo">∞</span> &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">20</span></div>
+<div id="zone">ZONA fecha em <span id="zt">10</span>s</div>
+<div id="over">
+  <h1 id="otitle">VOCÊ MORREU</h1>
+  <p id="ostats"></p>
+  <button onclick="reiniciar()">JOGAR DE NOVO</button>
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H; function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight} resize(); onresize=resize;
+
+const KEY={},MOUSE={x:W/2,y:H/2,down:false};
+onkeydown=e=>KEY[e.key.toLowerCase()]=true; onkeyup=e=>KEY[e.key.toLowerCase()]=false;
+onmousemove=e=>{MOUSE.x=e.clientX;MOUSE.y=e.clientY};
+onmousedown=()=>MOUSE.down=true; onmouseup=()=>MOUSE.down=false;
+
+const OBST=[['b',200,150,120,60],['b',700,400,60,160],['b',1100,200,180,50],['b',400,700,200,60],['b',950,650,60,120]];
+const SHOOT_CD=8, BULLET_SPD=11, BOT_SPD=2.1, PLR_SPD=3.6;
+let player,bots,bullets,zone,zoneTimer,cd,kills,alive,running,shake;
+
+function novoJogo(){
+  player={x:W/2,y:H/2,hp:100,r:14,ang:0};
+  bots=[];bullets=[];kills=0;cd=0;shake=0;alive=21;running=true;zoneTimer=10;
+  zone={x:W/2,y:H/2,r:Math.max(W,H)*0.75,target:null,timer:10,shrinking:false};
+  for(let i=0;i<20;i++){
+    let x,y,t=0;
+    do{x=Math.random()*W;y=Math.random()*H;t++}while(t<50&&(colideObst(x,y,16)||dist(x,y,W/2,H/2)>zone.r*0.9));
+    bots.push({x,y,hp:100,r:14,ang:Math.random()*6.28,cd:Math.random()*60,tx:x,ty:y,hurt:0});
+  }
+  document.getElementById('over').style.display='none';
+}
+function dist(a,b,c,d){return Math.hypot(a-c,b-d)}
+function colideObst(x,y,r){return OBST.some(o=>x>o[1]-r&&x<o[1]+o[3]+r&&y>o[2]-r&&y<o[2]+o[4]+r)}
+function atirar(x,y,ang,dono){
+  bullets.push({x:x+Math.cos(ang)*18,y:y+Math.sin(ang)*18,vx:Math.cos(ang)*BULLET_SPD,vy:Math.sin(ang)*BULLET_SPD,dono,vida:90});
+  shake=dono==='p'?4:2;
+}
+function acertouAlvo(x,y,r){return colideObst(x,y,r)}
+function dano(alvo,q,dono){
+  alvo.hp-=q; alvo.hurt=6;
+  if(alvo.hp<=0){
+    alive--;
+    if(dono==='p'){kills++;document.getElementById('kills').textContent=kills}
+  }
+}
+
+function update(){
+  if(!running)return;
+  // jogador
+  let dx=(KEY['d']?1:0)-(KEY['a']?1:0), dy=(KEY['s']?1:0)-(KEY['w']?1:0);
+  if(dx&&dy){dx*=0.707;dy*=0.707}
+  const nx=player.x+dx*PLR_SPD, ny=player.y+dy*PLR_SPD;
+  if(!colideObst(nx,player.y,14))player.x=nx;
+  if(!colideObst(player.x,ny,14))player.y=ny;
+  player.x=Math.max(14,Math.min(W-14,player.x)); player.y=Math.max(14,Math.min(H-14,player.y));
+  player.ang=Math.atan2(MOUSE.y-player.y,MOUSE.x-player.x);
+  if(cd>0)cd--;
+  if(MOUSE.down&&cd===0){cd=SHOOT_CD;atirar(player.x,player.y,player.ang,'p')}
+
+  // bots
+  for(const b of bots){
+    if(b.hp<=0)continue;
+    b.hurt=Math.max(0,b.hurt-1);
+    const dp=dist(b.x,b.y,player.x,player.y);
+    b.ang=Math.atan2(player.y-b.y,player.x-b.x);
+    // perseguir se longe, fugir se muito perto
+    let dir=dp>260?1:(dp<130?-1:0);
+    const angAleat=Math.sin((Date.now()+b.cd)*0.001)*0.6;
+    let mx=Math.cos(b.ang+angAleat)*BOT_SPD*dir, my=Math.sin(b.ang+angAleat)*BOT_SPD*dir;
+    if(b.cd%(120)<40){mx+=(Math.random()-.5)*2;my+=(Math.random()-.5)*2}
+    if(!colideObst(b.x+mx,b.y,14))b.x+=mx;
+    if(!colideObst(b.x,b.y+my,14))b.y+=my;
+    if(b.cd>0)b.cd--;
+    else if(dp<420){b.cd=40+Math.random()*50;atirar(b.x,b.y,b.ang+(Math.random()-.5)*0.25,'b')}
+    // dano da zona
+    if(dist(b.x,b.y,zone.x,zone.y)>zone.r&&Math.random()<0.02)dano(b,3,'z');
+  }
+
+  // zona encolhe
+  zone.timer--;
+  document.getElementById('zt').textContent=Math.max(0,Math.ceil(zone.timer/60));
+  if(zone.timer<=0){
+    if(!zone.shrinking){zone.shrinking=true;zone.target=zone.r*0.62}
+    zone.r-=zone.r*0.0012+0.12;
+    if(zone.r<90){zone.shrinking=false;zone.timer=15*60;zone.target=null}
+  }
+  if(dist(player.x,player.y,zone.x,zone.y)>zone.r){
+    player.hp-=0.12;
+    if(player.hp<=0)fim(false);
+  }
+
+  // balas
+  for(let i=bullets.length-1;i>=0;i--){
+    const b=bullets[i];
+    for(let s=0;s<2;s++){
+      b.x+=b.vx/2;b.y+=b.vy/2;
+      if(acertouAlvo(b.x,b.y,3)){b.vida=0;break}
+      if(b.dono==='p'){
+        for(const e of bots)if(e.hp>0&&dist(b.x,b.y,e.x,e.y)<e.r+4){dano(e,34,'p');b.vida=0;break}
+      }else if(dist(b.x,b.y,player.x,player.y)<player.r+4){dano(player,12,'b');b.vida=0}
+    }
+    b.vida--;
+    if(b.vida<=0||b.x<-20||b.x>W+20||b.y<-20||b.y>H+20)bullets.splice(i,1);
+  }
+
+  if(bots.every(b=>b.hp<=0))fim(true);
+  shake=Math.max(0,shake-0.5);
+  document.getElementById('hp').textContent=Math.max(0,Math.ceil(player.hp));
+  document.getElementById('alive').textContent=alive;
+}
+
+function fim(venceu){
+  running=false;
+  document.getElementById('otitle').textContent=venceu?'🏆 VITÓRIA!':'☠️ VOCÊ MORREU';
+  document.getElementById('otitle').style.color=venceu?'#ffd23f':'#ff5b68';
+  document.getElementById('ostats').textContent=`${kills} abates • ${alive} de 21 restantes`;
+  document.getElementById('over').style.display='flex';
+}
+function reiniciar(){novoJogo()}
+
+function draw(){
+  ctx.save();
+  if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  ctx.fillStyle='#12311f';ctx.fillRect(-10,-10,W+20,H+20);
+  ctx.fillStyle='#0d2818';for(let x=0;x<W;x+=80)for(let y=0;y<H;y+=80)if((x+y)/80%2===0)ctx.fillRect(x,y,80,80);
+  // obstáculos
+  for(const o of OBST){ctx.fillStyle='#2e4a2e';ctx.fillRect(o[1],o[2],o[3],o[4]);ctx.strokeStyle='#4a7a4a';ctx.strokeRect(o[1],o[2],o[3],o[4])}
+  // zona
+  ctx.save();
+  ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(zone.x,zone.y,zone.r,0,6.29,true);
+  ctx.fillStyle='rgba(80,120,255,0.28)';ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle='#6ea8ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(zone.x,zone.y,zone.r,0,6.29);ctx.stroke();
+  // bots
+  for(const b of bots){
+    if(b.hp<=0){ctx.fillStyle='rgba(120,120,120,.5)';ctx.beginPath();ctx.arc(b.x,b.y,b.r*0.7,0,6.29);ctx.fill();continue}
+    desenharLutador(b,'#ff5b68');
+  }
+  // jogador
+  if(player.hp>0)desenharLutador(player,'#4cc9f0');
+  // balas
+  for(const b of bullets){ctx.fillStyle=b.dono==='p'?'#ffd23f':'#ff9e6d';ctx.beginPath();ctx.arc(b.x,b.y,3.5,0,6.29);ctx.fill()}
+  // mira
+  ctx.strokeStyle='#fff';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(MOUSE.x,MOUSE.y,9,0,6.29);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(MOUSE.x-14,MOUSE.y);ctx.lineTo(MOUSE.x-5,MOUSE.y);ctx.moveTo(MOUSE.x+5,MOUSE.y);ctx.lineTo(MOUSE.x+14,MOUSE.y);ctx.stroke();
+  ctx.restore();
+}
+function desenharLutador(p,cor){
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.ang);
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.arc(2,3,p.r,0,6.29);ctx.fill();
+  ctx.fillStyle=p.hurt>0?'#fff':cor;ctx.beginPath();ctx.arc(0,0,p.r,0,6.29);ctx.fill();
+  ctx.fillStyle='#333';ctx.fillRect(p.r-4,-2.5,16,5);
+  ctx.restore();
+  // barra de vida
+  ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(p.x-16,p.y-p.r-10,32,5);
+  ctx.fillStyle=p.hp>40?'#3ddc63':'#ff5b68';ctx.fillRect(p.x-16,p.y-p.r-10,32*Math.max(0,p.hp)/100,5);
+}
+
+let frame=0;
+function loop(){update();draw();frame++;requestAnimationFrame(loop)}
+novoJogo();loop();
+</script>
+</body>
+</html>
