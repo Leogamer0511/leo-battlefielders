@@ -91,6 +91,8 @@
   #musicaBtn{position:fixed;bottom:14px;left:14px;z-index:6;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:18px;padding:8px 12px;border-radius:10px;cursor:pointer}
   #musicaBtn:hover{background:rgba(0,0,0,.65)}
   #loading{display:none;z-index:12}
+  #escolha{display:none;z-index:12}
+  #mapaEscolha{border:2px solid rgba(255,210,63,.5);border-radius:14px;cursor:crosshair;max-width:92vw;background:#000}
   #loading .barra{width:min(520px,80vw);height:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:8px;overflow:hidden}
   #barraFill{height:100%;width:0%;background:linear-gradient(90deg,#ffd23f,#ff8f5b)}
   .pct{color:#ffd23f;font-weight:bold;margin:8px 0 16px}
@@ -203,7 +205,15 @@
   </table>
   <p class="slogan">💡 Fique dentro da zona segura! Caixas bloqueiam balas — use como cobertura.</p>
   <p class="slogan">🎁 Procure os baús dourados: armas lendárias!</p>
+  <p class="slogan">🎯 Acerte o centro do inimigo: HEADSHOT com dano em dobro (números vermelhos)!</p>
+  <p class="slogan">📍 No início da partida, clique no mapa para escolher onde cair!</p>
   <button class="como" onclick="fecharAjuda()">VOLTAR</button>
+</div>
+<div id="escolha" class="overlay">
+  <h1 class="logo" style="font-size:44px;margin-top:0">ESCOLHA ONDE CAIR</h1>
+  <p class="slogan">🖱️ Clique no mapa para escolher seu ponto de partida</p>
+  <canvas id="mapaEscolha" width="760" height="440" onclick="escolherSpawn(event)"></canvas>
+  <button class="secundario" onclick="spawnAleatorio()">🎲 PONTO ALEATÓRIO</button>
 </div>
 <div id="loading" class="overlay">
   <h1 class="logo" style="font-size:44px;margin-top:0">BATTLE<span>FIELDERS</span></h1>
@@ -226,6 +236,7 @@ let W,H; function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight} resize
 
 const KEY={},MOUSE={x:W/2,y:H/2,down:false};
 let running=false,player=null,ents=[],bullets=[],loot=[],walls=[],zone=null;
+let flutuantes=[],spawnSel=null;
 let baus=[],espec=null;
 let kills=0,shake=0,healing=0,mode='solo',teamSize=1,enemyTeams=20,toastTimer=0,feedTimer=400;
 
@@ -339,8 +350,40 @@ function feed(msg){
 }
 function iniciarPartida(){
   iniciarMusica();
-  const lista=montarNicks();
   document.getElementById('menu').style.display='none';
+  document.getElementById('over').style.display='none';
+  mostrarEscolha();
+}
+function mostrarEscolha(){
+  desenharEscolha();
+  document.getElementById('escolha').style.display='flex';
+}
+function desenharEscolha(){
+  const cv=document.getElementById('mapaEscolha'),c=cv.getContext('2d');
+  const sx=cv.width/W,sy=cv.height/H;
+  c.fillStyle=mapaAtual.chao;c.fillRect(0,0,cv.width,cv.height);
+  c.fillStyle=mapaAtual.chao2;
+  for(let gx=0;gx*80<W;gx++)for(let gy=0;gy*80<H;gy++)if((gx+gy)%2===0)c.fillRect(gx*80*sx,gy*80*sy,80*sx,80*sy);
+  c.fillStyle=mapaAtual.obstC;
+  for(const o of OBST)c.fillRect(o[1]*sx,o[2]*sy,o[3]*sx,o[4]*sy);
+}
+function escolherSpawn(ev){
+  const cv=document.getElementById('mapaEscolha');
+  const r=cv.getBoundingClientRect();
+  let x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H;
+  const zr=Math.max(W,H)*0.75*0.9,dx=x-W/2,dy=y-H/2,dd=Math.hypot(dx,dy);
+  if(dd>zr){x=W/2+dx/dd*zr;y=H/2+dy/dd*zr}
+  spawnSel={x,y};
+  document.getElementById('escolha').style.display='none';
+  comecarLoading();
+}
+function spawnAleatorio(){
+  spawnSel=null;
+  document.getElementById('escolha').style.display='none';
+  comecarLoading();
+}
+function comecarLoading(){
+  const lista=montarNicks();
   document.getElementById('over').style.display='none';
   const lo=document.getElementById('loading');lo.style.display='flex';
   document.getElementById('loadModo').textContent=modoSel==='solo'?'SOLO':modoSel==='duos'?'DUPLAS':'SQUADS';
@@ -513,7 +556,15 @@ function novoJogo(m){
   feedTimer=400;document.getElementById('feed').innerHTML='';
   document.getElementById('chatMsgs').innerHTML='';chatTimer=800;
   zone={x:W/2,y:H/2,r:Math.max(W,H)*0.75,timer:10*60,shrinking:false};
-  ents.push(criarEnt(W/2,H/2,0,true));
+  flutuantes=[];
+  let sp={x:W/2,y:H/2};
+  if(spawnSel){
+    sp={x:Math.max(20,Math.min(W-20,spawnSel.x)),y:Math.max(20,Math.min(H-20,spawnSel.y))};
+    let t=0;
+    while(colideObst(sp.x,sp.y,16)&&t<80){sp.x=Math.max(20,Math.min(W-20,sp.x+(Math.random()-.5)*160));sp.y=Math.max(20,Math.min(H-20,sp.y+(Math.random()-.5)*160));t++}
+    spawnSel=null;
+  }
+  ents.push(criarEnt(sp.x,sp.y,0,true));
   for(let a=0;a<cfg.aliados;a++){
     const p=posLivre(16);ents.push(criarEnt(p.x,p.y,0,false));
   }
@@ -539,7 +590,10 @@ function novoJogo(m){
   flash('🗺️ Mapa: '+mapaAtual.nome);
 }
 function iniciar(m){novoJogo(m)}
-function reiniciar(){montarNicks();novoJogo(mode)}
+function reiniciar(){
+  document.getElementById('over').style.display='none';
+  mostrarEscolha();
+}
 function trocarModo(){
   document.getElementById('over').style.display='none';
   atualizarLobby();
@@ -559,13 +613,14 @@ function disparar(ent,ang){
     if(net.online&&net.ws.readyState===1)net.ws.send(JSON.stringify({t:'tiro',x:Math.round(ent.x),y:Math.round(ent.y),ang:+ang.toFixed(2),arma:ent.weapons[ent.wslot]}));
   }
 }
-function dano(alvo,q,dono){
+function dano(alvo,q,dono,hs){
   if(alvo.hp<=0)return;
   if(net.online&&!alvo.isPlayer)return;
   if(alvo.isPlayer&&dono&&dono.id!=null)net.assassino=dono.id;
   alvo.hp-=q;alvo.hurt=6;
+  if(hs||((dono&&dono.isPlayer)||alvo.isPlayer))flutuantes.push({x:alvo.x,y:alvo.y-alvo.r-12,txt:(hs?'🎯-':'-')+Math.round(q),cor:hs?'#ff3b30':'#ffffff',t:45});
   if(alvo.hp<=0){
-    if(dono&&dono.isPlayer){kills++;document.getElementById('kills').textContent=kills;flash('💀 Abate! +1')}
+    if(dono&&dono.isPlayer){kills++;document.getElementById('kills').textContent=kills;flash(hs?'🎯 HEADSHOT! +1':'💀 Abate! +1')}
     else if(dono&&!net.online)feed(`${dono.nick} eliminou ${alvo.nick}`);
     else if(!dono&&!net.online)feed(`☠️ ${alvo.nick} morreu fora da zona`);
     if(!net.online){if(alvo.isPlayer)morteJogador();else dropar(alvo)}
@@ -591,6 +646,7 @@ function alvosDe(b){
 
 function update(){
   if(!running)return;
+  for(let i=flutuantes.length-1;i>=0;i--){const f=flutuantes[i];f.t--;f.y-=0.7;if(f.t<=0)flutuantes.splice(i,1)}
   const p=player;
   if(healing>0){
     healing--;
@@ -709,7 +765,8 @@ function update(){
       for(const e of ents){
         const inimigo=net.online?(e!==b.dono):(e.team!==b.dono.team);
         if(e.hp>0&&inimigo&&dist(b.x,b.y,e.x,e.y)<e.r+4){
-          if(!net.online||e.isPlayer)dano(e,b.dmg,b.dono);
+          const hs=dist(b.x,b.y,e.x,e.y)<e.r*0.5;
+          if(!net.online||e.isPlayer)dano(e,hs?b.dmg*2:b.dmg,b.dono,hs);
           b.vida=0;atingiu=true;break;
         }
       }
@@ -839,6 +896,14 @@ function draw(){
       ctx.fillText(`[${i+1}] ${WEAPONS[k].nome}`,14,H-20-(player.weapons.length-1-i)*18);
     });
   }
+  ctx.textAlign='center';
+  for(const f of flutuantes){
+    ctx.globalAlpha=Math.min(1,f.t/20);
+    ctx.font='bold 15px Arial';
+    ctx.fillStyle=f.cor;
+    ctx.fillText(f.txt,f.x,f.y);
+  }
+  ctx.globalAlpha=1;ctx.textAlign='left';
   desenharMinimapa();
 }
 function desenharMinimapa(){
@@ -1126,6 +1191,7 @@ function encerrarOnline(msg){
 }
 function novoJogoOnline(m){
   mode='online';
+  spawnSel=null;flutuantes=[];
   mapaAtual=MAPAS[0];OBST=MAPAS[0].obst;
   ents=[];bullets=[];loot=[];walls=[];baus=[];espec=null;kills=0;shake=0;healing=0;running=true;
   feedTimer=1000000000;document.getElementById('feed').innerHTML='';

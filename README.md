@@ -106,6 +106,8 @@ As duas versões abrem com um lobby estilo Free Fire, com o **personagem no cent
 
 - **Modos de jogo**: Solo, Duplas e Squads — aliados de IA lutam ao seu lado
 - **4 mapas** com visual e obstáculos próprios: Campos Verdes, Deserto, Cidade Noturna e Neve — escolha um fixo no lobby (botão 🗺️ MAPA) ou deixe em ALEATÓRIO para variar a cada partida; o nome do mapa aparece na tela no início da partida
+- **Escolha de spawn**: antes de entrar, aparece o mapa para você clicar e escolher onde cair (ou use 🎲 PONTO ALEATÓRIO)
+- **Headshot**: acertou o centro do inimigo? Dano **em dobro** com número de dano vermelho 🎯 e aviso de HEADSHOT no abate
 - **6 armas** com características próprias: Pistola, Rifle, SMG, Escopeta (6 balas por tiro), Sniper e Minigun
 - **Baús lendários**: 5 baús dourados brilhando pelo mapa — abrem uma arma lendária (Sniper ou Minigun)!
 - **Modo espectador**: se você morrer em Duplas/Squads, continua na partida assistindo seus aliados (a câmera segue cada um); o time inteiro caindo é game over
