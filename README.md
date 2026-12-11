@@ -23,6 +23,7 @@ Disponível em duas versões:
 | `1` `2` `3` | Trocar de arma |
 | `Q` ou `E` | Usar kit médico |
 | `F` | Implantar parede de gel |
+| `Enter` | Abrir chat (Enter envia, Esc fecha) |
 
 ## Versão 3D
 
@@ -43,6 +44,7 @@ No modo online:
 - Kill feed real, respawn em 5s, zona segura controlada e sincronizada pelo servidor (1x/s)
 - Loot compartilhado: quem chega primeiro pega; itens renascem em 30s
 - Paredes de gel visíveis para todos (a parede quebra por quem atirou nela)
+- **Chat entre jogadores**: mensagens retransmitidas pelo servidor para todos, com frases rápidas e emojis
 - `Esc` sai da partida
 
 > Como o jogo é estático, o servidor precisa rodar na sua máquina/VM (localhost, rede local ou qualquer host Node). Não dá para hospedar o servidor no GitHub Pages — só os arquivos do jogo.
@@ -72,6 +74,7 @@ As duas versões abrem com um lobby no estilo battle royale:
 - **6 armas** com características próprias: Pistola, Rifle, SMG, Escopeta (6 balas por tiro), Sniper e Minigun
 - **Baús lendários**: 5 baús dourados brilhando pelo mapa — abrem uma arma lendária (Sniper ou Minigun)!
 - **Modo espectador**: se você morrer em Duplas/Squads, continua na partida assistindo seus aliados (a câmera segue cada um); o time inteiro caindo é game over
+- **Chat com emojis**: converse com o time — no online as mensagens vão pelo servidor (relay para todos) e no offline os bots respondem e papoam sozinhos; tem frases rápidas (🛡️ Zona!, 🧪 Kit!, ⚔️ Atacar!, 🙏 Valeu!) e botões de emoji (🔥💀😂👍❤️)
 - **Até 3 armas no inventário**, troque com as teclas `1`–`3`
 - **Kits médicos**: carregue até 5 e cure 50 de vida ao longo de 2s (atirar cancela a cura)
 - **Loot pelo mapa**: armas, kits e paredes de gel espalhados; inimigos derrotados podem dropar itens

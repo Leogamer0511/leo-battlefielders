@@ -123,6 +123,9 @@ function processar(m, id) {
       j.est = { x: p.x, y: p.y, ang: 0, hp: 100 };
       broadcast({ t:'respawn', id, x: p.x, y: p.y });
     }, 5000);
+  } else if (m.t === 'chat') {
+    const msg = String(m.msg || '').slice(0, 80);
+    if (msg) broadcast({ t: 'chat', id, nick: j.nick, msg });
   }
 }
 
