@@ -6,6 +6,7 @@
 <style>
   html,body{margin:0;padding:0;overflow:hidden;background:#0a0f1e;font-family:Arial,sans-serif}
   canvas{display:block;cursor:crosshair}
+  #c{cursor:none}
   #hud{position:fixed;top:10px;left:10px;color:#fff;font-size:16px;text-shadow:1px 1px 2px #000;pointer-events:none}
   #zone{position:fixed;top:10px;right:10px;color:#9fd0ff;font-size:16px;text-align:right;text-shadow:1px 1px 2px #000;pointer-events:none}
   #toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);color:#ffd23f;font-size:18px;text-shadow:1px 1px 2px #000;pointer-events:none;display:none}
@@ -391,7 +392,7 @@ let running=false,player=null,ents=[],bullets=[],loot=[],walls=[],zone=null;
 function escZona(){return zone&&zone.r0?Math.max(0,Math.min(1,1-zone.r/zone.r0)):0}
 let flutuantes=[],spawnSel=null;
 let baus=[],espec=null;
-let kills=0,shake=0,healing=0,mode='solo',teamSize=1,enemyTeams=20,toastTimer=0,feedTimer=400,killSilencioso=false,habDur=0,habCd=0,habHudT=0;
+let kills=0,shake=0,healing=0,mode='solo',teamSize=1,enemyTeams=20,toastTimer=0,feedTimer=400,killSilencioso=false,habDur=0,habCd=0,habHudT=0; let miraKick=0;
 
 onmousemove=e=>{MOUSE.x=e.clientX;MOUSE.y=e.clientY};
 onmousedown=e=>{if(!e.target.closest('#chat'))MOUSE.down=true}; onmouseup=()=>MOUSE.down=false;
@@ -782,7 +783,7 @@ function disparar(ent,ang){
       vx:Math.cos(a)*w.spd,vy:Math.sin(a)*w.spd,dono:ent,dmg:w.dano*(ent.isPlayer&&habDur>0&&abilAtual().nome==='Fúria'?2:1),vida:90,cor:w.cor});
   }
   if(ent.isPlayer){
-    shake=4;
+    shake=4;miraKick=6;
     if(net.online&&net.ws.readyState===1)net.ws.send(JSON.stringify({t:'tiro',x:Math.round(ent.x),y:Math.round(ent.y),ang:+ang.toFixed(2),arma:ent.weapons[ent.wslot]}));
   }
 }
@@ -865,6 +866,7 @@ function update(){
     p.ang=Math.atan2(MOUSE.y-p.y,MOUSE.x-p.x);
     p.hurt=Math.max(0,p.hurt-1);
     if(p.cd>0)p.cd--;
+    miraKick=Math.max(0,miraKick-0.5);
     if(puloCd>0)puloCd--;
     if(habDur>0){
       const ab=abilAtual();
@@ -1160,6 +1162,14 @@ function draw(){
   }
   ctx.globalAlpha=1;ctx.textAlign='left';
   desenharMinimapa();
+  if(player&&player.hp>0&&!espec){
+    const gx=MOUSE.x,gy=MOUSE.y,gap=7+miraKick+(player.cd>0?4:0);
+    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.shadowColor='#000';ctx.shadowBlur=3;
+    ctx.beginPath();
+    [[0,-1],[0,1],[-1,0],[1,0]].forEach(d=>{ctx.moveTo(gx+d[0]*gap,gy+d[1]*gap);ctx.lineTo(gx+d[0]*(gap+7),gy+d[1]*(gap+7))});
+    ctx.stroke();ctx.shadowBlur=0;
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(gx,gy,1.6,0,6.29);ctx.fill();
+  }
 }
 function desenharMinimapa(){
   if(!zone)return;
@@ -1576,10 +1586,10 @@ function missoesConta(){
 }
 function missaoProg(id,q){
   const n=contaAtual();if(!n)return;
-  const contas=contasCarregar();const c=contas[n];if(!c)return;
   missoesConta();
-  const p=MISSAO_POOL.find(x=>x.id===id);
-  const m=c.missoes.lista.find(x=>x.id===id);if(!m||m.prog>=p.meta)return;
+  const contas=contasCarregar();const c=contas[n];if(!c)return;
+  const p=MISSAO_POOL.find(x=>x.id===id);if(!p)return;
+  const m=(c.missoes&&c.missoes.lista?c.missoes.lista.find(x=>x.id===id):null);if(!m||m.prog>=p.meta)return;
   m.prog=Math.min(p.meta,m.prog+q);
   if(m.prog>=p.meta){
     c.moedas=(c.moedas||0)+m.recompensa;
