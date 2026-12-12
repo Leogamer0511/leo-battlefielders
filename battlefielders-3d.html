@@ -865,9 +865,13 @@ function criarMesh(cor,corCalca,wcor){
   const gorro=new THREE.Mesh(new THREE.SphereGeometry(5.4,16,10,0,Math.PI*2,0,Math.PI/2),matCorpo);gorro.position.y=34.2;g.add(gorro);
   const aba=new THREE.Mesh(new THREE.BoxGeometry(5.5,0.9,6.5),matCorpo);aba.position.set(6,34.6,0);g.add(aba);
   const ag=new THREE.CapsuleGeometry(1.7,9,4,10);
-  const a1=new THREE.Mesh(ag,matCorpo);a1.position.set(7.5,25.5,3.4);a1.rotation.z=-1.5;g.add(a1);
-  const a2=new THREE.Mesh(ag,matCorpo);a2.position.set(7.5,25.5,-3.4);a2.rotation.z=-1.45;g.add(a2);
+  const UP=new THREE.Vector3(0,1,0);
+  const a1=new THREE.Mesh(ag,matCorpo);a1.position.set(7.5,25.5,3.4);
+  a1.quaternion.setFromUnitVectors(UP,new THREE.Vector3(5.3,-1.5,-2.3).normalize());g.add(a1);
+  const a2=new THREE.Mesh(ag,matCorpo);a2.position.set(7.5,25.5,-3.4);
+  a2.quaternion.setFromUnitVectors(UP,new THREE.Vector3(4.5,-3.5,2.5).normalize());g.add(a2);
   g.userData.a1=a1;g.userData.a2=a2;
+  g.userData.q1=a1.quaternion.clone();g.userData.q2=a2.quaternion.clone();
   const maoG=new THREE.SphereGeometry(1.9,8,8);
   const mao1=new THREE.Mesh(maoG,matPele);mao1.position.set(0,6,0);a1.add(mao1);
   const mao2=new THREE.Mesh(maoG,matPele);mao2.position.set(0,6,0);a2.add(mao2);
@@ -875,9 +879,9 @@ function criarMesh(cor,corCalca,wcor){
   const cArma=new THREE.Mesh(new THREE.BoxGeometry(15,3,2.6),matPreto);cArma.position.x=8;arma.add(cArma);
   const cano=new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.9,11,8),matEscuro);cano.rotation.z=Math.PI/2;cano.position.x=18;arma.add(cano);
   const coronha=new THREE.Mesh(new THREE.BoxGeometry(5.5,3.2,2.3),matPreto);coronha.position.set(-2,-0.6,0);coronha.rotation.z=0.15;arma.add(coronha);
-  const pente=new THREE.Mesh(new THREE.BoxGeometry(2.4,5,2),matPreto);pente.position.set(7.5,-3.6,0);arma.add(pente);
+  const pente=new THREE.Mesh(new THREE.BoxGeometry(2.4,5,2),matPreto);pente.position.set(4.8,-2.8,0);arma.add(pente);
   const mira=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.6,1),matPreto);mira.position.set(12,2.2,0);arma.add(mira);
-  arma.position.set(8,24.5,0);g.add(arma);
+  arma.position.set(8.2,24.5,0);g.add(arma);
   g.userData.arma=arma;
   const cbar=document.createElement('canvas');cbar.width=64;cbar.height=12;
   const btex=new THREE.CanvasTexture(cbar);
@@ -1136,6 +1140,7 @@ function alvosDe(b){
   return ents.filter(e=>e.hp>0&&e.team!==b.team);
 }
 
+const _qBf=new THREE.Quaternion(),_axBf=new THREE.Vector3(1,0,0);
 function sincronizarMesh(e){
   const alt=(e.isPlayer&&pulo>0)?Math.sin((1-pulo/32)*Math.PI):0;
   e.mesh.position.set(e.x,alt*26,e.y);
@@ -1149,12 +1154,12 @@ function sincronizarMesh(e){
     e.mesh.userData.p1.rotation.z=sw;
     e.mesh.userData.p2.rotation.z=-sw;
     const swa=Math.sin(e.walkT)*Math.min(1,vel*0.9)*0.18;
-    e.mesh.userData.a1.rotation.z=-1.5+swa;
-    e.mesh.userData.a2.rotation.z=-1.45-swa;
+    e.mesh.userData.a1.quaternion.copy(e.mesh.userData.q1).multiply(_qBf.setFromAxisAngle(_axBf,swa));
+    e.mesh.userData.a2.quaternion.copy(e.mesh.userData.q2).multiply(_qBf.setFromAxisAngle(_axBf,-swa));
   }
   const escala=e.weapons[e.wslot]==='sniper'?1.7:1;
   e.mesh.userData.arma.scale.x=escala;
-  e.mesh.userData.arma.position.x=10+10*escala;
+  e.mesh.userData.arma.position.x=13-4.8*escala;
   if(e.hp<=0&&!e.morto&&!e.derrubado){
     e.morto=true;
     e.mesh.rotation.z=Math.PI/2;
