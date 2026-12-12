@@ -1,5 +1,7 @@
 # leo-battlefielders
 
+![BATTLEFIELDERS](logo.jpg)
+
 **Battlefielders** — jogo de tiro estilo battle royale em HTML + JavaScript, num único arquivo. Escolha **Solo, Duplas ou Squads**, colete armas e kits médicos e seja o último time de pé!
 
 Disponível em duas versões:
