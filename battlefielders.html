@@ -22,6 +22,9 @@
   #bootBar{width:min(420px,80vw);height:14px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25);border-radius:8px;overflow:hidden;margin-top:24px}
   #bootBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f0b429,#fff3c4);transition:width .12s}
   #bootTxt{color:#e8ecf6;font-weight:700;font-size:14px;margin-top:8px;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+  #dbnoHud{position:fixed;top:26%;left:50%;transform:translateX(-50%);display:none;text-align:center;z-index:5;pointer-events:none}
+  #dbnoHud b{font-size:34px;color:#ff3b30;text-shadow:0 2px 8px #000}
+  #dbnoHud small{display:block;color:#ffd9d9;font-size:13px;text-shadow:0 1px 4px #000}
   .overlay h1{font-size:56px;margin:0 0 6px;color:#ffd23f;text-shadow:2px 2px 4px #000}
   .overlay p{font-size:18px;margin:4px 0;color:#f2e9cf}
   .overlay button{margin:8px;padding:14px 44px;font-size:20px;background:linear-gradient(180deg,#ffd23f,#f5a623);color:#3a2200;font-weight:bold;border:none;border-radius:10px;cursor:pointer;min-width:260px}
@@ -177,6 +180,7 @@
 <div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span> &nbsp;|&nbsp; 🧊 <span id="paredes">2</span> (F) &nbsp;|&nbsp; 🛡️ <span id="armadura">0</span> &nbsp;|&nbsp; 🌐 <span id="ping">23</span>ms</div>
 <div id="zone">ZONA fecha em <span id="zt">10</span>s</div>
 <div id="killBanner"><span class="kbSkull">💀</span><span id="kbTxt">ABATE!</span></div>
+<div id="dbnoHud"><b>🩸 DERRUBADO — <span id="dbnoT">15</span>s</b><small>Um aliado chega perto para reviver você! (anda devagar)</small></div>
 <div id="toast"></div>
 <div id="feed"></div>
 <div id="chat">
@@ -309,6 +313,7 @@
   <p class="slogan">💡 Fique dentro da zona segura! Caixas bloqueiam balas — use como cobertura.</p>
   <p class="slogan">🎁 Procure os baús dourados: armas lendárias!</p>
   <p class="slogan">🎯 Acerte o centro do inimigo: HEADSHOT com dano em dobro (números vermelhos)!</p>
+  <p class="slogan">🩸 Em Duplas/Squads, ao zerar o HP você é DERRUBADO por 15s — um aliado chega perto para reviver! Cada tiro em quem está derrubado reduz o tempo.</p>
   <p class="slogan">📍 No início da partida, clique no mapa para escolher onde cair!</p>
   <button class="como" onclick="fecharAjuda()">VOLTAR</button>
 </div>
@@ -368,8 +373,8 @@ onkeydown=e=>{
   KEY[k]=true;
   if(running&&player){
     if(k==='1'||k==='2'||k==='3'){const i=+k-1;if(player.weapons[i]){player.wslot=i;flash('🔫 '+WEAPONS[player.weapons[i]].nome)}}
-    if((k==='q'||k==='e')&&player.kits>0&&player.hp<100&&healing===0)healing=120;
-    if(k==='f')soltarParede();
+    if((k==='q'||k==='e')&&player.kits>0&&player.hp>0&&!player.derrubado&&player.hp<100&&healing===0)healing=120;
+    if(k==='f'&&!player.derrubado)soltarParede();
     if(k===' '&&pulo===0&&puloCd===0&&player.hp>0){pulo=32;puloCd=110;healing=0;flash('🦘 Pulo!')}
     if(k==='enter')abrirChat();
     if(k==='escape'&&net.online)encerrarOnline('🔌 Você saiu da partida');
@@ -748,19 +753,43 @@ function disparar(ent,ang){
   }
 }
 function dano(alvo,q,dono,hs){
-  if(alvo.hp<=0)return;
+  if(alvo.hp<=0){
+    if(!net.online&&alvo.derrubado){
+      alvo.derrubaT-=q*12;alvo.hurt=6;
+      if((dono&&dono.isPlayer)||alvo.isPlayer)flutuantes.push({x:alvo.x,y:alvo.y-alvo.r-12,txt:'-'+Math.max(1,Math.round(q*0.2))+'s',cor:'#ff3b30',t:45});
+      if(alvo.derrubaT<=0){alvo.derrubado=false;eliminar(alvo,dono,hs)}
+    }
+    return;
+  }
   if(net.online&&!alvo.isPlayer)return;
   if(alvo.isPlayer&&dono&&dono.id!=null)net.assassino=dono.id;
   if(alvo.armadura>0){const abs=Math.min(alvo.armadura,Math.ceil(q*0.6));alvo.armadura-=abs;q-=abs}
   alvo.hp-=q;alvo.hurt=6;
   if(hs||((dono&&dono.isPlayer)||alvo.isPlayer))flutuantes.push({x:alvo.x,y:alvo.y-alvo.r-12,txt:(hs?'🎯-':'-')+Math.round(q),cor:hs?'#ff3b30':'#ffffff',t:45});
   if(alvo.hp<=0){
-    if(dono&&dono.isPlayer){kills++;document.getElementById('kills').textContent=kills;flash(hs?'🎯 HEADSHOT! +1':'💀 Abate! +1');bannerAbate(hs?'HEADSHOT!':'ABATE!',hs)}
-    else if(dono&&!net.online)feed(`${dono.nick} eliminou ${alvo.nick}`);
-    else if(!dono&&!net.online)feed(`☠️ ${alvo.nick} morreu fora da zona`);
-    if(!net.online){if(alvo.isPlayer)morteJogador();else dropar(alvo)}
-    if(net.online&&alvo.isPlayer)morrerOnline();
+    if(!net.online&&temAliadoVivo(alvo))derrubar(alvo,dono);
+    else eliminar(alvo,dono,hs);
   }
+}
+function temAliadoVivo(e){return ents.some(x=>x.team===e.team&&x!==e&&x.hp>0&&!x.derrubado)}
+function derrubar(alvo,dono){
+  alvo.derrubado=true;alvo.derrubaT=15*60;alvo.revive=0;alvo.derrubador=dono||null;
+  feed(`🩸 ${alvo.nick} foi derrubado!`);
+  if(alvo.isPlayer){healing=0;flash('🩸 Você foi derrubado! 15s — um aliado chega perto para reviver')}
+}
+function eliminar(e,dono,hs){
+  if(dono&&dono.isPlayer){kills++;document.getElementById('kills').textContent=kills;flash(hs?'🎯 HEADSHOT! +1':'💀 Abate! +1');bannerAbate(hs?'HEADSHOT!':'ABATE!',hs)}
+  else if(dono&&!net.online)feed(`${dono.nick} eliminou ${e.nick}`);
+  else if(!dono&&!net.online)feed(`☠️ ${e.nick} morreu fora da zona`);
+  if(!net.online){if(e.isPlayer)morteJogador();else dropar(e)}
+  if(net.online&&e.isPlayer)morrerOnline();
+}
+function reviver(e,salv){
+  e.derrubado=false;e.hp=30;e.revive=0;e.hurt=0;
+  if(typeof atualizarBarra==='function')atualizarBarra(e);
+  if(salv&&salv.isPlayer)flash('❤️ Você reviveu '+e.nick+'!');
+  if(e.isPlayer)flash('❤️ Você foi revivido! +30 HP');
+  else if(!salv||!salv.isPlayer)feed('❤️ '+e.nick+' foi revivido!');
 }
 function dropar(e){
   const r=Math.random();
@@ -790,10 +819,11 @@ function update(){
     if(healing===0||p.hp>=100)healing=0;
   }
   // jogador
-  if(p.hp>0){
+  if(p.hp>0||p.derrubado){
     let dx=(KEY['d']?1:0)-(KEY['a']?1:0), dy=(KEY['s']?1:0)-(KEY['w']?1:0);
     if(dx&&dy){dx*=0.707;dy*=0.707}
-    const nx=p.x+dx*PLR_SPD,ny=p.y+dy*PLR_SPD;
+    const vel=p.derrubado?PLR_SPD*0.4:PLR_SPD;
+    const nx=p.x+dx*vel,ny=p.y+dy*vel;
     if(pulo>0||!colideTudo(nx,p.y,14))p.x=nx;
     if(pulo>0||!colideTudo(p.x,ny,14))p.y=ny;
     p.x=Math.max(14,Math.min(W-14,p.x));p.y=Math.max(14,Math.min(H-14,p.y));
@@ -802,9 +832,9 @@ function update(){
     if(p.cd>0)p.cd--;
     if(puloCd>0)puloCd--;
     if(pulo>0){pulo--;if(pulo===0&&colideTudo(p.x,p.y,14))pulo=2}
-    if(MOUSE.down&&p.cd===0){disparar(p,p.ang);healing=0}
+    if(MOUSE.down&&p.cd===0&&!p.derrubado){disparar(p,p.ang);healing=0}
     // coletar loot
-    for(let i=loot.length-1;i>=0;i--){
+    for(let i=loot.length-1;i>=0&&!p.derrubado;i--){
       const l=loot[i];
       if(dist(l.x,l.y,p.x,p.y)<24){
         const pegou=net.online&&net.ws.readyState===1;
@@ -819,7 +849,7 @@ function update(){
         }
       }
     }
-    for(let i=baus.length-1;i>=0;i--){
+    for(let i=baus.length-1;i>=0&&!p.derrubado;i--){
       const bau=baus[i];
       if(dist(bau.x,bau.y,p.x,p.y)<28){
         let wk=LENDARIAS[Math.floor(Math.random()*LENDARIAS.length)];
@@ -854,6 +884,9 @@ function update(){
       my=Math.sin(b.ang)*BOT_SPD*dir+Math.sin(av)*BOT_SPD*0.6;
       if(b.cd<=0)disparar(b,b.ang+(Math.random()-.5)*0.25);
     }else{
+      const caido=ents.find(x=>x.team===b.team&&x!==b&&x.derrubado);
+      if(caido){b.ang=Math.atan2(caido.y-b.y,caido.x-b.x);mx=Math.cos(b.ang)*BOT_SPD;my=Math.sin(b.ang)*BOT_SPD}
+      else{
       b.wt--;
       const dc=dist(b.x,b.y,zone.x,zone.y);
       if(b.wt<=0||dist(b.x,b.y,b.wx,b.wy)<30){
@@ -864,12 +897,13 @@ function update(){
       if(dc>zone.r*0.6){b.wx=zone.x;b.wy=zone.y}
       b.ang=Math.atan2(b.wy-b.y,b.wx-b.x);
       mx=Math.cos(b.ang)*BOT_SPD*0.8;my=Math.sin(b.ang)*BOT_SPD*0.8;
+      }
     }
     if(b.cd>0)b.cd--;
     const nbx=b.x+mx,nby=b.y+my;
     if(!colideTudo(nbx,b.y,14))b.x=Math.max(14,Math.min(W-14,nbx));
     if(!colideTudo(b.x,nby,14))b.y=Math.max(14,Math.min(H-14,nby));
-    if(dist(b.x,b.y,zone.x,zone.y)>zone.r){b.hp-=0.08;if(b.hp<=0){feed(`☠️ ${b.nick} morreu fora da zona`);dropar(b)}}
+    if(dist(b.x,b.y,zone.x,zone.y)>zone.r){b.hp-=0.08;if(b.hp<=0&&!b.derrubado){feed(`☠️ ${b.nick} morreu fora da zona`);dropar(b)}}
   }
 
   // zona
@@ -929,9 +963,22 @@ function update(){
 
   if(!net.online){chatTimer--;if(chatTimer<=0){chatTimer=900+Math.random()*1500;chatRespostaBot()}}
 
+  // derrubados
+  for(const e of ents){
+    if(!e.derrubado||e.hp>0)continue;
+    e.derrubaT--;
+    const salv=ents.find(x=>x.team===e.team&&x!==e&&x.hp>0&&!x.derrubado&&dist(x.x,x.y,e.x,e.y)<60);
+    if(salv){e.revive=(e.revive||0)+1;if(e.revive>=180)reviver(e,salv)}
+    else e.revive=Math.max(0,(e.revive||0)-2);
+    if(e.derrubado&&e.derrubaT<=0){e.derrubado=false;eliminar(e,e.derrubador||null,false)}
+  }
+  const dh=document.getElementById('dbnoHud');
+  if(player&&player.derrubado){dh.style.display='block';document.getElementById('dbnoT').textContent=Math.max(1,Math.ceil(player.derrubaT/60))}
+  else dh.style.display='none';
+
   // fim de jogo
   if(!net.online){
-    const inimigosVivos=ents.some(e=>e.hp>0&&e.team!==0);
+    const inimigosVivos=ents.some(e=>(e.hp>0||e.derrubado)&&e.team!==0);
     if(!inimigosVivos)fim(true);
   }
 
@@ -953,7 +1000,7 @@ function update(){
 function fim(venceu){
   running=false;
   registrarStats(venceu);
-  const equipesVivas=new Set(ents.filter(e=>e.hp>0).map(e=>e.team)).size;
+  const equipesVivas=new Set(ents.filter(e=>e.hp>0||e.derrubado).map(e=>e.team)).size;
   const colocacao=venceu?1:equipesVivas+1;
   const total=enemyTeams+1;
   document.getElementById('otitle').textContent=venceu?(espec?'🏆 SEU TIME VENCEU!':'🏆 VITÓRIA!'):(espec?'☠️ SEU TIME FOI ELIMINADO':'☠️ VOCÊ MORREU');
@@ -1019,7 +1066,18 @@ function draw(){
   }
   // entidades
   for(const e of ents){
-    if(e.hp<=0){ctx.fillStyle='rgba(120,120,120,.5)';ctx.beginPath();ctx.arc(e.x,e.y,e.r*0.7,0,6.29);ctx.fill();continue}
+    if(e.hp<=0&&!e.derrubado){ctx.fillStyle='rgba(120,120,120,.5)';ctx.beginPath();ctx.arc(e.x,e.y,e.r*0.7,0,6.29);ctx.fill();continue}
+    if(e.derrubado){
+      const pul=(Math.sin(performance.now()*0.008)+1)*0.35;
+      ctx.strokeStyle=`rgba(255,59,48,${0.3+pul})`;ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(e.x,e.y,e.r+5,0,6.29);ctx.stroke();
+      desenharLutador(e,'#8b8f99');
+      ctx.fillStyle='#fff';ctx.font='bold 13px Arial';ctx.textAlign='center';
+      ctx.fillText('⏱ '+Math.max(1,Math.ceil(e.derrubaT/60))+'s',e.x,e.y-e.r-16);
+      if(e.revive>0){ctx.fillStyle='#3ddc63';ctx.fillRect(e.x-16,e.y-e.r-12,32*Math.min(1,e.revive/180),4)}
+      ctx.textAlign='left';
+      continue;
+    }
     ctx.fillStyle='rgba(0,0,0,.28)';
     ctx.beginPath();ctx.ellipse(e.x+2,e.y+e.r*0.5,e.r,e.r*0.5,0,0,6.29);ctx.fill();
     const cores=e.isPlayer?coresJogador():null;
