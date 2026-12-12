@@ -62,7 +62,8 @@
   .lbtn{cursor:pointer;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#e8eefc;font-size:14px;font-weight:bold;padding:12px 16px;border-radius:12px;letter-spacing:.5px}
   .lbtn:hover{background:rgba(255,255,255,.12)}
   .personagem{display:flex;flex-direction:column;align-items:center}
-  #prevCv{filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}
+  #prevCv{filter:drop-shadow(0 10px 24px rgba(0,0,0,.45));cursor:grab;touch-action:none}
+  #prevCv.girando{cursor:grabbing}
   .skinBar{display:flex;align-items:center;gap:10px;margin-top:-6px}
   .skinBar button{cursor:pointer;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.4);color:#fff;font-size:16px;border-radius:10px;padding:6px 14px}
   .skinBar button:hover{background:rgba(255,255,255,.12)}
@@ -213,6 +214,7 @@
     </div>
     <div class="personagem">
       <canvas id="prevCv" width="300" height="340"></canvas>
+      <div style="color:#7a89a8;font-size:11px;margin-top:2px">🖱️ arraste para girar</div>
       <div class="skinBar">
         <button onclick="trocarSkin(-1)">◀</button>
         <span id="skinNome">RAIO</span>
@@ -1362,6 +1364,16 @@ function montarPrev3D(){
   plat.receiveShadow=true;plat.position.y=-0.07;prevScene.add(plat);
   const aro=new THREE.Mesh(new THREE.TorusGeometry(1.37,0.05,14,60),new THREE.MeshStandardMaterial({color:0xffd23f,metalness:.85,roughness:.22,emissive:0x6b5200}));
   aro.rotation.x=Math.PI/2;aro.position.y=0.02;prevScene.add(aro);
+  let prevDrag=null;
+  cv.addEventListener('pointerdown',e=>{prevDrag=e.clientX;cv.classList.add('girando');cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{
+    if(prevDrag==null||!prevChar)return;
+    prevChar.rotation.y+=(e.clientX-prevDrag)*0.012;
+    prevDrag=e.clientX;
+  });
+  const soltar=()=>{prevDrag=null;cv.classList.remove('girando')};
+  cv.addEventListener('pointerup',soltar);
+  cv.addEventListener('pointercancel',soltar);
   montarCharPrev();
 }
 function montarCharPrev(){
@@ -1376,10 +1388,7 @@ function desenharPrev(){
   if(running||document.getElementById('menu').style.display==='none')return;
   montarPrev3D();
   prevT+=0.016;
-  if(prevChar){
-    prevChar.rotation.y+=0.012;
-    prevChar.position.y=0.07+Math.abs(Math.sin(prevT*2.2))*0.04;
-  }
+  if(prevChar)prevChar.position.y=0.07+Math.abs(Math.sin(prevT*2.2))*0.04;
   prevR.render(prevScene,prevCam);
 }
 selecionarModo(localStorage.getItem('bf_modo')||'solo');
