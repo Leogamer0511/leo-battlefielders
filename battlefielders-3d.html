@@ -15,6 +15,7 @@
   #hab.cd{opacity:.55;color:#9aa4bd;border-color:rgba(255,255,255,.2)}
   #hab.on{box-shadow:0 0 18px rgba(255,210,63,.45);border-color:#ffd23f}
   #killBanner{position:fixed;top:9vh;left:50%;transform:translateX(-50%) scale(0);display:flex;align-items:center;gap:16px;z-index:5;pointer-events:none;opacity:0;transition:transform .18s cubic-bezier(.2,1.6,.4,1),opacity .25s}
+  #x1hud{position:fixed;top:calc(9vh + 74px);left:50%;transform:translateX(-50%);display:none;background:rgba(0,0,0,.6);border:1px solid rgba(255,210,63,.5);color:#ffd23f;font-weight:bold;font-size:15px;padding:8px 18px;border-radius:20px;z-index:5;letter-spacing:.5px;text-shadow:1px 1px 2px #000}
   #killBanner.on{transform:translateX(-50%) scale(1);opacity:1}
   #killBanner .kbSkull{font-size:64px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.6))}
   #kbTxt{font-size:42px;font-weight:900;letter-spacing:3px;color:#ffd23f;text-shadow:0 3px 0 #a86e00,0 0 26px rgba(255,210,63,.5)}
@@ -105,12 +106,12 @@
   .logo span{background:linear-gradient(180deg,#fff3c4,#ffc61a);-webkit-background-clip:text;background-clip:text;color:transparent}
   .slogan{color:#f2e9cf;margin:2px 0 12px;z-index:2;position:relative}
   .modos{display:flex;gap:10px;z-index:2;flex-direction:row;position:relative}
-  .lobby-direita .lbtn{background:rgba(255,255,255,.06);padding:10px 16px;min-width:0;font-size:14px}
+  .lobby-direita .lbtn{background:rgba(255,255,255,.06);padding:8px 12px;min-width:0;font-size:13px}
   .modo{width:150px;padding:12px 8px;border-radius:14px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);cursor:pointer;text-align:center;transition:.15s}
-  .lobby-direita .modo{width:auto;padding:8px 14px;display:flex;align-items:center;gap:8px;text-align:left}
-  .lobby-direita .modo-icone{font-size:20px}
+  .lobby-direita .modo{width:auto;padding:6px 10px;display:flex;align-items:center;gap:6px;text-align:left}
+  .lobby-direita .modo-icone{font-size:18px}
   .lobby-direita .modo-desc{display:none}
-  .lobby-direita .stats{margin:0;padding:6px 14px;font-size:13px}
+  .lobby-direita .stats{margin:0;padding:4px 10px;font-size:12px}
   .modo:hover{transform:translateY(-4px);background:rgba(255,255,255,.1)}
   .modo.sel{border-color:#ffd23f;background:rgba(255,210,63,.12);box-shadow:0 0 24px rgba(255,210,63,.25)}
   .modo-icone{font-size:26px}
@@ -120,8 +121,8 @@
   .botoes-lobby{display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;z-index:2;position:relative}
   .botoes-lobby .lbtn{background:rgba(255,255,255,.08);padding:11px 16px}
   .botoes-lobby button{margin:2px;min-width:0}
-  .botoes-lobby .jogar{font-size:18px;padding:11px 34px}
-  .botoes-lobby .online,.botoes-lobby .como{font-size:14px;padding:9px 18px}
+  .botoes-lobby .jogar{font-size:17px;padding:10px 26px}
+  .botoes-lobby .online,.botoes-lobby .como{font-size:13px;padding:8px 12px}
   button.jogar{background:linear-gradient(180deg,#ffd23f,#f5a623);color:#3a2200;font-weight:bold;font-size:19px;padding:13px 46px;border:none;border-radius:12px;cursor:pointer;box-shadow:0 6px 0 #b97a00,0 10px 24px rgba(0,0,0,.4);letter-spacing:1px;min-width:0}
   button.jogar:hover{filter:brightness(1.08);transform:none}
   button.jogar:active{transform:translateY(4px);box-shadow:0 2px 0 #b97a00}
@@ -198,6 +199,7 @@
 <div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> <span id="ammo" style="color:#9fdcff"></span> &nbsp;|&nbsp; 💣 <span id="granadas">0</span> ⚡ <span id="flashes">0</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span> &nbsp;|&nbsp; 🧊 <span id="paredes">2</span> (F) &nbsp;|&nbsp; 🛡️ <span id="armadura">0</span> &nbsp;|&nbsp; 🌐 <span id="ping">23</span>ms</div>
 <div id="zone">ZONA fecha em <span id="zt">10</span>s</div>
 <div id="killBanner"><span class="kbSkull">💀</span><span id="kbTxt">ABATE!</span></div>
+<div id="x1hud"></div>
 <div id="dbnoHud"><b>🩸 DERRUBADO — <span id="dbnoT">15</span>s</b><small>Um aliado chega perto para reviver você! (anda devagar)</small></div>
 <div id="toast"></div>
 <div id="hab"></div>
@@ -387,6 +389,7 @@
     <div class="modo" data-modo="solo" onclick="selecionarModo('solo')"><div class="modo-icone">👤</div><div class="modo-nome">SOLO</div><div class="modo-desc">Você contra 20 inimigos</div></div>
     <div class="modo" data-modo="duos" onclick="selecionarModo('duos')"><div class="modo-icone">👥</div><div class="modo-nome">DUPLAS</div><div class="modo-desc">Dupla contra 10 duplas</div></div>
     <div class="modo" data-modo="squads" onclick="selecionarModo('squads')"><div class="modo-icone">🎮</div><div class="modo-nome">SQUADS</div><div class="modo-desc">4 contra 5 squads</div></div>
+    <div class="modo" data-modo="x1" onclick="selecionarModo('x1')"><div class="modo-icone">⚔️</div><div class="modo-nome">X1</div><div class="modo-desc">Duelo 1v1 — 4 rodadas</div></div>
   </div>
     <button class="lbtn" id="btnMapa" onclick="trocarMapa()">🗺️ MAPA: ALEATÓRIO</button>
     <div class="stats" id="lobbyStats"></div>
@@ -420,6 +423,7 @@
     <tr><td>V</td><td>Entrar / sair do buggy 🚙 (e atropelar inimigos!)</td></tr>
     <tr><td>Botão direito</td><td>Zoom da luneta (só com a M82)</td></tr>
     <tr><td>🏅 RANQUEADO</td><td>Ligue no lobby: inimigos mais fortes e RP em dobro (morreu cedo, perde RP!)</td></tr>
+    <tr><td>⚔️ X1</td><td>Duelo 1v1 em 4 rodadas: arma sorteada igual pra os dois a cada rodada, e cada rodada rola em uma área diferente do mapa!</td></tr>
   </table>
   <p class="slogan">💡 Fique dentro da zona segura! Caixas bloqueiam balas — use como cobertura.</p>
   <p class="slogan">🎁 Procure os baús dourados: armas lendárias!</p>
@@ -768,6 +772,7 @@ function iniciarPartida(){
   mostrarEscolha();
 }
 function mostrarEscolha(){
+  if(modoSel==='x1'){comecarLoading();return}
   desenharEscolha();
   document.getElementById('escolha').style.display='flex';
 }
@@ -805,7 +810,7 @@ function comecarLoading(){
   const lista=montarNicks();
   document.getElementById('over').style.display='none';
   const lo=document.getElementById('loading');lo.style.display='flex';
-  document.getElementById('loadModo').textContent=modoSel==='solo'?'SOLO':modoSel==='duos'?'DUPLAS':'SQUADS';
+  document.getElementById('loadModo').textContent=modoSel==='solo'?'SOLO':modoSel==='duos'?'DUPLAS':modoSel==='x1'?'X1 — DUELO':'SQUADS';
   document.querySelector('#loading .salaTop').style.display='';
   const grid=document.getElementById('salaGrid');grid.style.display='grid';grid.innerHTML='';
   document.getElementById('salaCount').textContent='1/'+lista.length;
@@ -982,7 +987,7 @@ const WKEYS=Object.keys(WEAPONS);
 const COMUNS=['pistola','rifle','smg','escopeta','sniper','escopeta2'];
 const LENDARIAS=['sniper','minigun','m82'];
 const RAR={comum:{nome:'Comum',cor:'#b8c4dc'},raro:{nome:'Raro',cor:'#4cc9f0'},epico:{nome:'Épico',cor:'#b366ff'},lendario:{nome:'Lendário',cor:'#ffd23f'}};
-const MODOS={solo:{aliados:0,grupos:20},duos:{aliados:1,grupos:10},squads:{aliados:3,grupos:5}};
+const MODOS={solo:{aliados:0,grupos:20},duos:{aliados:1,grupos:10},squads:{aliados:3,grupos:5},x1:{aliados:0,grupos:1}};
 const PLR_SPD=4.6,BOT_SPD=2.8;
 
 function dist(a,b,c,d){return Math.hypot(a-c,b-d)}
@@ -1171,7 +1176,7 @@ function novoJogo(m){
   }
   ents.push(criarEnt(sp.x,sp.y,0,true));
   for(let a=0;a<cfg.aliados;a++){const p=posLivre(16);ents.push(criarEnt(p.x,p.y,0,false))}
-  for(let g=0;g<enemyTeams;g++){
+  if(m!=='x1')for(let g=0;g<enemyTeams;g++){
     const base=posLivre(20);
     for(let i=0;i<teamSize;i++){
       const e=criarEnt(base.x+(Math.random()-.5)*70,base.y+(Math.random()-.5)*70,g+1,false);
@@ -1181,7 +1186,7 @@ function novoJogo(m){
       ents.push(e);
     }
   }
-  for(let i=0;i<30;i++){
+  if(m!=='x1')for(let i=0;i<30;i++){
     const p=posLivre(20);
     const r=Math.random();
     if(r<0.24)loot.push(criarLoot({tipo:'kit'},p.x,p.y));
@@ -1201,7 +1206,7 @@ function novoJogo(m){
   for(let i=0;i<3;i++){const p4=posLivre(18);tramps.push(criarTramp(p4.x,p4.y))}
   for(let i=0;i<2;i++){const a=posLivre(20),b2=posLivre(20);if(dist(a.x,a.y,b2.x,b2.y)>500)ziplines.push(criarZipline(a.x,a.y,b2.x,b2.y))}
   const cnL=contaAtual();const ccL=cnL&&contasCarregar()[cnL];
-  if(ccL&&ccL.loadout){
+  if(m!=='x1'&&ccL&&ccL.loadout){
     const lo=ccL.loadout;
     player.kits=Math.min(5,player.kits+(lo.kit||0));player.paredes=Math.min(3,player.paredes+(lo.parede||0));
     player.granadas=Math.min(4,player.granadas+(lo.granada||0));player.flashes=Math.min(3,player.flashes+(lo.flash||0));
@@ -1209,10 +1214,55 @@ function novoJogo(m){
     if(lo.municao){const k2=player.weapons[0];player.ammo[k2]=(player.ammo[k2]||0)+WEAPONS[k2].mag*2}
     if(lo.kit||lo.parede||lo.granada||lo.flash||lo.drone||lo.municao){ccL.loadout={};contasSalvar(contasCarregar())}
   }
+  if(m==='x1')x1Comeco();else{x1=null;const x1h=document.getElementById('x1hud');if(x1h)x1h.style.display='none'}
   for(const e of ents){atualizarBarra(e);sincronizarMesh(e)}
   document.getElementById('over').style.display='none';
   document.getElementById('menu').style.display='none';
   flash('🗺️ Mapa: '+mapaAtual.nome);
+}
+// ===== X1 (DUELO 1v1) =====
+let x1=null;
+const X1_POOL=WKEYS.filter(k=>k!=='pistola');
+function x1Hud(){
+  const el=document.getElementById('x1hud');if(!el)return;
+  if(mode!=='x1'||!x1){el.style.display='none';return}
+  el.style.display='block';
+  el.textContent='\u2694\ufe0f X1 \u2022 RODADA '+x1.round+'/4 \u2022 VOC\u00ca '+x1.ps+' \u00d7 '+x1.bs+' BOT';
+}
+function x1Comeco(){
+  x1={round:0,ps:0,bs:0,wait:0,q:[0,1,2,3].sort(()=>Math.random()-.5)};
+  if(!ents.some(e=>e.team!==0))ents.push(criarEnt(0,0,1,false));
+  x1Rodada();
+}
+function x1Rodada(){
+  const q=x1.q[x1.round],cx=q%2?WORLD.w*0.75:WORLD.w*0.25,cy=q>1?WORLD.h*0.75:WORLD.h*0.25,zr=Math.min(WORLD.w,WORLD.h)*0.24;
+  zone={x:cx,y:cy,r:zr,r0:zr,timer:99*60,shrinking:false};
+  const k=X1_POOL[Math.floor(Math.random()*X1_POOL.length)];
+  for(const e of ents){
+    e.hp=100;e.derrubado=false;e.derrubaT=0;e.hurt=0;e.cegT=0;e.emoteT=0;e.armadura=0;e.escudo=0;e.veic=null;
+    e.weapons=[k];e.wslot=0;e.ammo={};e.ammo[k]=WEAPONS[k].mag*3;
+    e.granadas=0;e.flashes=0;e.drone=0;e.kits=e.isPlayer?1:0;e.paredes=e.isPlayer?2:0;
+  }
+  healing=0;habDur=0;habCd=0;atualizarHab();
+  for(const b of bullets)scene.remove(b.mesh);
+  for(const n of nades)scene.remove(n.mesh);
+  for(const ex of explosoes)scene.remove(ex.mesh);
+  for(const d of dmgSprites)scene.remove(d.s);
+  bullets=[];nades=[];explosoes=[];dmgSprites=[];
+  const a=Math.random()*6.28;
+  player.x=cx+Math.cos(a)*zr*0.5;player.y=cy+Math.sin(a)*zr*0.5;
+  const bot=ents.find(e=>e.team!==0);
+  if(bot){bot.x=cx-Math.cos(a)*zr*0.5;bot.y=cy-Math.sin(a)*zr*0.5}
+  for(const e of ents){let t=0;while(colideObst(e.x,e.y,14)&&t<80){e.x+=(Math.random()-.5)*70;e.y+=(Math.random()-.5)*70;t++}}
+  if(typeof camera!=='undefined'&&camera){camera.position.set(player.x+30,42,player.y+30);camera.lookAt(player.x,23,player.y)}
+  x1.round++;x1Hud();
+  flash('\u2694\ufe0f RODADA '+x1.round+'/4 \u2014 '+WEAPONS[k].nome.toUpperCase());
+}
+function x1FimRodada(venceu){
+  if(!x1||x1.wait>0)return;
+  if(venceu){x1.ps++;flash('\u2705 VOC\u00ca VENCEU A RODADA! ('+x1.ps+' \u00d7 '+x1.bs+')')}
+  else{x1.bs++;flash('\ud83d\udc80 O BOT VENCEU A RODADA ('+x1.ps+' \u00d7 '+x1.bs+')')}
+  x1.wait=160;x1Hud();
 }
 function iniciar(m){novoJogo(m)}
 function reiniciar(){
@@ -1292,6 +1342,7 @@ function dropar(e){
 }
 function morteJogador(){
   if(espec||player.hp>0)return;
+  if(mode==='x1'){x1FimRodada(false);return}
   dropar(player);
   const vivo=ents.find(e=>e.team===0&&!e.isPlayer&&e.hp>0);
   if(vivo){espec=vivo;miraEl.style.display='none';flash('👀 Você morreu — espectando '+vivo.nick+'!')}
@@ -1356,7 +1407,7 @@ function eliminar(e,dono,hs){
   if(dono&&dono.isPlayer){kills++;if(hs)matchHs++;dono.kb=(dono.kb||0)+1;document.getElementById('kills').textContent=kills;flash(hs?'🎯 HEADSHOT! +1':'💀 Abate! +1');bannerAbate(hs?'HEADSHOT!':'ABATE!',hs);if(hs)missaoProg('headshots',1)}
   else if(dono&&!killSilencioso)feed(`${dono.nick} eliminou ${e.nick}`);
   if(net.online&&e.isPlayer)morrerOnline();
-  if(!net.online){if(e.isPlayer)morteJogador();else dropar(e)}
+  if(!net.online){if(e.isPlayer)morteJogador();else if(mode!=='x1')dropar(e)}
 }
 function reviver(e,salv){
   e.derrubado=false;e.hp=30;e.revive=0;e.hurt=0;
@@ -1409,6 +1460,7 @@ function sincronizarMesh(e){
 
 function update(){
   if(!running)return;
+  if(mode==='x1'&&x1&&x1.wait>0){x1.wait--;if(x1.wait===0){if(x1.round>=4)fim(x1.ps>x1.bs);else x1Rodada()}}
   for(let i=dmgSprites.length-1;i>=0;i--){const d=dmgSprites[i];d.t--;d.s.position.y+=0.6;d.s.material.opacity=Math.max(0,d.t/45);if(d.t<=0){scene.remove(d.s);dmgSprites.splice(i,1)}}
   const p=player;
   if(healing>0){
@@ -1613,7 +1665,7 @@ function update(){
   if(player&&player.derrubado){dh.style.display='block';document.getElementById('dbnoT').textContent=Math.max(1,Math.ceil(player.derrubaT/60))}
   else dh.style.display='none';
 
-  if(!net.online&&!ents.some(e=>(e.hp>0||e.derrubado)&&e.team!==0))fim(true);
+  if(!net.online&&!ents.some(e=>(e.hp>0||e.derrubado)&&e.team!==0)){if(mode==='x1')x1FimRodada(true);else fim(true)}
 
   if(net.online&&net.ws.readyState===1){
     net.netTick++;
@@ -1653,12 +1705,12 @@ function fim(venceu){
   miraEl.style.display='none';
   registrarStats(venceu);
   const equipesVivas=new Set(ents.filter(e=>e.hp>0||e.derrubado).map(e=>e.team)).size;
-  const colocacao=venceu?1:equipesVivas+1;
+  const colocacao=venceu?1:(mode==='x1'?(x1&&x1.ps>x1.bs?1:2):equipesVivas+1);
   document.getElementById('otitle').textContent=venceu?(espec?'🏆 SEU TIME VENCEU!':'🏆 VITÓRIA!'):(espec?'☠️ SEU TIME FOI ELIMINADO':'☠️ VOCÊ MORREU');
   document.getElementById('otitle').style.color=venceu?'#ffd23f':'#ff5b68';
   const rp=rpDelta(venceu);
   document.getElementById('ostats').textContent=
-    `${kills} abates • #${colocacao} de ${enemyTeams+1} equipes • modo ${mode==='solo'?'Solo':mode==='duos'?'Duplas':'Squads'}`+(matchRanked?` • 🏅 RANQUEADO ${rp>=0?'+':''}${rp} RP`:'');
+    `${kills} abates • #${colocacao} de ${mode==='x1'?2:enemyTeams+1} equipes • modo ${mode==='solo'?'Solo':mode==='duos'?'Duplas':mode==='x1'?'X1':'Squads'}`+(mode==='x1'&&x1?` • Rodadas ${x1.ps}×${x1.bs}`:'')+(matchRanked?` • 🏅 RANQUEADO ${rp>=0?'+':''}${rp} RP`:'');
   document.getElementById('over').style.display='flex';
   droneT=0;zoomT=false;flashT=0;
   if(flashFxEl)flashFxEl.style.display='none';
@@ -1666,6 +1718,7 @@ function fim(venceu){
   const mvp=[...ents].sort((a,b)=>(b.kb||0)-(a.kb||0))[0];
   const mv=document.getElementById('omvp');
   if(mv)mv.textContent=(mvp&&mvp.kb>0)?('⭐ MVP: '+mvp.nick+' — '+mvp.kb+' abate'+(mvp.kb>1?'s':'')):'';
+  if(mode==='x1'){x1=null;const x1h=document.getElementById('x1hud');if(x1h)x1h.style.display='none'}
   if(venceu)somVitoria();
   espec=null;
 }
@@ -2568,7 +2621,7 @@ function usarEmote(em){
 }
 function novoJogoOnline(m){
   mode='online';matchRanked=false;
-  spawnSel=null;
+  spawnSel=null;x1=null;{const x1h=document.getElementById('x1hud');if(x1h)x1h.style.display='none'}
   for(const d of dmgSprites)scene.remove(d.s);
   dmgSprites=[];
   mapaAtual=MAPAS[0];montarObstaculos(MAPAS[0]);aplicarTemaChao(MAPAS[0]);
