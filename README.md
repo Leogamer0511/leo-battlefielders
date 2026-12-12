@@ -22,7 +22,7 @@ Extraia o zip e execute `Battlefielders-2D.exe` (ou `Battlefielders-3D.exe`).
 **Opção 2 — jogar no navegador (link direto):**
 
 - 🎮 [**Jogar Battlefielders 2D**](https://leogamer0511.github.io/leo-battlefielders/battlefielders.html)
-- 🎮 [**Jogar Battlefielders 3D**](https://leogamer0511.github.io/leo-battlefielders/battlefielders-3d.html)
+- 🎮 [**Jogar Battlefielders 3D**](https://leogamer0511.github.io/leo-battlefielders/battlefielders-3d.html) recomendo versão 3d
 
 **Opção 3 — navegador (offline):**
 
