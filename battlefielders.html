@@ -1062,7 +1062,7 @@ function draw(){
       ctx.fillStyle='#4cc9f0';
       ctx.beginPath();ctx.moveTo(l.x,l.y-11);ctx.lineTo(l.x+9,l.y-6);ctx.lineTo(l.x+9,l.y+4);ctx.lineTo(l.x,l.y+11);ctx.lineTo(l.x-9,l.y+4);ctx.lineTo(l.x-9,l.y-6);ctx.closePath();ctx.fill();
       ctx.fillStyle='#fff';ctx.fillRect(l.x-1.5,l.y-7,3,10);ctx.fillRect(l.x-5,l.y-3.5,10,3);
-    }else{
+    }else if(l.tipo==='arma'){
       ctx.save();ctx.translate(l.x,l.y);ctx.rotate(-0.6);
       ctx.fillStyle=WEAPONS[l.wkey].cor;ctx.fillRect(-9,-4,18,8);
       ctx.fillStyle='#333';ctx.fillRect(2,-2,10,3);
