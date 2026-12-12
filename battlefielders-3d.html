@@ -15,6 +15,7 @@
   #kbTxt{font-size:42px;font-weight:900;letter-spacing:3px;color:#ffd23f;text-shadow:0 3px 0 #a86e00,0 0 26px rgba(255,210,63,.5)}
   #kbTxt.hs{color:#ff4d4d;text-shadow:0 3px 0 #7a1010,0 0 26px rgba(255,77,77,.5)}
   #mini{position:fixed;bottom:14px;right:14px;border:1px solid rgba(255,255,255,.3);border-radius:4px;pointer-events:none}
+  #equipe{position:fixed;bottom:14px;right:14px;width:170px;display:none;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:4px 7px;pointer-events:none;z-index:3}
   .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,10,25,.9);color:#fff;z-index:10}
   #boot{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b0f22;transition:opacity .8s}
   #boot.off{opacity:0;pointer-events:none}
@@ -181,6 +182,7 @@
 </div>
 <canvas id="gl"></canvas>
 <canvas id="mini" width="170" height="170"></canvas>
+<div id="equipe"></div>
 <div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span> &nbsp;|&nbsp; 🧊 <span id="paredes">2</span> (F) &nbsp;|&nbsp; 🛡️ <span id="armadura">0</span> &nbsp;|&nbsp; 🌐 <span id="ping">23</span>ms</div>
 <div id="zone">ZONA fecha em <span id="zt">10</span>s</div>
 <div id="killBanner"><span class="kbSkull">💀</span><span id="kbTxt">ABATE!</span></div>
@@ -1277,14 +1279,38 @@ function desenharMinimapa(){
   mctx.fillStyle='#ffd23f';
   for(const bau of baus)mctx.fillRect(ox+bau.x*s-2.5,oy+bau.y*s-2.5,5,5);
   for(const e of ents){
-    if(e.hp<=0)continue;
-    mctx.fillStyle=e.isPlayer?skinAtual().c1:(e.team===0?'#3ddc63':'#ff5b68');
+    if(e.hp<=0&&!e.derrubado)continue;
+    mctx.fillStyle=e.derrubado?'#ff3b30':(e.isPlayer?skinAtual().c1:(e.team===0?'#3ddc63':'#ff5b68'));
     mctx.beginPath();mctx.arc(ox+e.x*s,oy+e.y*s,e.isPlayer?4:2.5,0,6.29);mctx.fill();
   }
 }
 
+let eqUltimo=0;
+function atualizarEquipe(){
+  if(performance.now()-eqUltimo<150)return;eqUltimo=performance.now();
+  const el=document.getElementById('equipe');
+  const aliados=ents.filter(e=>e.team===0);
+  if(!running||aliados.length<2){el.style.display='none';mini.style.bottom='14px';return}
+  el.style.display='block';
+  mini.style.bottom=(24+aliados.length*18)+'px';
+  let html='';
+  for(const a of aliados){
+    const morto=a.hp<=0&&!a.derrubado;
+    const hp=Math.max(0,Math.round(a.hp));
+    const barra=morto?'<div style="height:6px;background:rgba(255,255,255,.15);border-radius:3px"></div>'
+      :a.derrubado?'<div style="height:6px;background:#ff3b30;border-radius:3px"></div>'
+      :'<div style="height:6px;background:'+(hp>40?'#3ddc63':'#ff5b68')+';width:'+hp+'%;border-radius:3px"></div>';
+    html+='<div style="display:flex;align-items:center;gap:6px;margin-top:3px">'
+      +'<span style="flex:1;font-size:11px;font-weight:bold;color:'+(a.isPlayer?'#ffd23f':'#fff')+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90px">'
+      +(morto?'💀 ':a.derrubado?'🩸 ':'')+(a.isPlayer?'⭐ ':'')+a.nick+'</span>'
+      +'<div style="width:70px;background:rgba(0,0,0,.5);border-radius:3px;overflow:hidden">'+barra+'</div></div>';
+  }
+  el.innerHTML=html;
+}
+
 function loop(){
   requestAnimationFrame(loop);
+  atualizarEquipe();
   if(running)update();
   if(player){
     const camAlvo=(espec&&espec.hp>0)?espec:player;

@@ -1137,7 +1137,10 @@ function draw(){
 function desenharMinimapa(){
   if(!zone)return;
   const MS=170,s=MS/Math.max(W,H),ox=(MS-W*s)/2,oy=(MS-H*s)/2;
-  ctx.save();ctx.translate(W-MS-14,H-MS-14);
+  const aliados=ents.filter(e=>e.team===0);
+  const PH=(aliados.length>1)?10+aliados.length*18:0;
+  const topY=H-MS-14-PH;
+  ctx.save();ctx.translate(W-MS-14,topY);
   ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,MS,MS);
   ctx.strokeStyle='rgba(255,255,255,.3)';ctx.strokeRect(0,0,MS,MS);
   ctx.fillStyle='rgba(255,255,255,.15)';
@@ -1151,12 +1154,34 @@ function desenharMinimapa(){
   ctx.fillStyle='#ffd23f';
   for(const bau of baus)ctx.fillRect(ox+bau.x*s-2.5,oy+bau.y*s-2.5,5,5);
   for(const e of ents){
-    if(e.hp<=0)continue;
-    ctx.fillStyle=e.isPlayer?skinAtual().c1:(e.team===0?'#3ddc63':'#ff5b68');
+    if(e.hp<=0&&!e.derrubado)continue;
+    ctx.fillStyle=e.derrubado?'#ff3b30':(e.isPlayer?skinAtual().c1:(e.team===0?'#3ddc63':'#ff5b68'));
     const r=e.isPlayer?4:2.5;
     ctx.beginPath();ctx.arc(ox+e.x*s,oy+e.y*s,r,0,6.29);ctx.fill();
   }
   ctx.restore();
+  if(PH){
+    ctx.save();ctx.translate(W-MS-14,topY+MS+2);
+    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,MS,PH-4);
+    ctx.strokeStyle='rgba(255,255,255,.3)';ctx.strokeRect(0,0,MS,PH-4);
+    let yy=5;
+    ctx.font='bold 11px Arial';
+    for(const a of aliados){
+      ctx.textAlign='left';
+      if(a.hp<=0&&!a.derrubado){
+        ctx.fillStyle='#7a89a8';ctx.fillText('💀 '+a.nick,6,yy+10);
+        ctx.fillStyle='rgba(255,255,255,.15)';ctx.fillRect(88,yy+2,74,9);
+      }else{
+        ctx.fillStyle=a.isPlayer?'#ffd23f':'#fff';
+        ctx.fillText((a.isPlayer?'⭐ ':'')+a.nick,6,yy+10);
+        ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(88,yy+2,74,9);
+        if(a.derrubado){ctx.fillStyle='#ff3b30';ctx.fillRect(88,yy+2,74,9);ctx.fillStyle='#fff';ctx.font='bold 8px Arial';ctx.textAlign='center';ctx.fillText('🩸 '+Math.ceil(a.derrubaT/60)+'s',125,yy+9);ctx.font='bold 11px Arial'}
+        else{ctx.fillStyle=a.hp>40?'#3ddc63':'#ff5b68';ctx.fillRect(88,yy+2,74*Math.max(0,a.hp)/100,9)}
+      }
+      yy+=18;
+    }
+    ctx.restore();
+  }
 }
 function desenharLutador(p,cor,corCabeca){
   const alt=(p.isPlayer&&pulo>0)?Math.sin((1-pulo/32)*Math.PI):0;
