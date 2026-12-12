@@ -99,6 +99,11 @@
   .pct{color:#ffd23f;font-weight:bold;margin:8px 0 16px}
   .servidor{color:#8fe3a2;font-size:15px;margin:2px 0 16px}
   #joinlist{color:#3ddc63;font-size:13.5px;text-align:center;max-height:170px;overflow:hidden;line-height:1.5}
+  .salaTop{color:#f2e9cf;font-size:16px;margin:12px 0 4px}
+  #salaGrid{display:grid;grid-template-columns:repeat(3,minmax(180px,220px));gap:8px;margin-top:10px;max-height:36vh;overflow:hidden}
+  .slot{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:7px 12px;color:#fff;font-size:14px;text-align:left}
+  .slot.eu{border-color:rgba(255,210,63,.6);background:rgba(255,210,63,.12)}
+  .slotAva{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#ffd23f,#f5a623);color:#3a2200;font-weight:bold;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
   #over{display:none}
   #over h1{font-size:52px}
   .botoes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -107,7 +112,7 @@
 <body>
 <canvas id="gl"></canvas>
 <canvas id="mini" width="170" height="170"></canvas>
-<div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span> &nbsp;|&nbsp; 🧊 <span id="paredes">2</span> (F) &nbsp;|&nbsp; 🌐 <span id="ping">23</span>ms</div>
+<div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span> &nbsp;|&nbsp; 🧊 <span id="paredes">2</span> (F) &nbsp;|&nbsp; 🛡️ <span id="armadura">0</span> &nbsp;|&nbsp; 🌐 <span id="ping">23</span>ms</div>
 <div id="zone">ZONA fecha em <span id="zt">10</span>s</div>
 <div id="toast"></div>
 <div id="feed"></div>
@@ -220,9 +225,11 @@
 <div id="loading" class="overlay">
   <h1 class="logo" style="font-size:44px;margin-top:0">BATTLE<span>FIELDERS</span> 3D</h1>
   <div class="servidor">🌐 Conectando ao servidor BR #127 — modo <b id="loadModo">SOLO</b></div>
-  <div class="barra"><div id="barraFill"></div></div>
-  <div class="pct" id="lpct">0%</div>
-  <div id="joinlist"></div>
+  <div class="salaTop"><span id="salaStatus">🔍 Procurando jogadores...</span> &nbsp;<b id="salaCount" style="color:#ffd23f">1/21</b></div>
+  <div id="salaGrid"></div>
+  <div class="barra" style="display:none"><div id="barraFill"></div></div>
+  <div class="pct" id="lpct" style="display:none">0%</div>
+  <div id="joinlist" style="display:none"></div>
 </div>
 <div id="over" class="overlay">
   <h1 id="otitle">VOCÊ MORREU</h1>
@@ -461,30 +468,35 @@ function spawnAleatorio(){
   document.getElementById('escolha').style.display='none';
   comecarLoading();
 }
+function addSlot(nick,eu){
+  const d=document.createElement('div');
+  d.className='slot'+(eu?' eu':'');
+  d.innerHTML='<span class="slotAva">'+(eu?'👑':nick[0].toUpperCase())+'</span>'+nick;
+  document.getElementById('salaGrid').appendChild(d);
+}
 function comecarLoading(){
   const lista=montarNicks();
   document.getElementById('over').style.display='none';
   const lo=document.getElementById('loading');lo.style.display='flex';
   document.getElementById('loadModo').textContent=modoSel==='solo'?'SOLO':modoSel==='duos'?'DUPLAS':'SQUADS';
-  const jl=document.getElementById('joinlist');jl.innerHTML='';
-  let prog=0,joins=0;
+  document.querySelector('#loading .salaTop').style.display='';
+  const grid=document.getElementById('salaGrid');grid.style.display='grid';grid.innerHTML='';
+  document.getElementById('salaCount').textContent='1/'+lista.length;
+  document.getElementById('salaStatus').textContent='🔍 Procurando jogadores...';
+  addSlot(lista[0],true);
+  let joins=1;
   clearInterval(loadingTimer);
   loadingTimer=setInterval(()=>{
-    prog=Math.min(100,prog+3+Math.random()*7);
-    document.getElementById('barraFill').style.width=prog+'%';
-    document.getElementById('lpct').textContent=Math.floor(prog)+'%';
-    const alvo=Math.floor(prog/100*lista.length);
-    while(joins<alvo&&joins<lista.length){
-      const d=document.createElement('div');
-      d.textContent='✔ '+lista[joins]+' entrou na partida';
-      jl.appendChild(d);if(jl.children.length>8)jl.removeChild(jl.firstChild);
-      joins++;
+    if(joins<lista.length&&Math.random()<0.45){
+      addSlot(lista[joins],false);joins++;
+      document.getElementById('salaCount').textContent=joins+'/'+lista.length;
+      if(joins>=lista.length){
+        clearInterval(loadingTimer);
+        document.getElementById('salaStatus').textContent='✅ Sala cheia! Partida iniciando...';
+        setTimeout(()=>{lo.style.display='none';novoJogo(modoSel)},900);
+      }
     }
-    if(prog>=100){
-      clearInterval(loadingTimer);
-      setTimeout(()=>{lo.style.display='none';novoJogo(modoSel)},500);
-    }
-  },70);
+  },110);
 }
 let actx=null,gMusica=null,mPasso=0,mProx=0,noiseBuf=null,dCurve=null;
 const PASSO=60/140/2;
@@ -628,19 +640,20 @@ function criarMesh(cor){
   const arma=new THREE.Mesh(new THREE.BoxGeometry(20,3,3),matPreto);
   arma.position.set(14,25,0);g.add(arma);
   g.userData.arma=arma;
-  const cbar=document.createElement('canvas');cbar.width=64;cbar.height=8;
+  const cbar=document.createElement('canvas');cbar.width=64;cbar.height=12;
   const btex=new THREE.CanvasTexture(cbar);
   const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:btex,depthTest:false}));
-  spr.scale.set(30,4,1);spr.position.y=45;g.add(spr);
+  spr.scale.set(30,6.5,1);spr.position.y=46;g.add(spr);
   g.userData.bar={cv:cbar,tex:btex,spr};
   g.traverse(o=>{if(o.isMesh)o.castShadow=true});
   return g;
 }
 function atualizarBarra(e){
   const c=e.mesh.userData.bar.cv.getContext('2d');
-  c.clearRect(0,0,64,8);
-  c.fillStyle='rgba(0,0,0,.6)';c.fillRect(0,0,64,8);
+  c.clearRect(0,0,64,12);
+  c.fillStyle='rgba(0,0,0,.6)';c.fillRect(0,0,64,12);
   c.fillStyle=e.hp>40?'#3ddc63':'#ff5b68';c.fillRect(1,1,62*Math.max(0,e.hp)/100,6);
+  if(e.armadura>0){c.fillStyle='#4cc9f0';c.fillRect(1,8,62*Math.min(100,e.armadura)/100,3)}
   e.mesh.userData.bar.tex.needsUpdate=true;
 }
 
@@ -677,7 +690,7 @@ function criarEnt(x,y,team,isPlayer){
   }
   scene.add(mesh);
   return {x,y,hp:100,r:14,ang:0,cd:Math.random()*40,hurt:0,team,isPlayer,nick,mesh,morto:false,
-    weapons:['pistola'],wslot:0,kits:isPlayer?1:0,paredes:isPlayer?2:0,wt:0,wx:x,wy:y,strafe:Math.random()<0.5?1:-1};
+    weapons:['pistola'],wslot:0,kits:isPlayer?1:0,paredes:isPlayer?2:0,armadura:0,wt:0,wx:x,wy:y,strafe:Math.random()<0.5?1:-1};
 }
 function posLivre(r){
   let x,y,t=0;
@@ -721,14 +734,16 @@ function novoJogo(m){
     for(let i=0;i<teamSize;i++){
       const e=criarEnt(base.x+(Math.random()-.5)*70,base.y+(Math.random()-.5)*70,g+1,false);
       e.weapons=[COMUNS[Math.floor(Math.random()*COMUNS.length)]];
+      e.armadura=Math.random()<0.25?40:0;
       ents.push(e);
     }
   }
   for(let i=0;i<26;i++){
     const p=posLivre(20);
     const r=Math.random();
-    if(r<0.35)loot.push(criarLoot({tipo:'kit'},p.x,p.y));
-    else if(r<0.72)loot.push(criarLoot({tipo:'arma',wkey:COMUNS[Math.floor(Math.random()*COMUNS.length)]},p.x,p.y));
+    if(r<0.30)loot.push(criarLoot({tipo:'kit'},p.x,p.y));
+    else if(r<0.58)loot.push(criarLoot({tipo:'arma',wkey:COMUNS[Math.floor(Math.random()*COMUNS.length)]},p.x,p.y));
+    else if(r<0.76)loot.push(criarLoot({tipo:'armadura'},p.x,p.y));
     else loot.push(criarLoot({tipo:'parede'},p.x,p.y));
   }
   for(let i=0;i<5;i++){const b=posLivre(24);baus.push(criarBau(b.x,b.y))}
@@ -757,6 +772,9 @@ function criarLoot(l,x,y){
     const cm=new THREE.MeshLambertMaterial({color:0xe63946});
     const c1=new THREE.Mesh(new THREE.BoxGeometry(3,2,12),cm);c1.position.y=6;g.add(c1);
     const c2=new THREE.Mesh(new THREE.BoxGeometry(12,2,3),cm);c2.position.y=6;g.add(c2);
+  }else if(l.tipo==='armadura'){
+    const esc=new THREE.Mesh(new THREE.OctahedronGeometry(9),new THREE.MeshLambertMaterial({color:0x4cc9f0,emissive:0x123a4a}));
+    esc.scale.set(0.8,1.15,0.8);g.add(esc);
   }else if(l.tipo==='parede'){
     const base=new THREE.Mesh(new THREE.BoxGeometry(16,16,16),
       new THREE.MeshLambertMaterial({color:0x9fdcff,transparent:true,opacity:0.8}));
@@ -789,9 +807,10 @@ function criarBau(x,y){
 }
 function dropar(e){
   const r=Math.random();
-  if(r<0.25)loot.push(criarLoot({tipo:'kit'},e.x,e.y));
-  else if(r<0.5)loot.push(criarLoot({tipo:'arma',wkey:COMUNS[Math.floor(Math.random()*COMUNS.length)]},e.x,e.y));
-  else if(r<0.65)loot.push(criarLoot({tipo:'parede'},e.x,e.y));
+  if(r<0.22)loot.push(criarLoot({tipo:'kit'},e.x,e.y));
+  else if(r<0.45)loot.push(criarLoot({tipo:'arma',wkey:COMUNS[Math.floor(Math.random()*COMUNS.length)]},e.x,e.y));
+  else if(r<0.58)loot.push(criarLoot({tipo:'armadura'},e.x,e.y));
+  else if(r<0.72)loot.push(criarLoot({tipo:'parede'},e.x,e.y));
 }
 function morteJogador(){
   if(espec||player.hp>0)return;
@@ -820,6 +839,7 @@ function dano(alvo,q,dono,hs){
   if(alvo.hp<=0)return;
   if(net.online&&!alvo.isPlayer)return;
   if(alvo.isPlayer&&dono&&dono.id!=null)net.assassino=dono.id;
+  if(alvo.armadura>0){const abs=Math.min(alvo.armadura,Math.ceil(q*0.6));alvo.armadura-=abs;q-=abs}
   alvo.hp-=q;alvo.hurt=6;atualizarBarra(alvo);
   if(hs||((dono&&dono.isPlayer)||alvo.isPlayer)){
     const s=criarDmgTxt((hs?'🎯-':'-')+Math.round(q),hs?'#ff3b30':'#ffffff');
@@ -886,6 +906,7 @@ function update(){
       if(dist(l.x,l.y,p.x,p.y)<26){
         if(net.online&&net.ws.readyState===1)net.ws.send(JSON.stringify({t:'pegou',i:l.i}));
         if(l.tipo==='kit'&&p.kits<5){p.kits++;scene.remove(l.mesh);loot.splice(i,1);flash('🩹 Kit médico (+1)')}
+        else if(l.tipo==='armadura'&&p.armadura<100){p.armadura=Math.min(100,p.armadura+50);scene.remove(l.mesh);loot.splice(i,1);flash('🛡️ Armadura (+50)')}
         else if(l.tipo==='parede'&&p.paredes<3){p.paredes++;scene.remove(l.mesh);loot.splice(i,1);flash('🧊 Parede de gel (+1)')}
         else if(l.tipo==='arma'&&!p.weapons.includes(l.wkey)){
           if(p.weapons.length<3){p.weapons.push(l.wkey);p.wslot=p.weapons.length-1}
@@ -1026,6 +1047,7 @@ function update(){
   shake=Math.max(0,shake-0.5);
   if(toastTimer>0){toastTimer--;if(toastTimer===0)document.getElementById('toast').style.display='none'}
   document.getElementById('hp').textContent=Math.max(0,Math.ceil(player.hp));
+  document.getElementById('armadura').textContent=Math.max(0,Math.ceil(player.armadura||0));
   document.getElementById('arma').textContent=WEAPONS[player.weapons[player.wslot]].nome;
   document.getElementById('kits').textContent=player.kits;
   document.getElementById('paredes').textContent=player.paredes;
@@ -1324,6 +1346,11 @@ async function conectarOnline(){
   document.getElementById('barraFill').style.width='40%';
   document.getElementById('lpct').textContent='conectando...';
   document.getElementById('joinlist').innerHTML='';
+  document.getElementById('salaGrid').style.display='none';
+  document.querySelector('#loading .salaTop').style.display='none';
+  document.querySelector('#loading .barra').style.display='';
+  document.querySelector('#loading .pct').style.display='';
+  document.getElementById('joinlist').style.display='';
   let ws;
   try{ws=new WebSocket(url)}catch(e){lo.style.display='none';document.getElementById('menu').style.display='flex';flash('❌ Endereço inválido');return}
   net={ws,id:null,online:false,wid:1,assassino:null,mandouMorre:false,netTick:0};
