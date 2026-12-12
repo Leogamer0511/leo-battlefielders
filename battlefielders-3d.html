@@ -69,7 +69,8 @@
   .skinBar button{cursor:pointer;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.4);color:#fff;font-size:16px;border-radius:10px;padding:6px 14px}
   .skinBar button:hover{background:rgba(255,255,255,.12)}
   #skinNome{font-weight:bold;font-size:18px;color:#ffd23f;letter-spacing:1px;min-width:130px;text-align:center}
-  .lobby-direita{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center}
+  .lobby-direita{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);border-right:none;border-radius:16px 0 0 16px;padding:14px 16px;max-height:92vh;overflow:auto}
+  .lobby-menu .lbtn{border-radius:0 12px 12px 0;border-left:none;background:rgba(0,0,0,.45);padding:12px 18px 12px 14px}
   .loja-grid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
   .skinCard{display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px;width:120px}
   .skinCard b{color:#fff;font-size:14px;letter-spacing:1px}
@@ -81,7 +82,8 @@
   .logo::before{content:'👑';display:block;font-size:38px;-webkit-text-stroke:0;text-shadow:none;margin-bottom:-4px;filter:drop-shadow(0 5px 12px rgba(255,190,40,.55))}
   .logo span{background:linear-gradient(180deg,#fff3c4,#ffc61a);-webkit-background-clip:text;background-clip:text;color:transparent}
   .slogan{color:#f2e9cf;margin:2px 0 12px;z-index:2;position:relative}
-  .modos{display:flex;gap:10px;z-index:2;flex-wrap:wrap;justify-content:center;position:relative}
+  .modos{display:flex;gap:10px;z-index:2;flex-direction:column;position:relative}
+  .lobby-direita .lbtn{border-radius:0 10px 10px 0;border-right:none;background:rgba(255,255,255,.06);padding:10px 16px 10px 12px;align-self:stretch}
   .modo{width:150px;padding:12px 8px;border-radius:14px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);cursor:pointer;text-align:center;transition:.15s}
   .modo:hover{transform:translateY(-4px);background:rgba(255,255,255,.1)}
   .modo.sel{border-color:#ffd23f;background:rgba(255,210,63,.12);box-shadow:0 0 24px rgba(255,210,63,.25)}
@@ -89,7 +91,8 @@
   .modo-nome{font-size:16px;font-weight:bold;color:#fff;margin:2px 0 2px;letter-spacing:1px}
   .modo-desc{font-size:11px;color:#9fb2cf}
   .stats{margin:2px 0 6px;color:#cfd8ff;font-size:15px;background:rgba(0,0,0,.25);padding:8px 22px;border-radius:20px;z-index:2;position:relative}
-  .botoes-lobby{display:flex;flex-direction:column;gap:10px;align-items:center;z-index:2;position:relative}
+  .botoes-lobby{display:flex;flex-direction:column;gap:10px;align-items:stretch;z-index:2;position:relative}
+  .botoes-lobby .lbtn{border-radius:0 10px 10px 0;border-right:none;background:rgba(255,255,255,.08);padding:11px 16px 11px 12px}
   button.jogar{background:linear-gradient(180deg,#ffd23f,#f5a623);color:#3a2200;font-weight:bold;font-size:19px;padding:13px 46px;border:none;border-radius:12px;cursor:pointer;box-shadow:0 6px 0 #b97a00,0 10px 24px rgba(0,0,0,.4);letter-spacing:1px;min-width:0}
   button.jogar:hover{filter:brightness(1.08);transform:none}
   button.jogar:active{transform:translateY(4px);box-shadow:0 2px 0 #b97a00}
