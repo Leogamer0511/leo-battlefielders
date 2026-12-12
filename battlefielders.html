@@ -829,7 +829,12 @@ function draw(){
   if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   ctx.fillStyle=mapaAtual.chao;ctx.fillRect(-10,-10,W+20,H+20);
   ctx.fillStyle=mapaAtual.chao2;for(let x=0;x<W;x+=80)for(let y=0;y<H;y+=80)if((x+y)/80%2===0)ctx.fillRect(x,y,80,80);
-  for(const o of OBST){ctx.fillStyle=mapaAtual.obstC;ctx.fillRect(o[1],o[2],o[3],o[4]);ctx.strokeStyle=mapaAtual.obstL;ctx.strokeRect(o[1],o[2],o[3],o[4])}
+  for(const o of OBST){
+    ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(o[1]+5,o[2]+6,o[3],o[4]);
+    ctx.fillStyle=mapaAtual.obstC;ctx.fillRect(o[1],o[2],o[3],o[4]);
+    ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(o[1],o[2],o[3],5);
+    ctx.strokeStyle=mapaAtual.obstL;ctx.strokeRect(o[1],o[2],o[3],o[4]);
+  }
   if(zone){
     ctx.save();
     ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(zone.x,zone.y,zone.r,0,6.29,true);
@@ -871,6 +876,8 @@ function draw(){
   // entidades
   for(const e of ents){
     if(e.hp<=0){ctx.fillStyle='rgba(120,120,120,.5)';ctx.beginPath();ctx.arc(e.x,e.y,e.r*0.7,0,6.29);ctx.fill();continue}
+    ctx.fillStyle='rgba(0,0,0,.28)';
+    ctx.beginPath();ctx.ellipse(e.x+2,e.y+e.r*0.5,e.r,e.r*0.5,0,0,6.29);ctx.fill();
     const cor=e.isPlayer?skinAtual().c1:(e.team===0?'#3ddc63':'#ff5b68');
     desenharLutador(e,cor);
   }
