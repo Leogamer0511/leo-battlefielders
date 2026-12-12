@@ -215,6 +215,24 @@
     <button class="secundario" onclick="fecharAmigos()">✖ FECHAR</button>
   </div>
 </div>
+<div id="passe" class="overlay" style="z-index:12">
+  <div class="conta-card" style="width:min(600px,94vw)">
+    <h1 style="font-size:28px;margin:0">🏆 PASSE BATTLEFIELDERS</h1>
+    <div id="passeProg" style="color:#ffd23f;font-weight:bold;font-size:14px;text-align:center"></div>
+    <div id="passeLista" style="display:flex;flex-direction:column;gap:8px;width:100%;max-height:50vh;overflow:auto"></div>
+    <button class="como" onclick="fecharPasse()">✖ FECHAR</button>
+  </div>
+</div>
+<div id="itens" class="overlay" style="z-index:12">
+  <div class="conta-card" style="width:min(600px,94vw)">
+    <h1 style="font-size:28px;margin:0">🎒 ITENS</h1>
+    <div class="amigosSec" style="margin:0">ROUPAS ESPECIAIS (clique para equipar)</div>
+    <div id="itensRoupas" class="corLinha" style="width:100%"></div>
+    <div class="amigosSec" style="margin:0">SKINS DE ARMA (clique para equipar / desequipar)</div>
+    <div id="itensArmas" class="corLinha" style="width:100%"></div>
+    <button class="como" onclick="fecharItens()">✖ FECHAR</button>
+  </div>
+</div>
 <div id="avatarEd" class="overlay" style="z-index:12">
   <div class="conta-card" style="width:min(560px,94vw)">
     <h1 style="font-size:28px;margin:0">🎨 EDITAR AVATAR</h1>
@@ -270,8 +288,8 @@
       <button class="lbtn" onclick="abrirAvatar()">🎨 AVATAR</button>
       <button class="lbtn" onclick="abrirLoja()">🛒 LOJA</button>
       <button class="lbtn" onclick="toastLobby('🔒 MISSÕES — em breve!')">📋 MISSÕES</button>
-      <button class="lbtn" onclick="toastLobby('🔒 PASSE — em breve!')">🏆 PASSE</button>
-      <button class="lbtn" onclick="toastLobby('🎒 INVENTÁRIO — em breve!')">🎒 ITENS</button>
+      <button class="lbtn" onclick="abrirPasse()">🏆 PASSE</button>
+      <button class="lbtn" onclick="abrirItens()">🎒 ITENS</button>
     </div>
     <div class="personagem">
       <canvas id="prevCv" width="300" height="340"></canvas>
@@ -603,7 +621,7 @@ function registrarStats(venceu){
   const n=contaAtual();
   if(n){
     const contas=contasCarregar();const c=contas[n];
-    if(c){c.moedas=(c.moedas||0)+kills*10+(venceu?100:0);contasSalvar(contas);atualizarTop()}
+    if(c){c.moedas=(c.moedas||0)+kills*10+(venceu?100:0);c.passPts=(c.passPts||0)+1+kills;contasSalvar(contas);atualizarTop()}
   }
 }
 
@@ -1148,7 +1166,7 @@ function desenharLutador(p,cor,corCabeca){
   ctx.fillStyle=p.hurt>0?'#fff':cor;ctx.beginPath();ctx.arc(0,0,p.r,0,6.29);ctx.fill();
   if(corCabeca){ctx.fillStyle=p.hurt>0?'#fff':corCabeca;ctx.beginPath();ctx.arc(0,0,p.r*0.45,0,6.29);ctx.fill()}
   const w=WEAPONS[p.weapons[p.wslot]];
-  ctx.fillStyle='#333';
+  ctx.fillStyle=p.isPlayer?wskinCor():'#333';
   const comp=p.weapons[p.wslot]==='sniper'?22:16;
   ctx.fillRect(p.r-4,-2.5,comp,5);
   ctx.restore();
@@ -1392,6 +1410,66 @@ function aplicarAvatarFoto(){
   if(c&&c.foto)av.innerHTML='<img src="'+c.foto+'" alt="">';
   else av.textContent=(n||'J')[0].toUpperCase();
 }
+// ===== PASSE & ITENS =====
+const PASSE=[
+  {tier:1,pts:0,tipo:'roupa',nome:'Recruta',c1:'#4cc9f0',c2:'#23262e'},
+  {tier:2,pts:2,tipo:'wskin',nome:'Dourada',cor:'#ffd23f'},
+  {tier:3,pts:4,tipo:'roupa',nome:'Tropa Tóxica',c1:'#7dff5b',c2:'#1a4010'},
+  {tier:4,pts:6,tipo:'wskin',nome:'Rubi',cor:'#ff3b5c'},
+  {tier:5,pts:9,tipo:'roupa',nome:'Neon Rush',c1:'#b366ff',c2:'#2a1050'},
+  {tier:6,pts:12,tipo:'wskin',nome:'Esmeralda',cor:'#3ddc63'},
+  {tier:7,pts:15,tipo:'roupa',nome:'Fantasma',c1:'#e8eefc',c2:'#39445c'},
+  {tier:8,pts:20,tipo:'wskin',nome:'Camuflada',cor:'#556b2f'}
+];
+function passPtsConta(){const n=contaAtual();const c=n&&contasCarregar()[n];return (c&&c.passPts)||0}
+function passeNivel(){let nv=0;for(const t of PASSE)if(passPtsConta()>=t.pts)nv=t.tier;return nv}
+function wskinCor(){const n=contaAtual();const c=n&&contasCarregar()[n];return (c&&c.wskin)||'#333'}
+function wskinHex(){const s=wskinCor();return s==='#333'?null:parseInt(s.slice(1),16)}
+function abrirPasse(){document.getElementById('passe').style.display='flex';renderPasse()}
+function fecharPasse(){document.getElementById('passe').style.display='none'}
+function renderPasse(){
+  const pts=passPtsConta();
+  document.getElementById('passeProg').textContent='⭐ '+pts+' pontos — jogue partidas (+1) e faça abates (+1 por kill) para subir de nível!';
+  const el=document.getElementById('passeLista');el.innerHTML='';
+  for(const t of PASSE){
+    const ok=pts>=t.pts;
+    const d=document.createElement('div');
+    d.style.cssText='display:flex;align-items:center;gap:10px;background:rgba(255,255,255,'+(ok?'.08':'.03')+');border:1px solid rgba(255,255,255,'+(ok?'.25':'.08')+');border-radius:10px;padding:8px 12px';
+    d.innerHTML='<span style="font-weight:bold;color:'+(ok?'#ffd23f':'#7a89a8')+'">Nv '+t.tier+'</span>'+
+      '<span style="width:22px;height:22px;border-radius:5px;display:inline-block;background:'+(t.tipo==='wskin'?t.cor:t.c1)+';border:1px solid rgba(255,255,255,.3)"></span>'+
+      '<span style="flex:1;color:#fff">'+(t.tipo==='roupa'?'👕 Roupa: ':'🔫 Skin de arma: ')+t.nome+(ok?'':' 🔒')+'</span>'+
+      '<span style="color:#7a89a8;font-size:12px">'+t.pts+' pts</span>';
+    el.appendChild(d);
+  }
+}
+function abrirItens(){document.getElementById('itens').style.display='flex';renderItens()}
+function fecharItens(){document.getElementById('itens').style.display='none'}
+function itemChip(t,equipado){
+  const ok=passPtsConta()>=t.pts;
+  const d=document.createElement('div');
+  d.style.cssText='cursor:pointer;border-radius:10px;padding:6px 10px;display:flex;align-items:center;gap:6px;background:'+(equipado?'rgba(255,210,63,.2)':'rgba(255,255,255,.06)')+';border:2px solid '+(equipado?'#ffd23f':'rgba(255,255,255,.15)');
+  d.innerHTML='<span style="width:16px;height:16px;border-radius:4px;display:inline-block;background:'+(t.tipo==='wskin'?t.cor:t.c1)+'"></span><span style="color:#fff;font-size:12px;font-weight:bold">'+t.nome+'</span>'+(ok?'':'<span style="font-size:11px">🔒'+t.pts+'</span>');
+  d.onclick=()=>equiparPasse(t,ok);
+  return d;
+}
+function renderItens(){
+  const n=contaAtual();const c=n&&contasCarregar()[n];
+  const rEl=document.getElementById('itensRoupas');rEl.innerHTML='';
+  for(const t of PASSE.filter(x=>x.tipo==='roupa'))rEl.appendChild(itemChip(t,!!(c&&c.roupa&&c.roupa.c1===t.c1&&c.roupa.c2===t.c2)));
+  const aEl=document.getElementById('itensArmas');aEl.innerHTML='';
+  for(const t of PASSE.filter(x=>x.tipo==='wskin'))aEl.appendChild(itemChip(t,!!(c&&c.wskin===t.cor)));
+}
+function equiparPasse(t,ok){
+  if(!ok){toastLobby('🔒 Complete o nível '+t.tier+' do passe ('+t.pts+' pts) — jogue partidas e faça abates!');return}
+  const n=contaAtual();if(!n)return;
+  const contas=contasCarregar();
+  if(t.tipo==='roupa')contas[n].roupa={c1:t.c1,c2:t.c2};
+  else contas[n].wskin=(contas[n].wskin===t.cor)?null:t.cor;
+  contasSalvar(contas);
+  renderItens();
+  if(typeof montarCharPrev==='function')montarCharPrev();
+  toastLobby((t.tipo==='roupa'?'👕 ':'🔫 ')+t.nome+' equipado!');
+}
 function abrirLoja(){document.getElementById('loja').style.display='flex';renderLoja()}
 function fecharLoja(){document.getElementById('loja').style.display='none'}
 function renderLoja(){
@@ -1449,7 +1527,7 @@ function desenharPrev(){
   g.beginPath();g.roundRect(cx-54,cy+92,17,16,7);g.fill();
   g.beginPath();g.roundRect(cx+37,cy+92,17,16,7);g.fill();
   g.save();g.translate(cx+45,cy+100);g.rotate(-0.45);
-  g.fillStyle='#2c2c34';g.fillRect(0,-5,40,10);g.fillRect(30,3,7,12);g.fillRect(6,5,10,8);
+  const wc=wskinCor();g.fillStyle=wc==='#333'?'#2c2c34':wc;g.fillRect(0,-5,40,10);g.fillRect(30,3,7,12);g.fillRect(6,5,10,8);
   g.restore();
   g.fillStyle='#ffd9b3';
   g.beginPath();g.arc(cx,cy,27,0,6.29);g.fill();
