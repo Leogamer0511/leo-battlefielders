@@ -364,6 +364,7 @@
     <div class="stats" id="lobbyStats"></div>
     <div class="botoes-lobby">
       <button class="jogar" onclick="iniciarPartida()">▶ INICIAR PARTIDA</button>
+      <button class="online" id="rankedBtn" onclick="toggleRanked()">🏅 RANQUEADO: OFF</button>
       <button class="online" onclick="conectarOnline()">🌐 JOGAR ONLINE</button>
       <button class="como" onclick="abrirLideres()">🏆 RANKING</button>
       <button class="como" id="somBtn" onclick="toggleSom()">🔊 SOM: LIGADO</button>
@@ -391,6 +392,7 @@
     <tr><td>Ctrl</td><td>Agachar (mais precisão, mais lento)</td></tr>
     <tr><td>V</td><td>Entrar / sair do buggy 🚙 (e atropelar inimigos!)</td></tr>
     <tr><td>Botão direito</td><td>Zoom da luneta (só com a M82)</td></tr>
+    <tr><td>🏅 RANQUEADO</td><td>Ligue no lobby: inimigos mais fortes e RP em dobro (morreu cedo, perde RP!)</td></tr>
   </table>
   <p class="slogan">💡 Fique dentro da zona segura! Caixas bloqueiam balas — use como cobertura.</p>
   <p class="slogan">🎁 Procure os baús dourados: armas lendárias!</p>
@@ -535,6 +537,20 @@ function atualizarLobby(){
   const nt=document.getElementById('nickTxt');if(nt)nt.textContent=nick;
   document.getElementById('lobbyStats').innerHTML=`🏅 <span style="color:${t.cor};font-weight:bold">${t.nome}</span> (${(c&&c.rk)||0} RP) &nbsp;•&nbsp; 🏆 ${s.v} vitórias &nbsp;•&nbsp; 💀 ${s.a} abates &nbsp;•&nbsp; 🎮 ${s.p} partidas`;
 }
+let matchRanked=false;
+let ranked=localStorage.getItem('bf_ranked')==='1';
+function toggleRanked(){
+  ranked=!ranked;localStorage.setItem('bf_ranked',ranked?'1':'0');
+  atualizarBtnRanked();
+}
+function atualizarBtnRanked(){
+  const b=document.getElementById('rankedBtn');if(b)b.textContent=ranked?'🏅 RANQUEADO: LIGADO':'🏅 RANQUEADO: OFF';
+}
+function rpDelta(venceu){
+  if(!matchRanked)return venceu?30:(kills>=5?10:(kills>=2?6:2));
+  return venceu?60:(kills>=5?12:(kills>=2?6:-10));
+}
+atualizarBtnRanked();
 function selecionarModo(m){
   modoSel=m;localStorage.setItem('bf_modo',m);
   document.querySelectorAll('.modo').forEach(el=>el.classList.toggle('sel',el.dataset.modo===m));
@@ -761,7 +777,7 @@ function registrarStats(venceu){
       c.moedas=(c.moedas||0)+kills*10+(venceu?100:0);c.passPts=(c.passPts||0)+1+kills;
       c.hsT=(c.hsT||0)+matchHs;c.bausT=(c.bausT||0)+matchBaus;
       const antes=tierDe(c.rk||0).nome;
-      c.rk=(c.rk||0)+(venceu?30:(kills>=5?10:(kills>=2?6:2)));
+      c.rk=Math.max(0,(c.rk||0)+rpDelta(venceu));
       const depois=tierDe(c.rk).nome;
       if(depois!==antes){c.moedas=(c.moedas||0)+150;setTimeout(()=>toastLobby('🏅 Subiu para '+depois+' no RANQUEADO! +150 🪙'),1200)}
       const wk=Math.floor(Date.now()/604800000);
@@ -859,7 +875,7 @@ function bannerAbate(txt,hs){
 }
 
 function novoJogo(m){
-  mode=m;
+  mode=m;matchRanked=ranked;
   const cfg=MODOS[m];
   mapaAtual=escolherMapa();OBST=mapaAtual.obst;
   teamSize=cfg.aliados+1; enemyTeams=cfg.grupos;
@@ -884,8 +900,9 @@ function novoJogo(m){
     const base=posLivre(20);
     for(let i=0;i<teamSize;i++){
       const e=criarEnt(base.x+(Math.random()-.5)*70,base.y+(Math.random()-.5)*70,g+1,false);
-      e.weapons=[COMUNS[Math.floor(Math.random()*COMUNS.length)]];
-      e.armadura=Math.random()<0.25?40:0;
+      const poolR=matchRanked?COMUNS.filter(k=>k!=='pistola'):COMUNS;
+      e.weapons=[poolR[Math.floor(Math.random()*poolR.length)]];
+      e.armadura=Math.random()<(matchRanked?0.5:0.25)?40:0;
       ents.push(e);
     }
   }
@@ -1273,8 +1290,9 @@ function fim(venceu){
   const total=enemyTeams+1;
   document.getElementById('otitle').textContent=venceu?(espec?'🏆 SEU TIME VENCEU!':'🏆 VITÓRIA!'):(espec?'☠️ SEU TIME FOI ELIMINADO':'☠️ VOCÊ MORREU');
   document.getElementById('otitle').style.color=venceu?'#ffd23f':'#ff5b68';
+  const rp=rpDelta(venceu);
   document.getElementById('ostats').textContent=
-    `${kills} abates • #${colocacao} de ${total} equipes • modo ${mode==='solo'?'Solo':mode==='duos'?'Duplas':'Squads'}`;
+    `${kills} abates • #${colocacao} de ${total} equipes • modo ${mode==='solo'?'Solo':mode==='duos'?'Duplas':'Squads'}`+(matchRanked?` • 🏅 RANQUEADO ${rp>=0?'+':''}${rp} RP`:'');
   const mvp=[...ents].sort((a,b)=>(b.kb||0)-(a.kb||0))[0];
   const mv=document.getElementById('omvp');
   if(mv)mv.textContent=(mvp&&mvp.kb>0)?('⭐ MVP: '+mvp.nick+' — '+mvp.kb+' abate'+(mvp.kb>1?'s':'')):'';
@@ -2197,7 +2215,7 @@ function usarEmote(em){
   fecharEmotes();
 }
 function novoJogoOnline(m){
-  mode='online';
+  mode='online';matchRanked=false;
   spawnSel=null;flutuantes=[];
   mapaAtual=MAPAS[0];OBST=MAPAS[0].obst;
   ents=[];bullets=[];loot=[];walls=[];baus=[];espec=null;kills=0;shake=0;healing=0;running=true;
