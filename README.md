@@ -106,6 +106,7 @@ As duas versões abrem com um lobby estilo Free Fire, com o **personagem no cent
 
 - **Modos de jogo**: Solo, Duplas e Squads — aliados de IA lutam ao seu lado
 - **4 mapas** com visual e obstáculos próprios: Campos Verdes, Deserto, Cidade Noturna e Neve — escolha um fixo no lobby (botão 🗺️ MAPA) ou deixe em ALEATÓRIO para variar a cada partida; o nome do mapa aparece na tela no início da partida
+- **Lobby de espera**: sala de partida estilo matchmaking — os slots preenchem com os jogadores entrando (contador X/N), e quando a sala enche a partida começa
 - **Escolha de spawn**: antes de entrar, aparece o mapa para você clicar e escolher onde cair (ou use 🎲 PONTO ALEATÓRIO)
 - **Headshot**: acertou o centro do inimigo? Dano **em dobro** com número de dano vermelho 🎯 e aviso de HEADSHOT no abate
 - **6 armas** com características próprias: Pistola, Rifle, SMG, Escopeta (6 balas por tiro), Sniper e Minigun
@@ -114,6 +115,7 @@ As duas versões abrem com um lobby estilo Free Fire, com o **personagem no cent
 - **Chat com emojis**: converse com o time — no online as mensagens vão pelo servidor (relay para todos) e no offline os bots respondem e papoam sozinhos; tem frases rápidas (🛡️ Zona!, 🧪 Kit!, ⚔️ Atacar!, 🙏 Valeu!) e botões de emoji (🔥💀😂👍❤️)
 - **Até 3 armas no inventário**, troque com as teclas `1`–`3`
 - **Kits médicos**: carregue até 5 e cure 50 de vida ao longo de 2s (atirar cancela a cura)
+- **Armaduras (loot 🛡️)**: colete pelo mapa (cristal azul) — absorve 60% do dano recebido até acabar (máx. 100); inimigos podem dropar e alguns bots já spawnam com armadura
 - **Loot pelo mapa**: armas, kits e paredes de gel espalhados; inimigos derrotados podem dropar itens
 - **Parede de gel**: implante cobertura instantânea com `F` — bloqueia balas e movimento, tem 150 de vida e racha até quebrar (carregue até 3)
 - **Minimapa** no canto inferior direito: zona, loot, aliados e inimigos
