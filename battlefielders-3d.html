@@ -318,6 +318,16 @@
     <button class="como" onclick="fecharEmotes()">✖ FECHAR</button>
   </div>
 </div>
+<div id="convite" class="overlay" style="z-index:13">
+  <div class="conta-card" style="width:min(430px,94vw)">
+    <h1 style="font-size:28px;margin:0">🎮 CONVITE DE PARTIDA</h1>
+    <p id="conviteTxt" style="color:#fff;font-size:16px;margin:6px 0"></p>
+    <div style="display:flex;gap:10px">
+      <button class="jogar" style="min-width:140px" onclick="responderConvite(true)">✔ SIM</button>
+      <button class="como" style="min-width:140px" onclick="responderConvite(false)">✖ NÃO</button>
+    </div>
+  </div>
+</div>
 <div id="conta" class="overlay" style="z-index:11">
   <div class="conta-card">
     <h1 style="font-size:32px;margin:0">👤 SUA CONTA</h1>
@@ -1876,7 +1886,8 @@ function linhaJogador(nick,modo){
     else{btn.textContent='＋';btn.onclick=()=>adicionarAmigo(nick)}
     d.append(btn);
   }else{
-    btn.textContent='✉';btn.title='Convidar para a partida';btn.onclick=()=>convidarAmigo(nick);
+    if(convitesEnviados[nick]){btn.textContent='⏳';btn.disabled=true;btn.title='Convite pendente...'}
+    else{btn.textContent='✉';btn.title='Convidar para a partida';btn.onclick=()=>convidarAmigo(nick)}
     const rm=document.createElement('button');rm.textContent='✖';rm.title='Remover amigo';rm.onclick=()=>removerAmigo(nick);
     d.append(btn,rm);
   }
@@ -1918,7 +1929,54 @@ function removerAmigo(nick){
   contasSalvar(contas);
   renderAmigos();renderBusca(document.getElementById('amigoNick').value);
 }
-function convidarAmigo(nick){toastLobby('✉️ Convite enviado para '+nick+'! 🎮')}
+let convitesEnviados={},conviteAtual=null;
+function convidarAmigo(nick){
+  const n=contaAtual();
+  if(!n){toastLobby('⚠️ Entre com uma conta primeiro!');return}
+  if(convitesEnviados[nick]){toastLobby('⏳ Já tem um convite pendente para '+nick);return}
+  toastLobby('✉️ Convite enviado para '+nick+'! 🎮');
+  convitesEnviados[nick]=true;renderAmigos();
+  setTimeout(()=>{
+    delete convitesEnviados[nick];
+    if(!contaAtual())return;
+    if(Math.random()<0.75)toastLobby('✅ '+nick+' aceitou seu convite! Bora jogar! 🎮');
+    else toastLobby('😔 '+nick+' não pôde aceitar seu convite agora');
+    renderAmigos();
+  },3000+Math.random()*5000);
+}
+function convitesIniciar(){
+  setInterval(()=>{
+    if(running||conviteAtual)return;
+    const menu=document.getElementById('menu');
+    if(!menu||menu.style.display==='none')return;
+    if(Math.random()<0.12)receberConvite();
+  },20000);
+}
+function receberConvite(){
+  const n=contaAtual();if(!n)return;
+  const am=amigosConta();
+  const quem=(am.length&&Math.random()<0.6)?am[Math.floor(Math.random()*am.length)]:NICKS[Math.floor(Math.random()*NICKS.length)];
+  const ms=['solo','duos','squads'];
+  const modo=ms[Math.floor(Math.random()*3)];
+  const mapa=MAPAS[Math.floor(Math.random()*MAPAS.length)].nome;
+  conviteAtual={nick:quem,modo,mapa};
+  document.getElementById('conviteTxt').textContent=quem+' convidou você para uma partida ('+(modo==='solo'?'Solo':modo==='duos'?'Duplas':'Squads')+' • '+mapa+')';
+  document.getElementById('convite').style.display='flex';
+  toastLobby('✉️ '+quem+' te convidou para jogar!');
+}
+function responderConvite(ok){
+  if(!conviteAtual)return;
+  const c=conviteAtual;conviteAtual=null;
+  document.getElementById('convite').style.display='none';
+  if(!ok){toastLobby('❌ Você recusou o convite de '+c.nick);return}
+  toastLobby('🎮 Entrando na partida de '+c.nick+'!');
+  modoSel=c.modo;localStorage.setItem('bf_modo',c.modo);
+  document.querySelectorAll('.modo').forEach(el=>el.classList.toggle('sel',el.dataset.modo===c.modo));
+  const idx=MAPAS.findIndex(m=>m.nome===c.mapa);
+  if(idx>=0){mapaSel=String(idx);localStorage.setItem('bf_mapa',mapaSel);atualizarBtnMapa()}
+  iniciarPartida();
+}
+convitesIniciar();
 document.getElementById('amigoNick').addEventListener('keydown',e=>{if(e.key==='Enter')procurarJogadores()});
 // ===== AVATAR =====
 const CORES_ROUPA=['#4cc9f0','#ff5b68','#b366ff','#7dff5b','#ffd23f','#e8eefc','#ff9a3f','#3ddc63','#23262e','#8a5a1e'];
