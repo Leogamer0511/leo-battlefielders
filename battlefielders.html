@@ -22,6 +22,9 @@
   #bootBar{width:min(420px,80vw);height:14px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25);border-radius:8px;overflow:hidden;margin-top:24px}
   #bootBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f0b429,#fff3c4);transition:width .12s}
   #bootTxt{color:#e8ecf6;font-weight:700;font-size:14px;margin-top:8px;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+  #dbnoHud{position:fixed;top:26%;left:50%;transform:translateX(-50%);display:none;text-align:center;z-index:5;pointer-events:none}
+  #dbnoHud b{font-size:34px;color:#ff3b30;text-shadow:0 2px 8px #000}
+  #dbnoHud small{display:block;color:#ffd9d9;font-size:13px;text-shadow:0 1px 4px #000}
   .overlay h1{font-size:56px;margin:0 0 6px;color:#ffd23f;text-shadow:2px 2px 4px #000}
   .overlay p{font-size:18px;margin:4px 0;color:#f2e9cf}
   .overlay button{margin:8px;padding:14px 44px;font-size:20px;background:linear-gradient(180deg,#ffd23f,#f5a623);color:#3a2200;font-weight:bold;border:none;border-radius:10px;cursor:pointer;min-width:260px}
@@ -177,6 +180,7 @@
 <div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span> &nbsp;|&nbsp; 🧊 <span id="paredes">2</span> (F) &nbsp;|&nbsp; 🛡️ <span id="armadura">0</span> &nbsp;|&nbsp; 🌐 <span id="ping">23</span>ms</div>
 <div id="zone">ZONA fecha em <span id="zt">10</span>s</div>
 <div id="killBanner"><span class="kbSkull">💀</span><span id="kbTxt">ABATE!</span></div>
+<div id="dbnoHud"><b>🩸 DERRUBADO — <span id="dbnoT">15</span>s</b><small>Um aliado chega perto para reviver você! (anda devagar)</small></div>
 <div id="toast"></div>
 <div id="feed"></div>
 <div id="chat">
@@ -209,6 +213,24 @@
     <div class="amigosSec">JOGADORES ENCONTRADOS</div>
     <div id="buscaLista" style="width:100%"></div>
     <button class="secundario" onclick="fecharAmigos()">✖ FECHAR</button>
+  </div>
+</div>
+<div id="passe" class="overlay" style="z-index:12">
+  <div class="conta-card" style="width:min(600px,94vw)">
+    <h1 style="font-size:28px;margin:0">🏆 PASSE BATTLEFIELDERS</h1>
+    <div id="passeProg" style="color:#ffd23f;font-weight:bold;font-size:14px;text-align:center"></div>
+    <div id="passeLista" style="display:flex;flex-direction:column;gap:8px;width:100%;max-height:50vh;overflow:auto"></div>
+    <button class="como" onclick="fecharPasse()">✖ FECHAR</button>
+  </div>
+</div>
+<div id="itens" class="overlay" style="z-index:12">
+  <div class="conta-card" style="width:min(600px,94vw)">
+    <h1 style="font-size:28px;margin:0">🎒 ITENS</h1>
+    <div class="amigosSec" style="margin:0">ROUPAS ESPECIAIS (clique para equipar)</div>
+    <div id="itensRoupas" class="corLinha" style="width:100%"></div>
+    <div class="amigosSec" style="margin:0">SKINS DE ARMA (clique para equipar / desequipar)</div>
+    <div id="itensArmas" class="corLinha" style="width:100%"></div>
+    <button class="como" onclick="fecharItens()">✖ FECHAR</button>
   </div>
 </div>
 <div id="avatarEd" class="overlay" style="z-index:12">
@@ -266,8 +288,8 @@
       <button class="lbtn" onclick="abrirAvatar()">🎨 AVATAR</button>
       <button class="lbtn" onclick="abrirLoja()">🛒 LOJA</button>
       <button class="lbtn" onclick="toastLobby('🔒 MISSÕES — em breve!')">📋 MISSÕES</button>
-      <button class="lbtn" onclick="toastLobby('🔒 PASSE — em breve!')">🏆 PASSE</button>
-      <button class="lbtn" onclick="toastLobby('🎒 INVENTÁRIO — em breve!')">🎒 ITENS</button>
+      <button class="lbtn" onclick="abrirPasse()">🏆 PASSE</button>
+      <button class="lbtn" onclick="abrirItens()">🎒 ITENS</button>
     </div>
     <div class="personagem">
       <canvas id="prevCv" width="300" height="340"></canvas>
@@ -309,6 +331,7 @@
   <p class="slogan">💡 Fique dentro da zona segura! Caixas bloqueiam balas — use como cobertura.</p>
   <p class="slogan">🎁 Procure os baús dourados: armas lendárias!</p>
   <p class="slogan">🎯 Acerte o centro do inimigo: HEADSHOT com dano em dobro (números vermelhos)!</p>
+  <p class="slogan">🩸 Em Duplas/Squads, ao zerar o HP você é DERRUBADO por 15s — um aliado chega perto para reviver! Cada tiro em quem está derrubado reduz o tempo.</p>
   <p class="slogan">📍 No início da partida, clique no mapa para escolher onde cair!</p>
   <button class="como" onclick="fecharAjuda()">VOLTAR</button>
 </div>
@@ -368,8 +391,8 @@ onkeydown=e=>{
   KEY[k]=true;
   if(running&&player){
     if(k==='1'||k==='2'||k==='3'){const i=+k-1;if(player.weapons[i]){player.wslot=i;flash('🔫 '+WEAPONS[player.weapons[i]].nome)}}
-    if((k==='q'||k==='e')&&player.kits>0&&player.hp<100&&healing===0)healing=120;
-    if(k==='f')soltarParede();
+    if((k==='q'||k==='e')&&player.kits>0&&player.hp>0&&!player.derrubado&&player.hp<100&&healing===0)healing=120;
+    if(k==='f'&&!player.derrubado)soltarParede();
     if(k===' '&&pulo===0&&puloCd===0&&player.hp>0){pulo=32;puloCd=110;healing=0;flash('🦘 Pulo!')}
     if(k==='enter')abrirChat();
     if(k==='escape'&&net.online)encerrarOnline('🔌 Você saiu da partida');
@@ -598,7 +621,7 @@ function registrarStats(venceu){
   const n=contaAtual();
   if(n){
     const contas=contasCarregar();const c=contas[n];
-    if(c){c.moedas=(c.moedas||0)+kills*10+(venceu?100:0);contasSalvar(contas);atualizarTop()}
+    if(c){c.moedas=(c.moedas||0)+kills*10+(venceu?100:0);c.passPts=(c.passPts||0)+1+kills;contasSalvar(contas);atualizarTop()}
   }
 }
 
@@ -748,19 +771,43 @@ function disparar(ent,ang){
   }
 }
 function dano(alvo,q,dono,hs){
-  if(alvo.hp<=0)return;
+  if(alvo.hp<=0){
+    if(!net.online&&alvo.derrubado){
+      alvo.derrubaT-=q*12;alvo.hurt=6;
+      if((dono&&dono.isPlayer)||alvo.isPlayer)flutuantes.push({x:alvo.x,y:alvo.y-alvo.r-12,txt:'-'+Math.max(1,Math.round(q*0.2))+'s',cor:'#ff3b30',t:45});
+      if(alvo.derrubaT<=0){alvo.derrubado=false;eliminar(alvo,dono,hs)}
+    }
+    return;
+  }
   if(net.online&&!alvo.isPlayer)return;
   if(alvo.isPlayer&&dono&&dono.id!=null)net.assassino=dono.id;
   if(alvo.armadura>0){const abs=Math.min(alvo.armadura,Math.ceil(q*0.6));alvo.armadura-=abs;q-=abs}
   alvo.hp-=q;alvo.hurt=6;
   if(hs||((dono&&dono.isPlayer)||alvo.isPlayer))flutuantes.push({x:alvo.x,y:alvo.y-alvo.r-12,txt:(hs?'🎯-':'-')+Math.round(q),cor:hs?'#ff3b30':'#ffffff',t:45});
   if(alvo.hp<=0){
-    if(dono&&dono.isPlayer){kills++;document.getElementById('kills').textContent=kills;flash(hs?'🎯 HEADSHOT! +1':'💀 Abate! +1');bannerAbate(hs?'HEADSHOT!':'ABATE!',hs)}
-    else if(dono&&!net.online)feed(`${dono.nick} eliminou ${alvo.nick}`);
-    else if(!dono&&!net.online)feed(`☠️ ${alvo.nick} morreu fora da zona`);
-    if(!net.online){if(alvo.isPlayer)morteJogador();else dropar(alvo)}
-    if(net.online&&alvo.isPlayer)morrerOnline();
+    if(!net.online&&temAliadoVivo(alvo))derrubar(alvo,dono);
+    else eliminar(alvo,dono,hs);
   }
+}
+function temAliadoVivo(e){return ents.some(x=>x.team===e.team&&x!==e&&x.hp>0&&!x.derrubado)}
+function derrubar(alvo,dono){
+  alvo.derrubado=true;alvo.derrubaT=15*60;alvo.revive=0;alvo.derrubador=dono||null;
+  feed(`🩸 ${alvo.nick} foi derrubado!`);
+  if(alvo.isPlayer){healing=0;flash('🩸 Você foi derrubado! 15s — um aliado chega perto para reviver')}
+}
+function eliminar(e,dono,hs){
+  if(dono&&dono.isPlayer){kills++;document.getElementById('kills').textContent=kills;flash(hs?'🎯 HEADSHOT! +1':'💀 Abate! +1');bannerAbate(hs?'HEADSHOT!':'ABATE!',hs)}
+  else if(dono&&!net.online)feed(`${dono.nick} eliminou ${e.nick}`);
+  else if(!dono&&!net.online)feed(`☠️ ${e.nick} morreu fora da zona`);
+  if(!net.online){if(e.isPlayer)morteJogador();else dropar(e)}
+  if(net.online&&e.isPlayer)morrerOnline();
+}
+function reviver(e,salv){
+  e.derrubado=false;e.hp=30;e.revive=0;e.hurt=0;
+  if(typeof atualizarBarra==='function')atualizarBarra(e);
+  if(salv&&salv.isPlayer)flash('❤️ Você reviveu '+e.nick+'!');
+  if(e.isPlayer)flash('❤️ Você foi revivido! +30 HP');
+  else if(!salv||!salv.isPlayer)feed('❤️ '+e.nick+' foi revivido!');
 }
 function dropar(e){
   const r=Math.random();
@@ -790,10 +837,11 @@ function update(){
     if(healing===0||p.hp>=100)healing=0;
   }
   // jogador
-  if(p.hp>0){
+  if(p.hp>0||p.derrubado){
     let dx=(KEY['d']?1:0)-(KEY['a']?1:0), dy=(KEY['s']?1:0)-(KEY['w']?1:0);
     if(dx&&dy){dx*=0.707;dy*=0.707}
-    const nx=p.x+dx*PLR_SPD,ny=p.y+dy*PLR_SPD;
+    const vel=p.derrubado?PLR_SPD*0.4:PLR_SPD;
+    const nx=p.x+dx*vel,ny=p.y+dy*vel;
     if(pulo>0||!colideTudo(nx,p.y,14))p.x=nx;
     if(pulo>0||!colideTudo(p.x,ny,14))p.y=ny;
     p.x=Math.max(14,Math.min(W-14,p.x));p.y=Math.max(14,Math.min(H-14,p.y));
@@ -802,9 +850,9 @@ function update(){
     if(p.cd>0)p.cd--;
     if(puloCd>0)puloCd--;
     if(pulo>0){pulo--;if(pulo===0&&colideTudo(p.x,p.y,14))pulo=2}
-    if(MOUSE.down&&p.cd===0){disparar(p,p.ang);healing=0}
+    if(MOUSE.down&&p.cd===0&&!p.derrubado){disparar(p,p.ang);healing=0}
     // coletar loot
-    for(let i=loot.length-1;i>=0;i--){
+    for(let i=loot.length-1;i>=0&&!p.derrubado;i--){
       const l=loot[i];
       if(dist(l.x,l.y,p.x,p.y)<24){
         const pegou=net.online&&net.ws.readyState===1;
@@ -819,7 +867,7 @@ function update(){
         }
       }
     }
-    for(let i=baus.length-1;i>=0;i--){
+    for(let i=baus.length-1;i>=0&&!p.derrubado;i--){
       const bau=baus[i];
       if(dist(bau.x,bau.y,p.x,p.y)<28){
         let wk=LENDARIAS[Math.floor(Math.random()*LENDARIAS.length)];
@@ -854,6 +902,9 @@ function update(){
       my=Math.sin(b.ang)*BOT_SPD*dir+Math.sin(av)*BOT_SPD*0.6;
       if(b.cd<=0)disparar(b,b.ang+(Math.random()-.5)*0.25);
     }else{
+      const caido=ents.find(x=>x.team===b.team&&x!==b&&x.derrubado);
+      if(caido){b.ang=Math.atan2(caido.y-b.y,caido.x-b.x);mx=Math.cos(b.ang)*BOT_SPD;my=Math.sin(b.ang)*BOT_SPD}
+      else{
       b.wt--;
       const dc=dist(b.x,b.y,zone.x,zone.y);
       if(b.wt<=0||dist(b.x,b.y,b.wx,b.wy)<30){
@@ -864,12 +915,13 @@ function update(){
       if(dc>zone.r*0.6){b.wx=zone.x;b.wy=zone.y}
       b.ang=Math.atan2(b.wy-b.y,b.wx-b.x);
       mx=Math.cos(b.ang)*BOT_SPD*0.8;my=Math.sin(b.ang)*BOT_SPD*0.8;
+      }
     }
     if(b.cd>0)b.cd--;
     const nbx=b.x+mx,nby=b.y+my;
     if(!colideTudo(nbx,b.y,14))b.x=Math.max(14,Math.min(W-14,nbx));
     if(!colideTudo(b.x,nby,14))b.y=Math.max(14,Math.min(H-14,nby));
-    if(dist(b.x,b.y,zone.x,zone.y)>zone.r){b.hp-=0.08;if(b.hp<=0){feed(`☠️ ${b.nick} morreu fora da zona`);dropar(b)}}
+    if(dist(b.x,b.y,zone.x,zone.y)>zone.r){b.hp-=0.08;if(b.hp<=0&&!b.derrubado){feed(`☠️ ${b.nick} morreu fora da zona`);dropar(b)}}
   }
 
   // zona
@@ -929,9 +981,22 @@ function update(){
 
   if(!net.online){chatTimer--;if(chatTimer<=0){chatTimer=900+Math.random()*1500;chatRespostaBot()}}
 
+  // derrubados
+  for(const e of ents){
+    if(!e.derrubado||e.hp>0)continue;
+    e.derrubaT--;
+    const salv=ents.find(x=>x.team===e.team&&x!==e&&x.hp>0&&!x.derrubado&&dist(x.x,x.y,e.x,e.y)<60);
+    if(salv){e.revive=(e.revive||0)+1;if(e.revive>=180)reviver(e,salv)}
+    else e.revive=Math.max(0,(e.revive||0)-2);
+    if(e.derrubado&&e.derrubaT<=0){e.derrubado=false;eliminar(e,e.derrubador||null,false)}
+  }
+  const dh=document.getElementById('dbnoHud');
+  if(player&&player.derrubado){dh.style.display='block';document.getElementById('dbnoT').textContent=Math.max(1,Math.ceil(player.derrubaT/60))}
+  else dh.style.display='none';
+
   // fim de jogo
   if(!net.online){
-    const inimigosVivos=ents.some(e=>e.hp>0&&e.team!==0);
+    const inimigosVivos=ents.some(e=>(e.hp>0||e.derrubado)&&e.team!==0);
     if(!inimigosVivos)fim(true);
   }
 
@@ -953,7 +1018,7 @@ function update(){
 function fim(venceu){
   running=false;
   registrarStats(venceu);
-  const equipesVivas=new Set(ents.filter(e=>e.hp>0).map(e=>e.team)).size;
+  const equipesVivas=new Set(ents.filter(e=>e.hp>0||e.derrubado).map(e=>e.team)).size;
   const colocacao=venceu?1:equipesVivas+1;
   const total=enemyTeams+1;
   document.getElementById('otitle').textContent=venceu?(espec?'🏆 SEU TIME VENCEU!':'🏆 VITÓRIA!'):(espec?'☠️ SEU TIME FOI ELIMINADO':'☠️ VOCÊ MORREU');
@@ -1019,7 +1084,18 @@ function draw(){
   }
   // entidades
   for(const e of ents){
-    if(e.hp<=0){ctx.fillStyle='rgba(120,120,120,.5)';ctx.beginPath();ctx.arc(e.x,e.y,e.r*0.7,0,6.29);ctx.fill();continue}
+    if(e.hp<=0&&!e.derrubado){ctx.fillStyle='rgba(120,120,120,.5)';ctx.beginPath();ctx.arc(e.x,e.y,e.r*0.7,0,6.29);ctx.fill();continue}
+    if(e.derrubado){
+      const pul=(Math.sin(performance.now()*0.008)+1)*0.35;
+      ctx.strokeStyle=`rgba(255,59,48,${0.3+pul})`;ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(e.x,e.y,e.r+5,0,6.29);ctx.stroke();
+      desenharLutador(e,'#8b8f99');
+      ctx.fillStyle='#fff';ctx.font='bold 13px Arial';ctx.textAlign='center';
+      ctx.fillText('⏱ '+Math.max(1,Math.ceil(e.derrubaT/60))+'s',e.x,e.y-e.r-16);
+      if(e.revive>0){ctx.fillStyle='#3ddc63';ctx.fillRect(e.x-16,e.y-e.r-12,32*Math.min(1,e.revive/180),4)}
+      ctx.textAlign='left';
+      continue;
+    }
     ctx.fillStyle='rgba(0,0,0,.28)';
     ctx.beginPath();ctx.ellipse(e.x+2,e.y+e.r*0.5,e.r,e.r*0.5,0,0,6.29);ctx.fill();
     const cores=e.isPlayer?coresJogador():null;
@@ -1061,7 +1137,10 @@ function draw(){
 function desenharMinimapa(){
   if(!zone)return;
   const MS=170,s=MS/Math.max(W,H),ox=(MS-W*s)/2,oy=(MS-H*s)/2;
-  ctx.save();ctx.translate(W-MS-14,H-MS-14);
+  const aliados=ents.filter(e=>e.team===0);
+  const PH=(aliados.length>1)?10+aliados.length*18:0;
+  const topY=H-MS-14-PH;
+  ctx.save();ctx.translate(W-MS-14,topY);
   ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,MS,MS);
   ctx.strokeStyle='rgba(255,255,255,.3)';ctx.strokeRect(0,0,MS,MS);
   ctx.fillStyle='rgba(255,255,255,.15)';
@@ -1075,12 +1154,34 @@ function desenharMinimapa(){
   ctx.fillStyle='#ffd23f';
   for(const bau of baus)ctx.fillRect(ox+bau.x*s-2.5,oy+bau.y*s-2.5,5,5);
   for(const e of ents){
-    if(e.hp<=0)continue;
-    ctx.fillStyle=e.isPlayer?skinAtual().c1:(e.team===0?'#3ddc63':'#ff5b68');
+    if(e.hp<=0&&!e.derrubado)continue;
+    ctx.fillStyle=e.derrubado?'#ff3b30':(e.isPlayer?skinAtual().c1:(e.team===0?'#3ddc63':'#ff5b68'));
     const r=e.isPlayer?4:2.5;
     ctx.beginPath();ctx.arc(ox+e.x*s,oy+e.y*s,r,0,6.29);ctx.fill();
   }
   ctx.restore();
+  if(PH){
+    ctx.save();ctx.translate(W-MS-14,topY+MS+2);
+    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,MS,PH-4);
+    ctx.strokeStyle='rgba(255,255,255,.3)';ctx.strokeRect(0,0,MS,PH-4);
+    let yy=5;
+    ctx.font='bold 11px Arial';
+    for(const a of aliados){
+      ctx.textAlign='left';
+      if(a.hp<=0&&!a.derrubado){
+        ctx.fillStyle='#7a89a8';ctx.fillText('💀 '+a.nick,6,yy+10);
+        ctx.fillStyle='rgba(255,255,255,.15)';ctx.fillRect(88,yy+2,74,9);
+      }else{
+        ctx.fillStyle=a.isPlayer?'#ffd23f':'#fff';
+        ctx.fillText((a.isPlayer?'⭐ ':'')+a.nick,6,yy+10);
+        ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(88,yy+2,74,9);
+        if(a.derrubado){ctx.fillStyle='#ff3b30';ctx.fillRect(88,yy+2,74,9);ctx.fillStyle='#fff';ctx.font='bold 8px Arial';ctx.textAlign='center';ctx.fillText('🩸 '+Math.ceil(a.derrubaT/60)+'s',125,yy+9);ctx.font='bold 11px Arial'}
+        else{ctx.fillStyle=a.hp>40?'#3ddc63':'#ff5b68';ctx.fillRect(88,yy+2,74*Math.max(0,a.hp)/100,9)}
+      }
+      yy+=18;
+    }
+    ctx.restore();
+  }
 }
 function desenharLutador(p,cor,corCabeca){
   const alt=(p.isPlayer&&pulo>0)?Math.sin((1-pulo/32)*Math.PI):0;
@@ -1090,7 +1191,7 @@ function desenharLutador(p,cor,corCabeca){
   ctx.fillStyle=p.hurt>0?'#fff':cor;ctx.beginPath();ctx.arc(0,0,p.r,0,6.29);ctx.fill();
   if(corCabeca){ctx.fillStyle=p.hurt>0?'#fff':corCabeca;ctx.beginPath();ctx.arc(0,0,p.r*0.45,0,6.29);ctx.fill()}
   const w=WEAPONS[p.weapons[p.wslot]];
-  ctx.fillStyle='#333';
+  ctx.fillStyle=p.isPlayer?wskinCor():'#333';
   const comp=p.weapons[p.wslot]==='sniper'?22:16;
   ctx.fillRect(p.r-4,-2.5,comp,5);
   ctx.restore();
@@ -1334,6 +1435,66 @@ function aplicarAvatarFoto(){
   if(c&&c.foto)av.innerHTML='<img src="'+c.foto+'" alt="">';
   else av.textContent=(n||'J')[0].toUpperCase();
 }
+// ===== PASSE & ITENS =====
+const PASSE=[
+  {tier:1,pts:0,tipo:'roupa',nome:'Recruta',c1:'#4cc9f0',c2:'#23262e'},
+  {tier:2,pts:2,tipo:'wskin',nome:'Dourada',cor:'#ffd23f'},
+  {tier:3,pts:4,tipo:'roupa',nome:'Tropa Tóxica',c1:'#7dff5b',c2:'#1a4010'},
+  {tier:4,pts:6,tipo:'wskin',nome:'Rubi',cor:'#ff3b5c'},
+  {tier:5,pts:9,tipo:'roupa',nome:'Neon Rush',c1:'#b366ff',c2:'#2a1050'},
+  {tier:6,pts:12,tipo:'wskin',nome:'Esmeralda',cor:'#3ddc63'},
+  {tier:7,pts:15,tipo:'roupa',nome:'Fantasma',c1:'#e8eefc',c2:'#39445c'},
+  {tier:8,pts:20,tipo:'wskin',nome:'Camuflada',cor:'#556b2f'}
+];
+function passPtsConta(){const n=contaAtual();const c=n&&contasCarregar()[n];return (c&&c.passPts)||0}
+function passeNivel(){let nv=0;for(const t of PASSE)if(passPtsConta()>=t.pts)nv=t.tier;return nv}
+function wskinCor(){const n=contaAtual();const c=n&&contasCarregar()[n];return (c&&c.wskin)||'#333'}
+function wskinHex(){const s=wskinCor();return s==='#333'?null:parseInt(s.slice(1),16)}
+function abrirPasse(){document.getElementById('passe').style.display='flex';renderPasse()}
+function fecharPasse(){document.getElementById('passe').style.display='none'}
+function renderPasse(){
+  const pts=passPtsConta();
+  document.getElementById('passeProg').textContent='⭐ '+pts+' pontos — jogue partidas (+1) e faça abates (+1 por kill) para subir de nível!';
+  const el=document.getElementById('passeLista');el.innerHTML='';
+  for(const t of PASSE){
+    const ok=pts>=t.pts;
+    const d=document.createElement('div');
+    d.style.cssText='display:flex;align-items:center;gap:10px;background:rgba(255,255,255,'+(ok?'.08':'.03')+');border:1px solid rgba(255,255,255,'+(ok?'.25':'.08')+');border-radius:10px;padding:8px 12px';
+    d.innerHTML='<span style="font-weight:bold;color:'+(ok?'#ffd23f':'#7a89a8')+'">Nv '+t.tier+'</span>'+
+      '<span style="width:22px;height:22px;border-radius:5px;display:inline-block;background:'+(t.tipo==='wskin'?t.cor:t.c1)+';border:1px solid rgba(255,255,255,.3)"></span>'+
+      '<span style="flex:1;color:#fff">'+(t.tipo==='roupa'?'👕 Roupa: ':'🔫 Skin de arma: ')+t.nome+(ok?'':' 🔒')+'</span>'+
+      '<span style="color:#7a89a8;font-size:12px">'+t.pts+' pts</span>';
+    el.appendChild(d);
+  }
+}
+function abrirItens(){document.getElementById('itens').style.display='flex';renderItens()}
+function fecharItens(){document.getElementById('itens').style.display='none'}
+function itemChip(t,equipado){
+  const ok=passPtsConta()>=t.pts;
+  const d=document.createElement('div');
+  d.style.cssText='cursor:pointer;border-radius:10px;padding:6px 10px;display:flex;align-items:center;gap:6px;background:'+(equipado?'rgba(255,210,63,.2)':'rgba(255,255,255,.06)')+';border:2px solid '+(equipado?'#ffd23f':'rgba(255,255,255,.15)');
+  d.innerHTML='<span style="width:16px;height:16px;border-radius:4px;display:inline-block;background:'+(t.tipo==='wskin'?t.cor:t.c1)+'"></span><span style="color:#fff;font-size:12px;font-weight:bold">'+t.nome+'</span>'+(ok?'':'<span style="font-size:11px">🔒'+t.pts+'</span>');
+  d.onclick=()=>equiparPasse(t,ok);
+  return d;
+}
+function renderItens(){
+  const n=contaAtual();const c=n&&contasCarregar()[n];
+  const rEl=document.getElementById('itensRoupas');rEl.innerHTML='';
+  for(const t of PASSE.filter(x=>x.tipo==='roupa'))rEl.appendChild(itemChip(t,!!(c&&c.roupa&&c.roupa.c1===t.c1&&c.roupa.c2===t.c2)));
+  const aEl=document.getElementById('itensArmas');aEl.innerHTML='';
+  for(const t of PASSE.filter(x=>x.tipo==='wskin'))aEl.appendChild(itemChip(t,!!(c&&c.wskin===t.cor)));
+}
+function equiparPasse(t,ok){
+  if(!ok){toastLobby('🔒 Complete o nível '+t.tier+' do passe ('+t.pts+' pts) — jogue partidas e faça abates!');return}
+  const n=contaAtual();if(!n)return;
+  const contas=contasCarregar();
+  if(t.tipo==='roupa')contas[n].roupa={c1:t.c1,c2:t.c2};
+  else contas[n].wskin=(contas[n].wskin===t.cor)?null:t.cor;
+  contasSalvar(contas);
+  renderItens();
+  if(typeof montarCharPrev==='function')montarCharPrev();
+  toastLobby((t.tipo==='roupa'?'👕 ':'🔫 ')+t.nome+' equipado!');
+}
 function abrirLoja(){document.getElementById('loja').style.display='flex';renderLoja()}
 function fecharLoja(){document.getElementById('loja').style.display='none'}
 function renderLoja(){
@@ -1391,7 +1552,7 @@ function desenharPrev(){
   g.beginPath();g.roundRect(cx-54,cy+92,17,16,7);g.fill();
   g.beginPath();g.roundRect(cx+37,cy+92,17,16,7);g.fill();
   g.save();g.translate(cx+45,cy+100);g.rotate(-0.45);
-  g.fillStyle='#2c2c34';g.fillRect(0,-5,40,10);g.fillRect(30,3,7,12);g.fillRect(6,5,10,8);
+  const wc=wskinCor();g.fillStyle=wc==='#333'?'#2c2c34':wc;g.fillRect(0,-5,40,10);g.fillRect(30,3,7,12);g.fillRect(6,5,10,8);
   g.restore();
   g.fillStyle='#ffd9b3';
   g.beginPath();g.arc(cx,cy,27,0,6.29);g.fill();
