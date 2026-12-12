@@ -865,12 +865,12 @@ function criarMesh(cor,corCalca,wcor){
   const gorro=new THREE.Mesh(new THREE.SphereGeometry(5.4,16,10,0,Math.PI*2,0,Math.PI/2),matCorpo);gorro.position.y=34.2;g.add(gorro);
   const aba=new THREE.Mesh(new THREE.BoxGeometry(5.5,0.9,6.5),matCorpo);aba.position.set(6,34.6,0);g.add(aba);
   const ag=new THREE.CapsuleGeometry(1.7,9,4,10);
-  const a1=new THREE.Mesh(ag,matCorpo);a1.position.set(7.5,25.5,3.4);a1.rotation.z=-1.25;g.add(a1);
-  const a2=new THREE.Mesh(ag,matCorpo);a2.position.set(7.5,25.5,-3.4);a2.rotation.z=-1.15;g.add(a2);
+  const a1=new THREE.Mesh(ag,matCorpo);a1.position.set(7.5,25.5,3.4);a1.rotation.z=-1.5;g.add(a1);
+  const a2=new THREE.Mesh(ag,matCorpo);a2.position.set(7.5,25.5,-3.4);a2.rotation.z=-1.45;g.add(a2);
   g.userData.a1=a1;g.userData.a2=a2;
   const maoG=new THREE.SphereGeometry(1.9,8,8);
-  const mao1=new THREE.Mesh(maoG,matPele);mao1.position.set(12.6,23.2,3.4);g.add(mao1);
-  const mao2=new THREE.Mesh(maoG,matPele);mao2.position.set(12.6,23.2,-3.4);g.add(mao2);
+  const mao1=new THREE.Mesh(maoG,matPele);mao1.position.set(0,6,0);a1.add(mao1);
+  const mao2=new THREE.Mesh(maoG,matPele);mao2.position.set(0,6,0);a2.add(mao2);
   const arma=new THREE.Group();
   const cArma=new THREE.Mesh(new THREE.BoxGeometry(15,3,2.6),matPreto);cArma.position.x=8;arma.add(cArma);
   const cano=new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.9,11,8),matEscuro);cano.rotation.z=Math.PI/2;cano.position.x=18;arma.add(cano);
@@ -1149,8 +1149,8 @@ function sincronizarMesh(e){
     e.mesh.userData.p1.rotation.z=sw;
     e.mesh.userData.p2.rotation.z=-sw;
     const swa=Math.sin(e.walkT)*Math.min(1,vel*0.9)*0.18;
-    e.mesh.userData.a1.rotation.z=-1.25+swa;
-    e.mesh.userData.a2.rotation.z=-1.15-swa;
+    e.mesh.userData.a1.rotation.z=-1.5+swa;
+    e.mesh.userData.a2.rotation.z=-1.45-swa;
   }
   const escala=e.weapons[e.wslot]==='sniper'?1.7:1;
   e.mesh.userData.arma.scale.x=escala;
