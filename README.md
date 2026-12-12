@@ -40,6 +40,12 @@ Extraia o zip e execute `Battlefielders-2D.exe` (ou `Battlefielders-3D.exe`).
 | `F` | Implantar parede de gel |
 | `Enter` | Abrir chat (Enter envia, Esc fecha) |
 
+## Prévia da partida
+
+![Partida 3D](preview-partida-3d.png)
+
+![Partida 2D](preview-partida-2d.png)
+
 ## Versão 3D
 
 A versão `battlefielders-3d.html` tem os mesmos modos, armas, kits, zona e minimapa da 2D, com câmera em terceira pessoa, mapa maior (2000×1200) e obstáculos em profundidade. A mira usa raycast do mouse no cenário — os controles são idênticos.
