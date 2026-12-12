@@ -9,6 +9,11 @@
   #hud{position:fixed;top:10px;left:10px;color:#fff;font-size:16px;text-shadow:1px 1px 2px #000;pointer-events:none}
   #zone{position:fixed;top:10px;right:10px;color:#9fd0ff;font-size:16px;text-align:right;text-shadow:1px 1px 2px #000;pointer-events:none}
   #toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);color:#ffd23f;font-size:18px;text-shadow:1px 1px 2px #000;pointer-events:none;display:none}
+  #killBanner{position:fixed;top:9vh;left:50%;transform:translateX(-50%) scale(0);display:flex;align-items:center;gap:16px;z-index:5;pointer-events:none;opacity:0;transition:transform .18s cubic-bezier(.2,1.6,.4,1),opacity .25s}
+  #killBanner.on{transform:translateX(-50%) scale(1);opacity:1}
+  #killBanner .kbSkull{font-size:64px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.6))}
+  #kbTxt{font-size:42px;font-weight:900;letter-spacing:3px;color:#ffd23f;text-shadow:0 3px 0 #a86e00,0 0 26px rgba(255,210,63,.5)}
+  #kbTxt.hs{color:#ff4d4d;text-shadow:0 3px 0 #7a1010,0 0 26px rgba(255,77,77,.5)}
   .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,10,25,.9);color:#fff;z-index:10}
   .overlay h1{font-size:56px;margin:0 0 6px;color:#ffd23f;text-shadow:2px 2px 4px #000}
   .overlay p{font-size:18px;margin:4px 0;color:#f2e9cf}
@@ -112,6 +117,7 @@
 <canvas id="c"></canvas>
 <div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span> &nbsp;|&nbsp; 🧊 <span id="paredes">2</span> (F) &nbsp;|&nbsp; 🛡️ <span id="armadura">0</span> &nbsp;|&nbsp; 🌐 <span id="ping">23</span>ms</div>
 <div id="zone">ZONA fecha em <span id="zt">10</span>s</div>
+<div id="killBanner"><span class="kbSkull">💀</span><span id="kbTxt">ABATE!</span></div>
 <div id="toast"></div>
 <div id="feed"></div>
 <div id="chat">
@@ -558,6 +564,15 @@ function flash(txt){
   const el=document.getElementById('toast');
   el.textContent=txt;el.style.display='block';toastTimer=90;
 }
+let kbTimer=null;
+function bannerAbate(txt,hs){
+  const b=document.getElementById('killBanner');
+  const t=document.getElementById('kbTxt');
+  t.textContent=txt;t.classList.toggle('hs',!!hs);
+  b.classList.add('on');
+  clearTimeout(kbTimer);
+  kbTimer=setTimeout(()=>b.classList.remove('on'),1300);
+}
 
 function novoJogo(m){
   mode=m;
@@ -635,7 +650,7 @@ function dano(alvo,q,dono,hs){
   alvo.hp-=q;alvo.hurt=6;
   if(hs||((dono&&dono.isPlayer)||alvo.isPlayer))flutuantes.push({x:alvo.x,y:alvo.y-alvo.r-12,txt:(hs?'🎯-':'-')+Math.round(q),cor:hs?'#ff3b30':'#ffffff',t:45});
   if(alvo.hp<=0){
-    if(dono&&dono.isPlayer){kills++;document.getElementById('kills').textContent=kills;flash(hs?'🎯 HEADSHOT! +1':'💀 Abate! +1')}
+    if(dono&&dono.isPlayer){kills++;document.getElementById('kills').textContent=kills;flash(hs?'🎯 HEADSHOT! +1':'💀 Abate! +1');bannerAbate(hs?'HEADSHOT!':'ABATE!',hs)}
     else if(dono&&!net.online)feed(`${dono.nick} eliminou ${alvo.nick}`);
     else if(!dono&&!net.online)feed(`☠️ ${alvo.nick} morreu fora da zona`);
     if(!net.online){if(alvo.isPlayer)morteJogador();else dropar(alvo)}
