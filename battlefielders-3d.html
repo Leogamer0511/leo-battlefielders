@@ -9,6 +9,10 @@
   #hud{position:fixed;top:10px;left:10px;color:#fff;font-size:16px;text-shadow:1px 1px 2px #000;pointer-events:none}
   #zone{position:fixed;top:10px;right:10px;color:#9fd0ff;font-size:16px;text-align:right;text-shadow:1px 1px 2px #000;pointer-events:none}
   #toast{position:fixed;bottom:220px;left:50%;transform:translateX(-50%);color:#ffd23f;font-size:18px;text-shadow:1px 1px 2px #000;pointer-events:none;display:none}
+  #hab{position:fixed;bottom:112px;left:50%;transform:translateX(-50%);color:#ffd23f;font-size:15px;font-weight:bold;background:rgba(0,0,0,.5);border:1px solid rgba(255,210,63,.4);border-radius:12px;padding:7px 16px;text-shadow:1px 1px 2px #000;pointer-events:none;display:none;z-index:4}
+  #hab b{color:#fff}
+  #hab.cd{opacity:.55;color:#9aa4bd;border-color:rgba(255,255,255,.2)}
+  #hab.on{box-shadow:0 0 18px rgba(255,210,63,.45);border-color:#ffd23f}
   #killBanner{position:fixed;top:9vh;left:50%;transform:translateX(-50%) scale(0);display:flex;align-items:center;gap:16px;z-index:5;pointer-events:none;opacity:0;transition:transform .18s cubic-bezier(.2,1.6,.4,1),opacity .25s}
   #killBanner.on{transform:translateX(-50%) scale(1);opacity:1}
   #killBanner .kbSkull{font-size:64px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.6))}
@@ -188,6 +192,7 @@
 <div id="killBanner"><span class="kbSkull">💀</span><span id="kbTxt">ABATE!</span></div>
 <div id="dbnoHud"><b>🩸 DERRUBADO — <span id="dbnoT">15</span>s</b><small>Um aliado chega perto para reviver você! (anda devagar)</small></div>
 <div id="toast"></div>
+<div id="hab"></div>
 <div id="feed"></div>
 <div id="chat">
   <div id="chatFrases">
@@ -340,6 +345,7 @@
     <tr><td>Q ou E</td><td>Usar kit médico</td></tr>
     <tr><td>F</td><td>Implantar parede de gel</td></tr>
     <tr><td>Espaço</td><td>Pular por cima de obstáculos</td></tr>
+    <tr><td>R</td><td>Habilidade do personagem (muda com a skin)</td></tr>
     <tr><td>Enter</td><td>Abrir chat (Enter envia, Esc fecha)</td></tr>
   </table>
   <p class="slogan">💡 Fique dentro da zona segura! Caixas bloqueiam balas — use como cobertura.</p>
@@ -468,7 +474,7 @@ const raycaster=new THREE.Raycaster(),planeAim=new THREE.Plane(new THREE.Vector3
 let running=false,player=null,ents=[],bullets=[],loot=[],walls=[],zone=null;
 function escZona(){return zone&&zone.r0?Math.max(0,Math.min(1,1-zone.r/zone.r0)):0}
 let baus=[],espec=null;
-let kills=0,shake=0,healing=0,mode='solo',teamSize=1,enemyTeams=20,toastTimer=0,feedTimer=400,killSilencioso=false;
+let kills=0,shake=0,healing=0,mode='solo',teamSize=1,enemyTeams=20,toastTimer=0,feedTimer=400,killSilencioso=false,habDur=0,habCd=0,habHudT=0;
 
 onmousemove=e=>{MOUSE.x=e.clientX;MOUSE.y=e.clientY};
 onmousedown=e=>{if(!e.target.closest('#chat'))MOUSE.down=true}; onmouseup=()=>MOUSE.down=false;
@@ -484,6 +490,7 @@ onkeydown=e=>{
     if(k==='1'||k==='2'||k==='3'){const i=+k-1;if(player.weapons[i]){player.wslot=i;flash('🔫 '+WEAPONS[player.weapons[i]].nome)}}
     if((k==='q'||k==='e')&&player.kits>0&&player.hp>0&&!player.derrubado&&player.hp<100&&healing===0)healing=120;
     if(k==='f'&&!player.derrubado)soltarParede();
+    if(k==='r')habUsar();
     if(k===' '&&pulo===0&&puloCd===0&&player.hp>0){pulo=32;puloCd=110;healing=0;flash('🦘 Pulo!')}
     if(k==='enter')abrirChat();
     if(k==='escape'&&net.online)encerrarOnline('🔌 Você saiu da partida');
@@ -838,7 +845,7 @@ function criarEnt(x,y,team,isPlayer){
   }
   scene.add(mesh);
   return {x,y,hp:100,r:14,ang:0,cd:Math.random()*40,hurt:0,team,isPlayer,nick,mesh,morto:false,
-    weapons:['pistola'],wslot:0,kits:isPlayer?1:0,paredes:isPlayer?2:0,armadura:0,wt:0,wx:x,wy:y,strafe:Math.random()<0.5?1:-1};
+    weapons:['pistola'],wslot:0,kits:isPlayer?1:0,paredes:isPlayer?2:0,armadura:0,escudo:0,wt:0,wx:x,wy:y,strafe:Math.random()<0.5?1:-1};
 }
 function posLivre(r){
   let x,y,t=0;
@@ -875,6 +882,7 @@ function novoJogo(m){
   ents=[];bullets=[];loot=[];walls=[];baus=[];espec=null;kills=0;shake=0;healing=0;running=true;
   feedTimer=400;document.getElementById('feed').innerHTML='';
   document.getElementById('chatMsgs').innerHTML='';chatTimer=800;
+  habDur=0;habCd=0;atualizarHab();
   zone={x:WORLD.w/2,y:WORLD.h/2,r:Math.max(WORLD.w,WORLD.h)*0.75,r0:Math.max(WORLD.w,WORLD.h)*0.75,timer:10*60,shrinking:false};
   for(const d of dmgSprites)scene.remove(d.s);
   dmgSprites=[];
@@ -986,7 +994,7 @@ function disparar(ent,ang){
     const mesh=new THREE.Mesh(new THREE.SphereGeometry(1.6,6,6),new THREE.MeshBasicMaterial({color:w.cor}));
     mesh.position.set(ent.x+Math.cos(ang)*18,16,ent.y+Math.sin(ang)*18);
     scene.add(mesh);
-    bullets.push({x:ent.x,y:ent.y,vx:Math.cos(a)*w.spd,vy:Math.sin(a)*w.spd,dono:ent,dmg:w.dano,vida:90,mesh});
+    bullets.push({x:ent.x,y:ent.y,vx:Math.cos(a)*w.spd,vy:Math.sin(a)*w.spd,dono:ent,dmg:w.dano*(ent.isPlayer&&habDur>0&&abilAtual().nome==='Fúria'?2:1),vida:90,mesh});
   }
   if(ent.isPlayer){
     shake=4;
@@ -1004,6 +1012,7 @@ function dano(alvo,q,dono,hs){
   }
   if(net.online&&!alvo.isPlayer)return;
   if(alvo.isPlayer&&dono&&dono.id!=null)net.assassino=dono.id;
+  if(alvo.isPlayer&&alvo.escudo>0){const se=Math.min(alvo.escudo,q);alvo.escudo-=se;q-=se}
   if(alvo.armadura>0){const abs=Math.min(alvo.armadura,Math.ceil(q*0.6));alvo.armadura-=abs;q-=abs}
   alvo.hp-=q;alvo.hurt=6;atualizarBarra(alvo);
   if(hs||((dono&&dono.isPlayer)||alvo.isPlayer)){
@@ -1036,7 +1045,10 @@ function reviver(e,salv){
   if(e.isPlayer)flash('❤️ Você foi revivido! +30 HP');
   else if(!salv||!salv.isPlayer)feed('❤️ '+e.nick+' foi revivido!');
 }
-function alvosDe(b){return ents.filter(e=>e.hp>0&&e.team!==b.team)}
+function alvosDe(b){
+  if(habDur>0&&player&&abilAtual().nome==='Invisibilidade')return ents.filter(e=>e.hp>0&&e.team!==b.team&&e!==player);
+  return ents.filter(e=>e.hp>0&&e.team!==b.team);
+}
 
 function sincronizarMesh(e){
   const alt=(e.isPlayer&&pulo>0)?Math.sin((1-pulo/32)*Math.PI):0;
@@ -1077,7 +1089,7 @@ function update(){
   if(p.hp>0||p.derrubado){
     let dx=(KEY['d']?1:0)-(KEY['a']?1:0), dy=(KEY['s']?1:0)-(KEY['w']?1:0);
     if(dx&&dy){dx*=0.707;dy*=0.707}
-    const vel=p.derrubado?PLR_SPD*0.4:PLR_SPD;
+    const vel=p.derrubado?PLR_SPD*0.4:(PLR_SPD*(habDur>0&&abilAtual().nome==='Corrida'?1.7:1));
     const nx=p.x+dx*vel,ny=p.y+dy*vel;
     if(pulo>0||!colideTudo(nx,p.y,14))p.x=nx;
     if(pulo>0||!colideTudo(p.x,ny,14))p.y=ny;
@@ -1085,6 +1097,16 @@ function update(){
     p.hurt=Math.max(0,p.hurt-1);
     if(p.cd>0)p.cd--;
     if(puloCd>0)puloCd--;
+    if(habDur>0){
+      const ab=abilAtual();
+      if(ab.nome==='Regeneração'&&p.hp>0&&p.hp<100&&habDur%45===0)p.hp=Math.min(100,p.hp+6);
+      if(ab.nome==='Escudo'&&habDur===1)p.escudo=0;
+      if(ab.nome==='Invisibilidade'&&habDur===1&&p.mesh)p.mesh.traverse(o=>{if(o.material)o.material.opacity=1});
+      if(ab.nome==='Ímã de Loot')for(const l of loot){const dl=dist(l.x,l.y,p.x,p.y);if(dl<160&&dl>26){l.x+=(p.x-l.x)/dl*5;l.y+=(p.y-l.y)/dl*5;if(l.mesh){l.mesh.position.x=l.x;l.mesh.position.z=l.y}}}
+      habDur--;
+    }
+    if(habCd>0)habCd--;
+    if(--habHudT<=0){habHudT=15;atualizarHab()}
     if(pulo>0){pulo--;if(pulo===0&&colideTudo(p.x,p.y,14))pulo=2}
     if(MOUSE.down&&p.cd===0&&!p.derrubado){disparar(p,p.ang);healing=0}
     for(let i=loot.length-1;i>=0&&!p.derrubado;i--){
@@ -1258,6 +1280,7 @@ function update(){
 
 function fim(venceu){
   running=false;
+  document.getElementById('hab').style.display='none';
   registrarStats(venceu);
   const equipesVivas=new Set(ents.filter(e=>e.hp>0||e.derrubado).map(e=>e.team)).size;
   const colocacao=venceu?1:equipesVivas+1;
@@ -1391,6 +1414,35 @@ const SKINS=[
 function skinAtual(){
   const n=contaAtual();const c=n&&contasCarregar()[n];
   return SKINS.find(s=>s.nome===(c&&c.skin))||SKINS[0];
+}
+const ABILS=[
+  {nome:'Corrida',ic:'⚡',desc:'+70% de velocidade',dur:360,cd:1200},
+  {nome:'Fúria',ic:'💥',desc:'Dano dobrado',dur:360,cd:1500},
+  {nome:'Escudo',ic:'🔵',desc:'+60 de escudo temporário',dur:360,cd:1500},
+  {nome:'Regeneração',ic:'❤️',desc:'Cura 40 HP aos poucos',dur:360,cd:1500},
+  {nome:'Ímã de Loot',ic:'🧲',desc:'Atrai o loot perto de você',dur:480,cd:1200},
+  {nome:'Invisibilidade',ic:'👻',desc:'Os bots não te veem',dur:360,cd:1800}
+];
+function abilAtual(){const s=skinAtual();let i=SKINS.findIndex(x=>x.nome===s.nome);return ABILS[i<0?0:i]}
+function habUsar(){
+  if(!running||!player||habCd>0||player.derrubado||player.hp<=0)return;
+  const ab=abilAtual();
+  habDur=ab.dur;habCd=ab.cd;flash(ab.ic+' '+ab.nome+'!');
+  if(ab.nome==='Escudo')player.escudo=60;
+  if(ab.nome==='Invisibilidade'&&player.mesh)player.mesh.traverse(o=>{if(o.material){o.material.transparent=true;o.material.opacity=0.3}});
+  atualizarHab();
+}
+function atualizarHab(){
+  const el=document.getElementById('hab');if(!el)return;
+  if(!running){el.style.display='none';return}
+  el.style.display='block';
+  const ab=abilAtual();
+  const txt=habCd>0?('⏳ '+ab.ic+' '+ab.nome+' — '+Math.ceil(habCd/60)+'s'):(ab.ic+' '+ab.nome+' <b>[R]</b>');
+  const key=txt+'|'+(habDur>0?1:0);
+  if(el.dataset.k===key)return;
+  el.dataset.k=key;el.innerHTML=txt;
+  el.classList.toggle('cd',habCd>0);
+  el.classList.toggle('on',habDur>0);
 }
 function skinCorHex(){return parseInt(skinAtual().c1.slice(1),16)}
 function skinPrevAtual(){
