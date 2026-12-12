@@ -9,6 +9,11 @@
   #hud{position:fixed;top:10px;left:10px;color:#fff;font-size:16px;text-shadow:1px 1px 2px #000;pointer-events:none}
   #zone{position:fixed;top:10px;right:10px;color:#9fd0ff;font-size:16px;text-align:right;text-shadow:1px 1px 2px #000;pointer-events:none}
   #toast{position:fixed;bottom:220px;left:50%;transform:translateX(-50%);color:#ffd23f;font-size:18px;text-shadow:1px 1px 2px #000;pointer-events:none;display:none}
+  #killBanner{position:fixed;top:9vh;left:50%;transform:translateX(-50%) scale(0);display:flex;align-items:center;gap:16px;z-index:5;pointer-events:none;opacity:0;transition:transform .18s cubic-bezier(.2,1.6,.4,1),opacity .25s}
+  #killBanner.on{transform:translateX(-50%) scale(1);opacity:1}
+  #killBanner .kbSkull{font-size:64px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.6))}
+  #kbTxt{font-size:42px;font-weight:900;letter-spacing:3px;color:#ffd23f;text-shadow:0 3px 0 #a86e00,0 0 26px rgba(255,210,63,.5)}
+  #kbTxt.hs{color:#ff4d4d;text-shadow:0 3px 0 #7a1010,0 0 26px rgba(255,77,77,.5)}
   #mini{position:fixed;bottom:14px;right:14px;border:1px solid rgba(255,255,255,.3);border-radius:4px;pointer-events:none}
   .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,10,25,.9);color:#fff;z-index:10}
   .overlay h1{font-size:56px;margin:0 0 6px;color:#ffd23f;text-shadow:2px 2px 4px #000}
@@ -37,7 +42,23 @@
   .conta-msg{min-height:18px;font-size:13px;color:#aebcd6;text-align:center}
   .moedasTop{background:rgba(0,0,0,.4);border:1px solid rgba(255,210,63,.4);color:#ffd23f;font-weight:bold;font-size:14px;padding:8px 14px;border-radius:20px}
   .lobby-corpo{display:flex;gap:14px;align-items:center;justify-content:center;width:min(1000px,96vw);z-index:2;position:relative;flex:1}
-  .lobby-menu{display:flex;flex-direction:column;gap:10px;justify-content:center}
+  .lobby-menu{display:flex;flex-direction:column;gap:10px;position:absolute;left:20px;top:64px;z-index:2}
+  #amigos{display:none;z-index:13}
+  .amigos-card{display:flex;flex-direction:column;gap:10px;align-items:center;background:rgba(0,0,0,.55);border:1px solid rgba(255,210,63,.3);border-radius:18px;padding:26px 34px;backdrop-filter:blur(6px);width:min(480px,94vw);max-height:86vh;overflow:auto}
+  .amigos-card h1{font-size:30px;margin:0 0 4px}
+  .amigosBuscar{display:flex;gap:8px;width:100%}
+  .amigosBuscar input{flex:1;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.25);border-radius:10px;color:#fff;padding:11px 14px;font-size:15px;outline:none;text-align:left}
+  .amigosBuscar button{min-width:0;margin:0;padding:10px 18px;font-size:18px;border-radius:10px}
+  .amigosSec{color:#c9b98f;font-size:12px;letter-spacing:1px;margin-top:8px;align-self:flex-start}
+  .amigo{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;width:100%;box-sizing:border-box}
+  .amigo .slotAva{width:32px;height:32px;font-size:14px}
+  .amigo b{flex:1;color:#fff;font-size:14px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dotOn{width:9px;height:9px;border-radius:50%;background:#3ddc63;box-shadow:0 0 8px #3ddc63;flex-shrink:0}
+  .dotOff{width:9px;height:9px;border-radius:50%;background:#5a6478;flex-shrink:0}
+  .nv{color:#c9b98f;font-size:12px}
+  .amigo button{min-width:0;margin:0;padding:5px 12px;font-size:13px;border-radius:8px}
+  .vazio{color:#7a89a8;font-size:13px;padding:4px 0}
+  .amigos-card .secundario{min-width:0;padding:9px 22px;font-size:14px;margin-top:8px}
   .lbtn{cursor:pointer;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#e8eefc;font-size:14px;font-weight:bold;padding:12px 16px;border-radius:12px;letter-spacing:.5px}
   .lbtn:hover{background:rgba(255,255,255,.12)}
   .personagem{display:flex;flex-direction:column;align-items:center}
@@ -114,6 +135,7 @@
 <canvas id="mini" width="170" height="170"></canvas>
 <div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span> &nbsp;|&nbsp; 🧊 <span id="paredes">2</span> (F) &nbsp;|&nbsp; 🛡️ <span id="armadura">0</span> &nbsp;|&nbsp; 🌐 <span id="ping">23</span>ms</div>
 <div id="zone">ZONA fecha em <span id="zt">10</span>s</div>
+<div id="killBanner"><span class="kbSkull">💀</span><span id="kbTxt">ABATE!</span></div>
 <div id="toast"></div>
 <div id="feed"></div>
 <div id="chat">
@@ -134,6 +156,20 @@
   </div>
 </div>
 <button id="musicaBtn" onclick="toggleMusica()" title="Ligar/desligar música">🔇</button>
+<div id="amigos" class="overlay">
+  <div class="amigos-card">
+    <h1 style="font-size:30px;margin:0 0 4px">👥 AMIGOS</h1>
+    <div class="amigosBuscar">
+      <input id="amigoNick" placeholder="Nick do jogador..." maxlength="20">
+      <button onclick="procurarJogadores()">🔍</button>
+    </div>
+    <div class="amigosSec" id="amigosSecT">MEUS AMIGOS (0)</div>
+    <div id="amigosLista" style="width:100%"></div>
+    <div class="amigosSec">JOGADORES ENCONTRADOS</div>
+    <div id="buscaLista" style="width:100%"></div>
+    <button class="secundario" onclick="fecharAmigos()">✖ FECHAR</button>
+  </div>
+</div>
 <div id="loja" class="overlay" style="z-index:12">
   <div class="conta-card" style="width:min(620px,94vw)">
     <h1 style="font-size:28px;margin:0">🛒 LOJA DE SKINS</h1>
@@ -169,6 +205,7 @@
   <p class="slogan">Terceira pessoa — monte seu esquadrão e seja o último de pé!</p>
   <div class="lobby-corpo">
     <div class="lobby-menu">
+      <button class="lbtn" onclick="abrirAmigos()">👥 AMIGOS <span style="color:#ffd23f">＋</span></button>
       <button class="lbtn" onclick="abrirLoja()">🛒 LOJA</button>
       <button class="lbtn" onclick="toastLobby('🔒 MISSÕES — em breve!')">📋 MISSÕES</button>
       <button class="lbtn" onclick="toastLobby('🔒 PASSE — em breve!')">🏆 PASSE</button>
@@ -702,6 +739,15 @@ function flash(txt){
   const el=document.getElementById('toast');
   el.textContent=txt;el.style.display='block';toastTimer=90;
 }
+let kbTimer=null;
+function bannerAbate(txt,hs){
+  const b=document.getElementById('killBanner');
+  const t=document.getElementById('kbTxt');
+  t.textContent=txt;t.classList.toggle('hs',!!hs);
+  b.classList.add('on');
+  clearTimeout(kbTimer);
+  kbTimer=setTimeout(()=>b.classList.remove('on'),1300);
+}
 
 function novoJogo(m){
   for(const e of ents)scene.remove(e.mesh);
@@ -848,7 +894,7 @@ function dano(alvo,q,dono,hs){
     dmgSprites.push({s,t:45});
   }
   if(alvo.hp<=0){
-    if(dono&&dono.isPlayer){kills++;document.getElementById('kills').textContent=kills;flash(hs?'🎯 HEADSHOT! +1':'💀 Abate! +1')}
+    if(dono&&dono.isPlayer){kills++;document.getElementById('kills').textContent=kills;flash(hs?'🎯 HEADSHOT! +1':'💀 Abate! +1');bannerAbate(hs?'HEADSHOT!':'ABATE!',hs)}
     else if(dono)feed(`${dono.nick} eliminou ${alvo.nick}`);
     else feed(`☠️ ${alvo.nick} morreu fora da zona`);
     if(net.online&&alvo.isPlayer)morrerOnline();
@@ -1198,6 +1244,78 @@ function toastLobby(txt){
   clearTimeout(toastLobby.t);
   toastLobby.t=setTimeout(()=>{el.style.display='none'},2500);
 }
+function amigosConta(){
+  const n=contaAtual();
+  if(!n)return [];
+  const c=contasCarregar()[n];
+  if(!c)return [];
+  if(!c.amigos)c.amigos=[];
+  return c.amigos;
+}
+function abrirAmigos(){
+  document.getElementById('amigos').style.display='flex';
+  renderAmigos();renderBusca('');
+}
+function fecharAmigos(){document.getElementById('amigos').style.display='none'}
+function linhaJogador(nick,modo){
+  const h=parseInt(hashSenha('p'+nick),16);
+  const on=h%3!==0,nv=h%80+1;
+  const d=document.createElement('div');d.className='amigo';
+  const av=document.createElement('span');av.className='slotAva';av.textContent=nick[0].toUpperCase();
+  const b=document.createElement('b');b.textContent=nick+(contasCarregar()[nick]?' 📱':'');
+  const dot=document.createElement('span');dot.className=on?'dotOn':'dotOff';dot.title=on?'online':'offline';
+  const st=document.createElement('span');st.className='nv';st.textContent=on?'online':'Nv. '+nv;
+  d.append(av,b,dot,st);
+  const btn=document.createElement('button');
+  if(modo==='busca'){
+    if(amigosConta().includes(nick)){btn.textContent='✓';btn.disabled=true}
+    else{btn.textContent='＋';btn.onclick=()=>adicionarAmigo(nick)}
+    d.append(btn);
+  }else{
+    btn.textContent='✉';btn.title='Convidar para a partida';btn.onclick=()=>convidarAmigo(nick);
+    const rm=document.createElement('button');rm.textContent='✖';rm.title='Remover amigo';rm.onclick=()=>removerAmigo(nick);
+    d.append(btn,rm);
+  }
+  return d;
+}
+function renderAmigos(){
+  const l=document.getElementById('amigosLista');l.innerHTML='';
+  const am=amigosConta();
+  document.getElementById('amigosSecT').textContent='MEUS AMIGOS ('+am.length+')';
+  if(!am.length){const v=document.createElement('div');v.className='vazio';v.textContent='Nenhum amigo ainda — procure abaixo! 👇';l.appendChild(v);return}
+  for(const nick of am)l.appendChild(linhaJogador(nick,'amigo'));
+}
+function renderBusca(q){
+  const l=document.getElementById('buscaLista');l.innerHTML='';
+  q=String(q||'').trim();
+  let nomes=q
+    ?[...new Set([q,...NICKS.filter(n=>n.toLowerCase().includes(q.toLowerCase()))])].slice(0,6)
+    :[...NICKS].sort(()=>Math.random()-0.5).slice(0,5);
+  for(const nick of nomes)l.appendChild(linhaJogador(nick,'busca'));
+}
+function procurarJogadores(){renderBusca(document.getElementById('amigoNick').value)}
+function adicionarAmigo(nick){
+  const n=contaAtual();
+  if(!n){toastLobby('⚠️ Entre com uma conta primeiro!');return}
+  if(nick===n){toastLobby('😅 Você já é seu melhor amigo!');return}
+  const contas=contasCarregar();
+  const c=contas[n];
+  if(!c.amigos)c.amigos=[];
+  if(c.amigos.includes(nick)){toastLobby('👥 '+nick+' já é seu amigo!');return}
+  c.amigos.push(nick);
+  contasSalvar(contas);
+  toastLobby('🎉 '+nick+' adicionado aos amigos!');
+  renderAmigos();renderBusca(document.getElementById('amigoNick').value);
+}
+function removerAmigo(nick){
+  const n=contaAtual();if(!n)return;
+  const contas=contasCarregar();
+  contas[n].amigos=(contas[n].amigos||[]).filter(a=>a!==nick);
+  contasSalvar(contas);
+  renderAmigos();renderBusca(document.getElementById('amigoNick').value);
+}
+function convidarAmigo(nick){toastLobby('✉️ Convite enviado para '+nick+'! 🎮')}
+document.getElementById('amigoNick').addEventListener('keydown',e=>{if(e.key==='Enter')procurarJogadores()});
 function abrirLoja(){document.getElementById('loja').style.display='flex';renderLoja()}
 function fecharLoja(){document.getElementById('loja').style.display='none'}
 function renderLoja(){
