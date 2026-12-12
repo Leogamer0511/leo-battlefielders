@@ -15,6 +15,13 @@
   #kbTxt{font-size:42px;font-weight:900;letter-spacing:3px;color:#ffd23f;text-shadow:0 3px 0 #a86e00,0 0 26px rgba(255,210,63,.5)}
   #kbTxt.hs{color:#ff4d4d;text-shadow:0 3px 0 #7a1010,0 0 26px rgba(255,77,77,.5)}
   .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,10,25,.9);color:#fff;z-index:10}
+  #boot{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b0f22;transition:opacity .8s}
+  #boot.off{opacity:0;pointer-events:none}
+  #boot svg{position:absolute;inset:0;width:100%;height:100%}
+  .bootBox{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center}
+  #bootBar{width:min(420px,80vw);height:14px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25);border-radius:8px;overflow:hidden;margin-top:24px}
+  #bootBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f0b429,#fff3c4);transition:width .12s}
+  #bootTxt{color:#e8ecf6;font-weight:700;font-size:14px;margin-top:8px;text-shadow:0 2px 6px rgba(0,0,0,.7)}
   .overlay h1{font-size:56px;margin:0 0 6px;color:#ffd23f;text-shadow:2px 2px 4px #000}
   .overlay p{font-size:18px;margin:4px 0;color:#f2e9cf}
   .overlay button{margin:8px;padding:14px 44px;font-size:20px;background:linear-gradient(180deg,#ffd23f,#f5a623);color:#3a2200;font-weight:bold;border:none;border-radius:10px;cursor:pointer;min-width:260px}
@@ -133,6 +140,33 @@
 </style>
 </head>
 <body>
+<div id="boot">
+  <svg viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="skyB" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#0b0f22"/><stop offset=".52" stop-color="#2a2a4e"/><stop offset=".78" stop-color="#8a5518"/><stop offset="1" stop-color="#f0b429"/>
+      </linearGradient>
+      <radialGradient id="sunB" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#fff3c4"/><stop offset=".7" stop-color="#ffd76a"/><stop offset="1" stop-color="#ffb818" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="1200" height="675" fill="url(#skyB)"/>
+    <g fill="#fff" opacity=".8"><circle cx="120" cy="80" r="2"/><circle cx="300" cy="140" r="1.6"/><circle cx="520" cy="60" r="2"/><circle cx="760" cy="110" r="1.6"/><circle cx="980" cy="70" r="2"/><circle cx="1120" cy="160" r="1.6"/></g>
+    <circle cx="600" cy="545" r="210" fill="url(#sunB)" opacity=".28"/>
+    <circle cx="600" cy="545" r="95" fill="url(#sunB)"/>
+    <path d="M0 500 L150 340 L260 430 L400 300 L540 450 L660 360 L800 470 L930 330 L1060 440 L1200 350 L1200 675 L0 675 Z" fill="#232746"/>
+    <path d="M400 300 L440 345 L415 340 L395 358 L375 332 Z" fill="#e8ecf6" opacity=".9"/>
+    <path d="M930 330 L965 372 L940 365 L918 382 L902 356 Z" fill="#e8ecf6" opacity=".9"/>
+    <path d="M150 340 L182 380 L160 372 L140 388 L126 362 Z" fill="#e8ecf6" opacity=".75"/>
+    <path d="M0 545 L120 440 L230 520 L360 420 L480 530 L620 450 L740 540 L880 450 L1010 530 L1120 460 L1200 530 L1200 675 L0 675 Z" fill="#161a32"/>
+    <path d="M0 600 L180 520 L330 590 L520 510 L700 600 L860 520 L1030 595 L1200 540 L1200 675 L0 675 Z" fill="#0b0e1e"/>
+  </svg>
+  <div class="bootBox">
+    <div class="logo" style="margin:0">BATTLEFIELDERS</div>
+    <div id="bootBar"><i></i></div>
+    <div id="bootTxt">Carregando... 0%</div>
+  </div>
+</div>
 <canvas id="c"></canvas>
 <div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span> &nbsp;|&nbsp; 🧊 <span id="paredes">2</span> (F) &nbsp;|&nbsp; 🛡️ <span id="armadura">0</span> &nbsp;|&nbsp; 🌐 <span id="ping">23</span>ms</div>
 <div id="zone">ZONA fecha em <span id="zt">10</span>s</div>
@@ -278,6 +312,17 @@
   </div>
 </div>
 <script>
+(function(){
+  const boot=document.getElementById('boot'),bar=document.querySelector('#bootBar i'),btxt=document.getElementById('bootTxt');
+  const msgs=['Conectando ao servidor...','Baixando mapas...','Carregando armas...','Preparando personagens...','Entrando no lobby...'];
+  let p=0;
+  const iv=setInterval(()=>{
+    p=Math.min(100,p+3+Math.random()*8);
+    bar.style.width=p+'%';
+    btxt.textContent=msgs[Math.min(msgs.length-1,Math.floor(p/22))]+' '+Math.floor(p)+'%';
+    if(p>=100){clearInterval(iv);setTimeout(()=>{boot.classList.add('off');setTimeout(()=>boot.style.display='none',800)},450)}
+  },110);
+})();
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W,H; function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight} resize(); onresize=resize;
 
