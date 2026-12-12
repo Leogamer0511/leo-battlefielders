@@ -382,6 +382,7 @@ let W,H; function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight} resize
 
 const KEY={},MOUSE={x:W/2,y:H/2,down:false};
 let running=false,player=null,ents=[],bullets=[],loot=[],walls=[],zone=null;
+function escZona(){return zone&&zone.r0?Math.max(0,Math.min(1,1-zone.r/zone.r0)):0}
 let flutuantes=[],spawnSel=null;
 let baus=[],espec=null;
 let kills=0,shake=0,healing=0,mode='solo',teamSize=1,enemyTeams=20,toastTimer=0,feedTimer=400,killSilencioso=false;
@@ -717,7 +718,7 @@ function novoJogo(m){
   ents=[];bullets=[];loot=[];walls=[];baus=[];espec=null;kills=0;shake=0;healing=0;running=true;
   feedTimer=400;document.getElementById('feed').innerHTML='';
   document.getElementById('chatMsgs').innerHTML='';chatTimer=800;
-  zone={x:W/2,y:H/2,r:Math.max(W,H)*0.75,timer:10*60,shrinking:false};
+  zone={x:W/2,y:H/2,r:Math.max(W,H)*0.75,r0:Math.max(W,H)*0.75,timer:10*60,shrinking:false};
   flutuantes=[];
   let sp={x:W/2,y:H/2};
   if(spawnSel){
@@ -927,7 +928,7 @@ function update(){
     const nbx=b.x+mx,nby=b.y+my;
     if(!colideTudo(nbx,b.y,14))b.x=Math.max(14,Math.min(W-14,nbx));
     if(!colideTudo(b.x,nby,14))b.y=Math.max(14,Math.min(H-14,nby));
-    if(dist(b.x,b.y,zone.x,zone.y)>zone.r){b.hp-=0.08;if(b.hp<=0&&!b.derrubado)dropar(b)}
+    if(dist(b.x,b.y,zone.x,zone.y)>zone.r){b.hp-=0.08*(1+escZona()*4);if(b.hp<=0&&!b.derrubado)dropar(b)}
   }
 
   // zona
@@ -942,7 +943,7 @@ function update(){
   }
   if(player.hp>0&&dist(player.x,player.y,zone.x,zone.y)>zone.r){
     if(net.online)net.assassino=null;
-    player.hp-=0.12;
+    player.hp-=0.12*(1+escZona()*4);
     if(player.hp<=0){if(net.online)morrerOnline();else morteJogador()}
   }
 
@@ -1719,7 +1720,7 @@ function novoJogoOnline(m){
   ents=[];bullets=[];loot=[];walls=[];baus=[];espec=null;kills=0;shake=0;healing=0;running=true;
   feedTimer=1000000000;document.getElementById('feed').innerHTML='';
   document.getElementById('chatMsgs').innerHTML='';chatTimer=800;
-  zone={x:m.zona.x,y:m.zona.y,r:m.zona.r,timer:m.zona.timer,shrinking:false};
+  zone={x:m.zona.x,y:m.zona.y,r:m.zona.r,r0:m.zona.r,timer:m.zona.timer,shrinking:false};
   const p=criarEnt(m.eu.x,m.eu.y,0,true);
   p.id=net.id;ents.push(p);player=p;
   player.x=Math.max(14,Math.min(W-14,player.x));player.y=Math.max(14,Math.min(H-14,player.y));
@@ -1782,7 +1783,7 @@ function morrerOnline(){
   net.mandouMorre=true;
   if(net.ws.readyState===1)net.ws.send(JSON.stringify({t:'morri',assassino:net.assassino}));
 }
-zone={x:W/2,y:H/2,r:Math.max(W,H)*0.75,timer:10*60,shrinking:false};
+zone={x:W/2,y:H/2,r:Math.max(W,H)*0.75,r0:Math.max(W,H)*0.75,timer:10*60,shrinking:false};
 loop();
 </script>
 </body>
