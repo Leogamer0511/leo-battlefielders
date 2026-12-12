@@ -5,11 +5,12 @@
 <title>BATTLEFIELDERS 3D</title>
 <style>
   html,body{margin:0;padding:0;overflow:hidden;background:#0a0f1e;font-family:Arial,sans-serif}
-  canvas#gl{display:block;cursor:crosshair}
+  canvas#gl{display:block;cursor:none}
   #hud{position:fixed;top:10px;left:10px;color:#fff;font-size:16px;text-shadow:1px 1px 2px #000;pointer-events:none}
   #zone{position:fixed;top:10px;right:10px;color:#9fd0ff;font-size:16px;text-align:right;text-shadow:1px 1px 2px #000;pointer-events:none}
   #toast{position:fixed;bottom:220px;left:50%;transform:translateX(-50%);color:#ffd23f;font-size:18px;text-shadow:1px 1px 2px #000;pointer-events:none;display:none}
   #hab{position:fixed;bottom:112px;left:50%;transform:translateX(-50%);color:#ffd23f;font-size:15px;font-weight:bold;background:rgba(0,0,0,.5);border:1px solid rgba(255,210,63,.4);border-radius:12px;padding:7px 16px;text-shadow:1px 1px 2px #000;pointer-events:none;display:none;z-index:4}
+  #mira{position:fixed;left:0;top:0;pointer-events:none;z-index:2;display:none;filter:drop-shadow(0 1px 2px #000)}
   #hab b{color:#fff}
   #hab.cd{opacity:.55;color:#9aa4bd;border-color:rgba(255,255,255,.2)}
   #hab.on{box-shadow:0 0 18px rgba(255,210,63,.45);border-color:#ffd23f}
@@ -193,6 +194,7 @@
 <div id="dbnoHud"><b>🩸 DERRUBADO — <span id="dbnoT">15</span>s</b><small>Um aliado chega perto para reviver você! (anda devagar)</small></div>
 <div id="toast"></div>
 <div id="hab"></div>
+<div id="mira"><svg width="34" height="34" viewBox="-17 -17 34 34"><g stroke="#fff" stroke-width="2"><line y1="-15" y2="-6"/><line y1="6" y2="15"/><line x1="-15" x2="-6"/><line x1="6" x2="15"/></g><circle r="1.5" fill="#fff" stroke="none"/></svg></div>
 <div id="feed"></div>
 <div id="chat">
   <div id="chatFrases">
@@ -541,9 +543,9 @@ const raycaster=new THREE.Raycaster(),planeAim=new THREE.Plane(new THREE.Vector3
 let running=false,player=null,ents=[],bullets=[],loot=[],walls=[],zone=null;
 function escZona(){return zone&&zone.r0?Math.max(0,Math.min(1,1-zone.r/zone.r0)):0}
 let baus=[],espec=null;
-let kills=0,shake=0,healing=0,mode='solo',teamSize=1,enemyTeams=20,toastTimer=0,feedTimer=400,killSilencioso=false,habDur=0,habCd=0,habHudT=0;
+let kills=0,shake=0,healing=0,mode='solo',teamSize=1,enemyTeams=20,toastTimer=0,feedTimer=400,killSilencioso=false,habDur=0,habCd=0,habHudT=0; let miraKick=0; const miraEl=document.getElementById('mira');
 
-onmousemove=e=>{MOUSE.x=e.clientX;MOUSE.y=e.clientY};
+onmousemove=e=>{MOUSE.x=e.clientX;MOUSE.y=e.clientY;const m=document.getElementById('mira');if(m)m.style.transform='translate('+(MOUSE.x-17)+'px,'+(MOUSE.y-17)+'px) scale('+(1+miraKick/14)+')'};
 onmousedown=e=>{if(!e.target.closest('#chat'))MOUSE.down=true}; onmouseup=()=>MOUSE.down=false;
 onkeydown=e=>{
   const k=e.key.toLowerCase();
@@ -863,12 +865,12 @@ function criarMesh(cor,corCalca,wcor){
   const gorro=new THREE.Mesh(new THREE.SphereGeometry(5.4,16,10,0,Math.PI*2,0,Math.PI/2),matCorpo);gorro.position.y=34.2;g.add(gorro);
   const aba=new THREE.Mesh(new THREE.BoxGeometry(5.5,0.9,6.5),matCorpo);aba.position.set(6,34.6,0);g.add(aba);
   const ag=new THREE.CapsuleGeometry(1.7,9,4,10);
-  const a1=new THREE.Mesh(ag,matCorpo);a1.position.set(7.5,25.5,3.4);a1.rotation.z=-1.25;g.add(a1);
-  const a2=new THREE.Mesh(ag,matCorpo);a2.position.set(7.5,25.5,-3.4);a2.rotation.z=-1.15;g.add(a2);
+  const a1=new THREE.Mesh(ag,matCorpo);a1.position.set(7.5,25.5,3.4);a1.rotation.z=-1.5;g.add(a1);
+  const a2=new THREE.Mesh(ag,matCorpo);a2.position.set(7.5,25.5,-3.4);a2.rotation.z=-1.45;g.add(a2);
   g.userData.a1=a1;g.userData.a2=a2;
   const maoG=new THREE.SphereGeometry(1.9,8,8);
-  const mao1=new THREE.Mesh(maoG,matPele);mao1.position.set(12.6,23.2,3.4);g.add(mao1);
-  const mao2=new THREE.Mesh(maoG,matPele);mao2.position.set(12.6,23.2,-3.4);g.add(mao2);
+  const mao1=new THREE.Mesh(maoG,matPele);mao1.position.set(0,6,0);a1.add(mao1);
+  const mao2=new THREE.Mesh(maoG,matPele);mao2.position.set(0,6,0);a2.add(mao2);
   const arma=new THREE.Group();
   const cArma=new THREE.Mesh(new THREE.BoxGeometry(15,3,2.6),matPreto);cArma.position.x=8;arma.add(cArma);
   const cano=new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.9,11,8),matEscuro);cano.rotation.z=Math.PI/2;cano.position.x=18;arma.add(cano);
@@ -966,6 +968,7 @@ function novoJogo(m){
   feedTimer=400;document.getElementById('feed').innerHTML='';
   document.getElementById('chatMsgs').innerHTML='';chatTimer=800;
   habDur=0;habCd=0;atualizarHab();
+  miraKick=0;miraEl.style.display='block';
   zone={x:WORLD.w/2,y:WORLD.h/2,r:Math.max(WORLD.w,WORLD.h)*0.75,r0:Math.max(WORLD.w,WORLD.h)*0.75,timer:10*60,shrinking:false};
   for(const d of dmgSprites)scene.remove(d.s);
   dmgSprites=[];
@@ -1065,7 +1068,7 @@ function morteJogador(){
   if(espec||player.hp>0)return;
   dropar(player);
   const vivo=ents.find(e=>e.team===0&&!e.isPlayer&&e.hp>0);
-  if(vivo){espec=vivo;flash('👀 Você morreu — espectando '+vivo.nick+'!')}
+  if(vivo){espec=vivo;miraEl.style.display='none';flash('👀 Você morreu — espectando '+vivo.nick+'!')}
   else fim(false);
 }
 
@@ -1080,7 +1083,7 @@ function disparar(ent,ang){
     bullets.push({x:ent.x,y:ent.y,vx:Math.cos(a)*w.spd,vy:Math.sin(a)*w.spd,dono:ent,dmg:w.dano*(ent.isPlayer&&habDur>0&&abilAtual().nome==='Fúria'?2:1),vida:90,mesh});
   }
   if(ent.isPlayer){
-    shake=4;
+    shake=4;miraKick=6;
     if(net.online&&net.ws.readyState===1)net.ws.send(JSON.stringify({t:'tiro',x:Math.round(ent.x),y:Math.round(ent.y),ang:+ang.toFixed(2),arma:ent.weapons[ent.wslot]}));
   }
 }
@@ -1146,8 +1149,8 @@ function sincronizarMesh(e){
     e.mesh.userData.p1.rotation.z=sw;
     e.mesh.userData.p2.rotation.z=-sw;
     const swa=Math.sin(e.walkT)*Math.min(1,vel*0.9)*0.18;
-    e.mesh.userData.a1.rotation.z=-1.25+swa;
-    e.mesh.userData.a2.rotation.z=-1.15-swa;
+    e.mesh.userData.a1.rotation.z=-1.5+swa;
+    e.mesh.userData.a2.rotation.z=-1.45-swa;
   }
   const escala=e.weapons[e.wslot]==='sniper'?1.7:1;
   e.mesh.userData.arma.scale.x=escala;
@@ -1182,6 +1185,7 @@ function update(){
     p.x=Math.max(14,Math.min(WORLD.w-14,p.x));p.y=Math.max(14,Math.min(WORLD.h-14,p.y));
     p.hurt=Math.max(0,p.hurt-1);
     if(p.cd>0)p.cd--;
+    miraKick=Math.max(0,miraKick-0.5);
     if(puloCd>0)puloCd--;
     if(habDur>0){
       const ab=abilAtual();
@@ -1368,6 +1372,7 @@ function update(){
 function fim(venceu){
   running=false;
   document.getElementById('hab').style.display='none';
+  miraEl.style.display='none';
   registrarStats(venceu);
   const equipesVivas=new Set(ents.filter(e=>e.hp>0||e.derrubado).map(e=>e.team)).size;
   const colocacao=venceu?1:equipesVivas+1;
@@ -1788,10 +1793,10 @@ function missoesConta(){
 }
 function missaoProg(id,q){
   const n=contaAtual();if(!n)return;
-  const contas=contasCarregar();const c=contas[n];if(!c)return;
   missoesConta();
-  const p=MISSAO_POOL.find(x=>x.id===id);
-  const m=c.missoes.lista.find(x=>x.id===id);if(!m||m.prog>=p.meta)return;
+  const contas=contasCarregar();const c=contas[n];if(!c)return;
+  const p=MISSAO_POOL.find(x=>x.id===id);if(!p)return;
+  const m=(c.missoes&&c.missoes.lista?c.missoes.lista.find(x=>x.id===id):null);if(!m||m.prog>=p.meta)return;
   m.prog=Math.min(p.meta,m.prog+q);
   if(m.prog>=p.meta){
     c.moedas=(c.moedas||0)+m.recompensa;
