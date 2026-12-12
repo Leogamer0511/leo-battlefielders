@@ -36,7 +36,7 @@
   .overlay button:hover{filter:brightness(1.1);transform:scale(1.03)}
   .overlay button.secundario{background:rgba(255,255,255,.08);color:#f2e9cf;border:1px solid rgba(255,210,63,.4)}
   .overlay button.secundario:hover{background:rgba(255,210,63,.18)}
-  .lobby{background:linear-gradient(135deg,#0e0c07 0%,#1a1408 50%,#0e0c07 100%);padding:20px}
+  .lobby{background:linear-gradient(135deg,#0e0c07 0%,#1a1408 50%,#0e0c07 100%);padding:20px;overflow:auto;justify-content:flex-start}
   @keyframes flutuar{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.15)}}
   .lobby-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
   .glow{position:absolute;border-radius:50%;filter:blur(60px);opacity:.5}
@@ -55,7 +55,7 @@
   .conta-card input:focus{border-color:#ffd23f}
   .conta-msg{min-height:18px;font-size:13px;color:#aebcd6;text-align:center}
   .moedasTop{background:rgba(0,0,0,.4);border:1px solid rgba(255,210,63,.4);color:#ffd23f;font-weight:bold;font-size:14px;padding:8px 14px;border-radius:20px}
-  .logoImg{width:min(560px,86vw);z-index:2;position:relative;filter:drop-shadow(0 12px 26px rgba(0,0,0,.55))}
+  .logoImg{width:min(560px,86vw);max-height:min(300px,18vh);object-fit:contain;z-index:2;position:relative;filter:drop-shadow(0 12px 26px rgba(0,0,0,.55))}
   .avatar{overflow:hidden;cursor:pointer}
   .avatar img{width:100%;height:100%;object-fit:cover}
   .corLinha{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -88,7 +88,7 @@
   .skinBar button{cursor:pointer;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.4);color:#fff;font-size:16px;border-radius:10px;padding:6px 14px}
   .skinBar button:hover{background:rgba(255,255,255,.12)}
   #skinNome{font-weight:bold;font-size:18px;color:#ffd23f;letter-spacing:1px;min-width:130px;text-align:center}
-  .lobby-direita{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);border-right:none;border-radius:16px 0 0 16px;padding:14px 16px;max-height:92vh;overflow:auto}
+  .lobby-direita{z-index:2;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.55);border:none;border-top:1px solid rgba(255,255,255,.12);border-radius:0;padding:12px 16px;width:100%}
   .loja-grid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
   .skinCard{display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px;width:120px}
   .skinCard b{color:#fff;font-size:14px;letter-spacing:1px}
@@ -96,21 +96,28 @@
   .skinCard button{cursor:pointer;border:none;border-radius:8px;background:#ffd23f;color:#3a2200;font-weight:bold;font-size:12px;padding:6px 12px}
   .skinCard button:disabled{background:rgba(255,255,255,.15);color:#8fa0bd;cursor:default}
   .swatch{width:46px;height:46px;border-radius:50%;border:4px solid}
-  .logo{font-size:46px;margin:40px 0 0;font-weight:900;letter-spacing:2px;color:#fff;-webkit-text-stroke:3px #f0b429;paint-order:stroke fill;text-shadow:0 3px 0 #d99a00,0 6px 0 #a86e00,0 12px 26px rgba(255,190,40,.4);z-index:2;position:relative}
+  .logo{font-size:46px;margin:12px 0 0;font-weight:900;letter-spacing:2px;color:#fff;-webkit-text-stroke:3px #f0b429;paint-order:stroke fill;text-shadow:0 3px 0 #d99a00,0 6px 0 #a86e00,0 12px 26px rgba(255,190,40,.4);z-index:2;position:relative}
   .logo::before{content:'👑';display:block;font-size:38px;-webkit-text-stroke:0;text-shadow:none;margin-bottom:-4px;filter:drop-shadow(0 5px 12px rgba(255,190,40,.55))}
   .logo span{background:linear-gradient(180deg,#fff3c4,#ffc61a);-webkit-background-clip:text;background-clip:text;color:transparent}
   .slogan{color:#f2e9cf;margin:2px 0 12px;z-index:2;position:relative}
-  .modos{display:flex;gap:10px;z-index:2;flex-direction:column;position:relative}
-  .lobby-direita .lbtn{border-radius:0 10px 10px 0;border-right:none;background:rgba(255,255,255,.06);padding:10px 16px 10px 12px;align-self:stretch}
+  .modos{display:flex;gap:10px;z-index:2;flex-direction:row;position:relative}
+  .lobby-direita .lbtn{background:rgba(255,255,255,.06);padding:10px 16px;min-width:0;font-size:14px}
   .modo{width:150px;padding:12px 8px;border-radius:14px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);cursor:pointer;text-align:center;transition:.15s}
+  .lobby-direita .modo{width:auto;padding:8px 14px;display:flex;align-items:center;gap:8px;text-align:left}
+  .lobby-direita .modo-icone{font-size:20px}
+  .lobby-direita .modo-desc{display:none}
+  .lobby-direita .stats{margin:0;padding:6px 14px;font-size:13px}
   .modo:hover{transform:translateY(-4px);background:rgba(255,255,255,.1)}
   .modo.sel{border-color:#ffd23f;background:rgba(255,210,63,.12);box-shadow:0 0 24px rgba(255,210,63,.25)}
   .modo-icone{font-size:26px}
   .modo-nome{font-size:16px;font-weight:bold;color:#fff;margin:2px 0 2px;letter-spacing:1px}
   .modo-desc{font-size:11px;color:#9fb2cf}
   .stats{margin:2px 0 6px;color:#cfd8ff;font-size:15px;background:rgba(0,0,0,.25);padding:8px 22px;border-radius:20px;z-index:2;position:relative}
-  .botoes-lobby{display:flex;flex-direction:column;gap:10px;align-items:stretch;z-index:2;position:relative}
-  .botoes-lobby .lbtn{border-radius:0 10px 10px 0;border-right:none;background:rgba(255,255,255,.08);padding:11px 16px 11px 12px}
+  .botoes-lobby{display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;z-index:2;position:relative}
+  .botoes-lobby .lbtn{background:rgba(255,255,255,.08);padding:11px 16px}
+  .botoes-lobby button{margin:2px;min-width:0}
+  .botoes-lobby .jogar{font-size:18px;padding:11px 34px}
+  .botoes-lobby .online,.botoes-lobby .como{font-size:14px;padding:9px 18px}
   button.jogar{background:linear-gradient(180deg,#ffd23f,#f5a623);color:#3a2200;font-weight:bold;font-size:19px;padding:13px 46px;border:none;border-radius:12px;cursor:pointer;box-shadow:0 6px 0 #b97a00,0 10px 24px rgba(0,0,0,.4);letter-spacing:1px;min-width:0}
   button.jogar:hover{filter:brightness(1.08);transform:none}
   button.jogar:active{transform:translateY(4px);box-shadow:0 2px 0 #b97a00}
@@ -289,8 +296,8 @@
 </div>
 <div id="lideres" class="overlay" style="z-index:12">
   <div class="conta-card" style="width:min(560px,94vw)">
-    <h1 style="font-size:28px;margin:0">🏆 RANKING SEMANAL</h1>
-    <p class="slogan" style="margin:0">Abates desta semana — reseta todo domingo ⏰</p>
+    <h1 style="font-size:28px;margin:0">🏆 RANKING MENSAL</h1>
+    <p class="slogan" style="margin:0">Abates deste mês — reseta todo dia 1º ⏰</p>
     <div id="lideresLista" style="display:flex;flex-direction:column;gap:6px;width:100%;max-height:50vh;overflow:auto"></div>
     <button class="como" onclick="fecharLideres()">✖ FECHAR</button>
   </div>
@@ -307,6 +314,16 @@
     <h1 style="font-size:28px;margin:0">💃 EMOTES</h1>
     <div id="emotesGrid" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%"></div>
     <button class="como" onclick="fecharEmotes()">✖ FECHAR</button>
+  </div>
+</div>
+<div id="convite" class="overlay" style="z-index:13">
+  <div class="conta-card" style="width:min(430px,94vw)">
+    <h1 style="font-size:28px;margin:0">🎮 CONVITE DE PARTIDA</h1>
+    <p id="conviteTxt" style="color:#fff;font-size:16px;margin:6px 0"></p>
+    <div style="display:flex;gap:10px">
+      <button class="jogar" style="min-width:140px" onclick="responderConvite(true)">✔ SIM</button>
+      <button class="como" style="min-width:140px" onclick="responderConvite(false)">✖ NÃO</button>
+    </div>
   </div>
 </div>
 <div id="conta" class="overlay" style="z-index:11">
@@ -354,6 +371,7 @@
       </div>
       <button class="lbtn" onclick="abrirLoja()" style="margin-top:8px">🎨 TROCAR SKIN</button>
     </div>
+  </div>
     <div class="lobby-direita">
     <div class="modos">
     <div class="modo" data-modo="solo" onclick="selecionarModo('solo')"><div class="modo-icone">👤</div><div class="modo-nome">SOLO</div><div class="modo-desc">Você contra 20 inimigos</div></div>
@@ -364,13 +382,13 @@
     <div class="stats" id="lobbyStats"></div>
     <div class="botoes-lobby">
       <button class="jogar" onclick="iniciarPartida()">▶ INICIAR PARTIDA</button>
+      <button class="online" id="rankedBtn" onclick="toggleRanked()">🏅 RANQUEADO: OFF</button>
       <button class="online" onclick="conectarOnline()">🌐 JOGAR ONLINE</button>
       <button class="como" onclick="abrirLideres()">🏆 RANKING</button>
       <button class="como" id="somBtn" onclick="toggleSom()">🔊 SOM: LIGADO</button>
       <button class="como" onclick="mostrarAjuda()">❔ COMO JOGAR</button>
     </div>
     </div>
-  </div>
 </div>
 <div id="ajuda" class="overlay">
   <h1 style="font-size:38px">COMO JOGAR</h1>
@@ -391,6 +409,7 @@
     <tr><td>Ctrl</td><td>Agachar (mais precisão, mais lento)</td></tr>
     <tr><td>V</td><td>Entrar / sair do buggy 🚙 (e atropelar inimigos!)</td></tr>
     <tr><td>Botão direito</td><td>Zoom da luneta (só com a M82)</td></tr>
+    <tr><td>🏅 RANQUEADO</td><td>Ligue no lobby: inimigos mais fortes e RP em dobro (morreu cedo, perde RP!)</td></tr>
   </table>
   <p class="slogan">💡 Fique dentro da zona segura! Caixas bloqueiam balas — use como cobertura.</p>
   <p class="slogan">🎁 Procure os baús dourados: armas lendárias!</p>
@@ -535,6 +554,20 @@ function atualizarLobby(){
   const nt=document.getElementById('nickTxt');if(nt)nt.textContent=nick;
   document.getElementById('lobbyStats').innerHTML=`🏅 <span style="color:${t.cor};font-weight:bold">${t.nome}</span> (${(c&&c.rk)||0} RP) &nbsp;•&nbsp; 🏆 ${s.v} vitórias &nbsp;•&nbsp; 💀 ${s.a} abates &nbsp;•&nbsp; 🎮 ${s.p} partidas`;
 }
+let matchRanked=false;
+let ranked=localStorage.getItem('bf_ranked')==='1';
+function toggleRanked(){
+  ranked=!ranked;localStorage.setItem('bf_ranked',ranked?'1':'0');
+  atualizarBtnRanked();
+}
+function atualizarBtnRanked(){
+  const b=document.getElementById('rankedBtn');if(b)b.textContent=ranked?'🏅 RANQUEADO: LIGADO':'🏅 RANQUEADO: OFF';
+}
+function rpDelta(venceu){
+  if(!matchRanked)return venceu?30:(kills>=5?10:(kills>=2?6:2));
+  return venceu?60:(kills>=5?12:(kills>=2?6:-10));
+}
+atualizarBtnRanked();
 function selecionarModo(m){
   modoSel=m;localStorage.setItem('bf_modo',m);
   document.querySelectorAll('.modo').forEach(el=>el.classList.toggle('sel',el.dataset.modo===m));
@@ -761,10 +794,10 @@ function registrarStats(venceu){
       c.moedas=(c.moedas||0)+kills*10+(venceu?100:0);c.passPts=(c.passPts||0)+1+kills;
       c.hsT=(c.hsT||0)+matchHs;c.bausT=(c.bausT||0)+matchBaus;
       const antes=tierDe(c.rk||0).nome;
-      c.rk=(c.rk||0)+(venceu?30:(kills>=5?10:(kills>=2?6:2)));
+      c.rk=Math.max(0,(c.rk||0)+rpDelta(venceu));
       const depois=tierDe(c.rk).nome;
       if(depois!==antes){c.moedas=(c.moedas||0)+150;setTimeout(()=>toastLobby('🏅 Subiu para '+depois+' no RANQUEADO! +150 🪙'),1200)}
-      const wk=Math.floor(Date.now()/604800000);
+      const wk=Math.floor(Date.now()/2592000000);
       if(!c.lk||c.lk.wk!==wk)c.lk={wk,k:0};
       c.lk.k=(c.lk.k||0)+kills;
       conqConferir(c,'v1',venceu);conqConferir(c,'k10',kills>=10);
@@ -859,7 +892,7 @@ function bannerAbate(txt,hs){
 }
 
 function novoJogo(m){
-  mode=m;
+  mode=m;matchRanked=ranked;
   const cfg=MODOS[m];
   mapaAtual=escolherMapa();OBST=mapaAtual.obst;
   teamSize=cfg.aliados+1; enemyTeams=cfg.grupos;
@@ -884,8 +917,9 @@ function novoJogo(m){
     const base=posLivre(20);
     for(let i=0;i<teamSize;i++){
       const e=criarEnt(base.x+(Math.random()-.5)*70,base.y+(Math.random()-.5)*70,g+1,false);
-      e.weapons=[COMUNS[Math.floor(Math.random()*COMUNS.length)]];
-      e.armadura=Math.random()<0.25?40:0;
+      const poolR=matchRanked?COMUNS.filter(k=>k!=='pistola'):COMUNS;
+      e.weapons=[poolR[Math.floor(Math.random()*poolR.length)]];
+      e.armadura=Math.random()<(matchRanked?0.5:0.25)?40:0;
       ents.push(e);
     }
   }
@@ -1273,8 +1307,9 @@ function fim(venceu){
   const total=enemyTeams+1;
   document.getElementById('otitle').textContent=venceu?(espec?'🏆 SEU TIME VENCEU!':'🏆 VITÓRIA!'):(espec?'☠️ SEU TIME FOI ELIMINADO':'☠️ VOCÊ MORREU');
   document.getElementById('otitle').style.color=venceu?'#ffd23f':'#ff5b68';
+  const rp=rpDelta(venceu);
   document.getElementById('ostats').textContent=
-    `${kills} abates • #${colocacao} de ${total} equipes • modo ${mode==='solo'?'Solo':mode==='duos'?'Duplas':'Squads'}`;
+    `${kills} abates • #${colocacao} de ${total} equipes • modo ${mode==='solo'?'Solo':mode==='duos'?'Duplas':'Squads'}`+(matchRanked?` • 🏅 RANQUEADO ${rp>=0?'+':''}${rp} RP`:'');
   const mvp=[...ents].sort((a,b)=>(b.kb||0)-(a.kb||0))[0];
   const mv=document.getElementById('omvp');
   if(mv)mv.textContent=(mvp&&mvp.kb>0)?('⭐ MVP: '+mvp.nick+' — '+mvp.kb+' abate'+(mvp.kb>1?'s':'')):'';
@@ -1675,7 +1710,8 @@ function linhaJogador(nick,modo){
     else{btn.textContent='＋';btn.onclick=()=>adicionarAmigo(nick)}
     d.append(btn);
   }else{
-    btn.textContent='✉';btn.title='Convidar para a partida';btn.onclick=()=>convidarAmigo(nick);
+    if(convitesEnviados[nick]){btn.textContent='⏳';btn.disabled=true;btn.title='Convite pendente...'}
+    else{btn.textContent='✉';btn.title='Convidar para a partida';btn.onclick=()=>convidarAmigo(nick)}
     const rm=document.createElement('button');rm.textContent='✖';rm.title='Remover amigo';rm.onclick=()=>removerAmigo(nick);
     d.append(btn,rm);
   }
@@ -1717,7 +1753,54 @@ function removerAmigo(nick){
   contasSalvar(contas);
   renderAmigos();renderBusca(document.getElementById('amigoNick').value);
 }
-function convidarAmigo(nick){toastLobby('✉️ Convite enviado para '+nick+'! 🎮')}
+let convitesEnviados={},conviteAtual=null;
+function convidarAmigo(nick){
+  const n=contaAtual();
+  if(!n){toastLobby('⚠️ Entre com uma conta primeiro!');return}
+  if(convitesEnviados[nick]){toastLobby('⏳ Já tem um convite pendente para '+nick);return}
+  toastLobby('✉️ Convite enviado para '+nick+'! 🎮');
+  convitesEnviados[nick]=true;renderAmigos();
+  setTimeout(()=>{
+    delete convitesEnviados[nick];
+    if(!contaAtual())return;
+    if(Math.random()<0.75)toastLobby('✅ '+nick+' aceitou seu convite! Bora jogar! 🎮');
+    else toastLobby('😔 '+nick+' não pôde aceitar seu convite agora');
+    renderAmigos();
+  },3000+Math.random()*5000);
+}
+function convitesIniciar(){
+  setInterval(()=>{
+    if(running||conviteAtual)return;
+    const menu=document.getElementById('menu');
+    if(!menu||menu.style.display==='none')return;
+    if(Math.random()<0.12)receberConvite();
+  },20000);
+}
+function receberConvite(){
+  const n=contaAtual();if(!n)return;
+  const am=amigosConta();
+  const quem=(am.length&&Math.random()<0.6)?am[Math.floor(Math.random()*am.length)]:NICKS[Math.floor(Math.random()*NICKS.length)];
+  const ms=['solo','duos','squads'];
+  const modo=ms[Math.floor(Math.random()*3)];
+  const mapa=MAPAS[Math.floor(Math.random()*MAPAS.length)].nome;
+  conviteAtual={nick:quem,modo,mapa};
+  document.getElementById('conviteTxt').textContent=quem+' convidou você para uma partida ('+(modo==='solo'?'Solo':modo==='duos'?'Duplas':'Squads')+' • '+mapa+')';
+  document.getElementById('convite').style.display='flex';
+  toastLobby('✉️ '+quem+' te convidou para jogar!');
+}
+function responderConvite(ok){
+  if(!conviteAtual)return;
+  const c=conviteAtual;conviteAtual=null;
+  document.getElementById('convite').style.display='none';
+  if(!ok){toastLobby('❌ Você recusou o convite de '+c.nick);return}
+  toastLobby('🎮 Entrando na partida de '+c.nick+'!');
+  modoSel=c.modo;localStorage.setItem('bf_modo',c.modo);
+  document.querySelectorAll('.modo').forEach(el=>el.classList.toggle('sel',el.dataset.modo===c.modo));
+  const idx=MAPAS.findIndex(m=>m.nome===c.mapa);
+  if(idx>=0){mapaSel=String(idx);localStorage.setItem('bf_mapa',mapaSel);atualizarBtnMapa()}
+  iniciarPartida();
+}
+convitesIniciar();
 document.getElementById('amigoNick').addEventListener('keydown',e=>{if(e.key==='Enter')procurarJogadores()});
 // ===== AVATAR =====
 const CORES_ROUPA=['#4cc9f0','#ff5b68','#b366ff','#7dff5b','#ffd23f','#e8eefc','#ff9a3f','#3ddc63','#23262e','#8a5a1e'];
@@ -2145,13 +2228,13 @@ function sairClan(){
   const contas=contasCarregar();
   if(contas[n].cla){delete contas[n].cla;contasSalvar(contas);renderClan();atualizarLobby();toastLobby('Você saiu do clã')}
 }
-// ===== RANKING SEMANAL =====
+// ===== RANKING MENSAL =====
 function abrirLideres(){document.getElementById('lideres').style.display='flex';renderLideres()}
 function fecharLideres(){document.getElementById('lideres').style.display='none'}
 function renderLideres(){
   const el=document.getElementById('lideresLista');
   const contas=contasCarregar();
-  const wk=Math.floor(Date.now()/604800000);
+  const wk=Math.floor(Date.now()/2592000000);
   const lista=Object.keys(contas)
     .map(k=>({nick:k,k:(contas[k].lk&&contas[k].lk.wk===wk?contas[k].lk.k:0),rk:contas[k].rk||0}))
     .sort((a,b)=>b.k-a.k||b.rk-a.rk).slice(0,10);
@@ -2160,8 +2243,8 @@ function renderLideres(){
     const cla=(contas[p.nick].cla&&contas[p.nick].cla.tag)?'['+contas[p.nick].cla.tag+'] ':'';
     return '<div style="display:flex;justify-content:space-between;gap:10px;background:rgba(255,255,255,.05);border:1px solid '+(i===0?'#ffd23f':'rgba(255,255,255,.12)')+';border-radius:8px;padding:8px 12px">'
       +'<span style="color:#fff;font-weight:bold">'+(i+1)+'º '+cla+p.nick+'</span>'
-      +'<span><span style="color:'+t.cor+'">'+t.nome+'</span> — 💀 '+p.k+' na semana</span></div>';
-  }).join(''):'<p class="slogan">Ninguém pontuou ainda esta semana!</p>';
+      +'<span><span style="color:'+t.cor+'">'+t.nome+'</span> — 💀 '+p.k+' no mês</span></div>';
+  }).join(''):'<p class="slogan">Ninguém pontuou ainda este mês!</p>';
 }
 // ===== CONQUISTAS =====
 function abrirConq(){document.getElementById('conquistas').style.display='flex';renderConq()}
@@ -2197,7 +2280,7 @@ function usarEmote(em){
   fecharEmotes();
 }
 function novoJogoOnline(m){
-  mode='online';
+  mode='online';matchRanked=false;
   spawnSel=null;flutuantes=[];
   mapaAtual=MAPAS[0];OBST=MAPAS[0].obst;
   ents=[];bullets=[];loot=[];walls=[];baus=[];espec=null;kills=0;shake=0;healing=0;running=true;
