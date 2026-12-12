@@ -285,6 +285,7 @@
     <tr><td>1 / 2 / 3</td><td>Trocar de arma</td></tr>
     <tr><td>Q ou E</td><td>Usar kit médico</td></tr>
     <tr><td>F</td><td>Implantar parede de gel</td></tr>
+    <tr><td>Espaço</td><td>Pular por cima de obstáculos</td></tr>
     <tr><td>Enter</td><td>Abrir chat (Enter envia, Esc fecha)</td></tr>
   </table>
   <p class="slogan">💡 Fique dentro da zona segura! Caixas bloqueiam balas — use como cobertura.</p>
@@ -427,6 +428,7 @@ onkeydown=e=>{
     if(k==='1'||k==='2'||k==='3'){const i=+k-1;if(player.weapons[i]){player.wslot=i;flash('🔫 '+WEAPONS[player.weapons[i]].nome)}}
     if((k==='q'||k==='e')&&player.kits>0&&player.hp<100&&healing===0)healing=120;
     if(k==='f')soltarParede();
+    if(k===' '&&pulo===0&&puloCd===0&&player.hp>0){pulo=32;puloCd=110;healing=0;flash('🦘 Pulo!')}
     if(k==='enter')abrirChat();
     if(k==='escape'&&net.online)encerrarOnline('🔌 Você saiu da partida');
   }
@@ -791,6 +793,7 @@ function flash(txt){
   el.textContent=txt;el.style.display='block';toastTimer=90;
 }
 let kbTimer=null;
+let pulo=0,puloCd=0;
 function bannerAbate(txt,hs){
   const b=document.getElementById('killBanner');
   const t=document.getElementById('kbTxt');
@@ -955,7 +958,8 @@ function dano(alvo,q,dono,hs){
 function alvosDe(b){return ents.filter(e=>e.hp>0&&e.team!==b.team)}
 
 function sincronizarMesh(e){
-  e.mesh.position.set(e.x,0,e.y);
+  const alt=(e.isPlayer&&pulo>0)?Math.sin((1-pulo/32)*Math.PI):0;
+  e.mesh.position.set(e.x,alt*26,e.y);
   e.mesh.rotation.y=-e.ang;
   const vel=Math.hypot(e.x-(e.px||e.x),e.y-(e.py||e.y));
   e.px=e.x;e.py=e.y;
@@ -992,11 +996,13 @@ function update(){
     let dx=(KEY['d']?1:0)-(KEY['a']?1:0), dy=(KEY['s']?1:0)-(KEY['w']?1:0);
     if(dx&&dy){dx*=0.707;dy*=0.707}
     const nx=p.x+dx*PLR_SPD,ny=p.y+dy*PLR_SPD;
-    if(!colideTudo(nx,p.y,14))p.x=nx;
-    if(!colideTudo(p.x,ny,14))p.y=ny;
+    if(pulo>0||!colideTudo(nx,p.y,14))p.x=nx;
+    if(pulo>0||!colideTudo(p.x,ny,14))p.y=ny;
     p.x=Math.max(14,Math.min(WORLD.w-14,p.x));p.y=Math.max(14,Math.min(WORLD.h-14,p.y));
     p.hurt=Math.max(0,p.hurt-1);
     if(p.cd>0)p.cd--;
+    if(puloCd>0)puloCd--;
+    if(pulo>0){pulo--;if(pulo===0&&colideTudo(p.x,p.y,14))pulo=2}
     if(MOUSE.down&&p.cd===0){disparar(p,p.ang);healing=0}
     for(let i=loot.length-1;i>=0;i--){
       const l=loot[i];

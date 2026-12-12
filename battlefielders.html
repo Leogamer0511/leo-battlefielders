@@ -280,6 +280,7 @@
     <tr><td>1 / 2 / 3</td><td>Trocar de arma</td></tr>
     <tr><td>Q ou E</td><td>Usar kit médico</td></tr>
     <tr><td>F</td><td>Implantar parede de gel</td></tr>
+    <tr><td>Espaço</td><td>Pular por cima de obstáculos</td></tr>
     <tr><td>Enter</td><td>Abrir chat (Enter envia, Esc fecha)</td></tr>
   </table>
   <p class="slogan">💡 Fique dentro da zona segura! Caixas bloqueiam balas — use como cobertura.</p>
@@ -346,6 +347,7 @@ onkeydown=e=>{
     if(k==='1'||k==='2'||k==='3'){const i=+k-1;if(player.weapons[i]){player.wslot=i;flash('🔫 '+WEAPONS[player.weapons[i]].nome)}}
     if((k==='q'||k==='e')&&player.kits>0&&player.hp<100&&healing===0)healing=120;
     if(k==='f')soltarParede();
+    if(k===' '&&pulo===0&&puloCd===0&&player.hp>0){pulo=32;puloCd=110;healing=0;flash('🦘 Pulo!')}
     if(k==='enter')abrirChat();
     if(k==='escape'&&net.online)encerrarOnline('🔌 Você saiu da partida');
   }
@@ -644,6 +646,7 @@ function flash(txt){
   el.textContent=txt;el.style.display='block';toastTimer=90;
 }
 let kbTimer=null;
+let pulo=0,puloCd=0;
 function bannerAbate(txt,hs){
   const b=document.getElementById('killBanner');
   const t=document.getElementById('kbTxt');
@@ -768,12 +771,14 @@ function update(){
     let dx=(KEY['d']?1:0)-(KEY['a']?1:0), dy=(KEY['s']?1:0)-(KEY['w']?1:0);
     if(dx&&dy){dx*=0.707;dy*=0.707}
     const nx=p.x+dx*PLR_SPD,ny=p.y+dy*PLR_SPD;
-    if(!colideTudo(nx,p.y,14))p.x=nx;
-    if(!colideTudo(p.x,ny,14))p.y=ny;
+    if(pulo>0||!colideTudo(nx,p.y,14))p.x=nx;
+    if(pulo>0||!colideTudo(p.x,ny,14))p.y=ny;
     p.x=Math.max(14,Math.min(W-14,p.x));p.y=Math.max(14,Math.min(H-14,p.y));
     p.ang=Math.atan2(MOUSE.y-p.y,MOUSE.x-p.x);
     p.hurt=Math.max(0,p.hurt-1);
     if(p.cd>0)p.cd--;
+    if(puloCd>0)puloCd--;
+    if(pulo>0){pulo--;if(pulo===0&&colideTudo(p.x,p.y,14))pulo=2}
     if(MOUSE.down&&p.cd===0){disparar(p,p.ang);healing=0}
     // coletar loot
     for(let i=loot.length-1;i>=0;i--){
@@ -1054,7 +1059,9 @@ function desenharMinimapa(){
   ctx.restore();
 }
 function desenharLutador(p,cor){
-  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.ang);
+  const alt=(p.isPlayer&&pulo>0)?Math.sin((1-pulo/32)*Math.PI):0;
+  if(alt>0){ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(p.x,p.y+p.r*0.6,p.r*(1+alt*0.3),p.r*0.5*(1+alt*0.3),0,0,6.29);ctx.fill()}
+  ctx.save();ctx.translate(p.x,p.y-alt*16);ctx.rotate(p.ang);ctx.scale(1+alt*0.18,1+alt*0.18);
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.arc(2,3,p.r,0,6.29);ctx.fill();
   ctx.fillStyle=p.hurt>0?'#fff':cor;ctx.beginPath();ctx.arc(0,0,p.r,0,6.29);ctx.fill();
   const w=WEAPONS[p.weapons[p.wslot]];
@@ -1062,9 +1069,9 @@ function desenharLutador(p,cor){
   const comp=p.weapons[p.wslot]==='sniper'?22:16;
   ctx.fillRect(p.r-4,-2.5,comp,5);
   ctx.restore();
-  ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(p.x-16,p.y-p.r-10,32,5);
-  ctx.fillStyle=p.hp>40?'#3ddc63':'#ff5b68';ctx.fillRect(p.x-16,p.y-p.r-10,32*Math.max(0,p.hp)/100,5);
-  if(p.armadura>0){ctx.fillStyle='#4cc9f0';ctx.fillRect(p.x-16,p.y-p.r-4,32*Math.min(100,p.armadura)/100,3)}
+  ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(p.x-16,p.y-p.r-10-alt*16,32,5);
+  ctx.fillStyle=p.hp>40?'#3ddc63':'#ff5b68';ctx.fillRect(p.x-16,p.y-p.r-10-alt*16,32*Math.max(0,p.hp)/100,5);
+  if(p.armadura>0){ctx.fillStyle='#4cc9f0';ctx.fillRect(p.x-16,p.y-p.r-4-alt*16,32*Math.min(100,p.armadura)/100,3)}
   if(!p.isPlayer){
     ctx.font='11px Arial';ctx.textAlign='center';
     ctx.fillStyle=p.team===0?'#3ddc63':'#ff9aa5';
