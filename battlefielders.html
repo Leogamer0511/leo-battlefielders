@@ -2247,17 +2247,92 @@ function abrirClan(){document.getElementById('clan').style.display='flex';render
 function fecharClan(){document.getElementById('clan').style.display='none'}
 function renderClan(){
   const el=document.getElementById('clanInfo');
-  const n=contaAtual();const c=n&&contasCarregar()[n];
-  if(!c){el.innerHTML='<p class="slogan">Entre com uma conta para ter um clã!</p>';return}
-  if(!c.cla){el.innerHTML='<p class="slogan">Você não tem clã ainda. Crie o seu!</p>';return}
-  const contas=contasCarregar();
-  const membros=Object.keys(contas)
-    .filter(k=>contas[k].cla&&contas[k].cla.tag===c.cla.tag)
-    .map(k=>({nick:k,ab:(contas[k].stats&&contas[k].stats.a)||0}))
-    .sort((a,b)=>b.ab-a.ab);
-  el.innerHTML='<p style="color:#ffd23f;font-weight:bold;font-size:20px;margin:4px">['+c.cla.tag+'] '+c.cla.nome+'</p>'
-    +'<p class="slogan" style="margin:0">'+membros.length+' membro'+(membros.length>1?'s':'')+' — por abates:</p>'
-    +'<div style="text-align:left;font-size:14px">'+membros.map((m,i)=>(i+1)+'. <b style="color:#fff">'+m.nick+'</b> — 💀 '+m.ab).join('<br>')+'</div>';
+  el.innerHTML='';
+  const n=contaAtual();const contas=contasCarregar();const c=n&&contas[n];
+  if(!c){
+    el.textContent='Entre com uma conta para ter um clã!';
+    el.className='slogan';
+    return;
+  }
+  el.className='';
+  if(!c.cla){
+    const msg=document.createElement('p');msg.className='slogan';msg.textContent='Você não tem clã ainda. Crie o seu ou aceite um convite!';
+    el.appendChild(msg);
+  }else{
+    const membros=Object.keys(contas)
+      .filter(k=>contas[k].cla&&contas[k].cla.tag===c.cla.tag)
+      .map(k=>({nick:k,ab:(contas[k].stats&&contas[k].stats.a)||0}))
+      .sort((a,b)=>b.ab-a.ab);
+    const titulo=document.createElement('p');titulo.style.cssText='color:#ffd23f;font-weight:bold;font-size:20px;margin:4px';
+    titulo.textContent='['+c.cla.tag+'] '+c.cla.nome;el.appendChild(titulo);
+    const total=document.createElement('p');total.className='slogan';total.style.margin='0';
+    total.textContent=membros.length+' membro'+(membros.length>1?'s':'')+' — por abates:';el.appendChild(total);
+    const lista=document.createElement('div');lista.style.cssText='text-align:left;font-size:14px';
+    membros.forEach((m,i)=>{
+      const linha=document.createElement('div');
+      linha.appendChild(document.createTextNode((i+1)+'. '));
+      const nick=document.createElement('b');nick.style.color='#fff';nick.textContent=m.nick;linha.appendChild(nick);
+      linha.appendChild(document.createTextNode(' — 💀 '+m.ab));lista.appendChild(linha);
+    });
+    el.appendChild(lista);
+  }
+  renderConvitesClan(el,n,c,contas);
+}
+function renderConvitesClan(el,n,c,contas){
+  const recebidos=contas[n].convitesClan||[];
+  if(recebidos.length){
+    const titulo=document.createElement('p');titulo.className='amigosSec';titulo.textContent='CONVITES RECEBIDOS';el.appendChild(titulo);
+    recebidos.forEach((convite,i)=>{
+      const linha=document.createElement('div');linha.className='amigo';linha.style.flexWrap='wrap';
+      const texto=document.createElement('span');texto.style.flex='1';texto.textContent=convite.de+' convidou você para o clã ['+convite.tag+'] '+convite.nome;linha.appendChild(texto);
+      const aceitar=document.createElement('button');aceitar.className='jogar';aceitar.textContent='✔';aceitar.title='Aceitar convite';aceitar.onclick=()=>responderConviteClan(i,true);linha.appendChild(aceitar);
+      const recusar=document.createElement('button');recusar.className='como';recusar.textContent='✖';recusar.title='Recusar convite';recusar.onclick=()=>responderConviteClan(i,false);linha.appendChild(recusar);
+      el.appendChild(linha);
+    });
+  }
+  if(!c.cla)return;
+  const titulo=document.createElement('p');titulo.className='amigosSec';titulo.textContent='CONVIDAR AMIGOS PARA O CLÃ';el.appendChild(titulo);
+  const amigos=(contas[n].amigos||[]).filter(nick=>contas[nick]&&nick!==n);
+  if(!amigos.length){
+    const msg=document.createElement('p');msg.className='slogan';msg.textContent='Adicione amigos que tenham uma conta neste navegador para convidá-los.';el.appendChild(msg);
+    return;
+  }
+  amigos.forEach(nick=>{
+    const alvo=contas[nick],convites=alvo.convitesClan||[];
+    const jaMembro=alvo.cla&&alvo.cla.tag===c.cla.tag;
+    const pendente=convites.some(convite=>convite.de===n&&convite.tag===c.cla.tag);
+    const linha=document.createElement('div');linha.className='amigo';
+    const nome=document.createElement('b');nome.textContent=nick;linha.appendChild(nome);
+    const botao=document.createElement('button');botao.className='como';
+    botao.disabled=Boolean(jaMembro||alvo.cla||pendente);
+    botao.textContent=jaMembro?'✓ No clã':alvo.cla?'Já tem clã':pendente?'⏳ Pendente':'✉ Convidar';
+    botao.onclick=()=>enviarConviteClan(nick);linha.appendChild(botao);el.appendChild(linha);
+  });
+}
+function enviarConviteClan(nick){
+  const n=contaAtual();if(!n)return;
+  const contas=contasCarregar(),c=contas[n],alvo=contas[nick];
+  if(!c||!c.cla||!alvo||!(c.amigos||[]).includes(nick)){toastLobby('❌ Não foi possível enviar o convite');return}
+  if(alvo.cla){toastLobby('👥 '+nick+' já está em um clã');return}
+  alvo.convitesClan=alvo.convitesClan||[];
+  if(alvo.convitesClan.some(convite=>convite.de===n&&convite.tag===c.cla.tag)){toastLobby('⏳ Já existe um convite pendente para '+nick);return}
+  alvo.convitesClan.push({de:n,tag:c.cla.tag,nome:c.cla.nome});
+  contasSalvar(contas);renderClan();toastLobby('✉️ Convite para ['+c.cla.tag+'] enviado para '+nick+'!');
+}
+function responderConviteClan(indice,aceitar){
+  const n=contaAtual();if(!n)return;
+  const contas=contasCarregar(),c=contas[n],convites=c&&c.convitesClan||[];
+  const convite=convites[indice];if(!convite)return;
+  if(!aceitar){
+    convites.splice(indice,1);contasSalvar(contas);renderClan();toastLobby('Convite de '+convite.de+' recusado');return;
+  }
+  if(c.cla){toastLobby('🚪 Saia do seu clã atual antes de aceitar outro convite');return}
+  const lider=contas[convite.de];
+  if(!lider||!lider.cla||lider.cla.tag!==convite.tag||lider.cla.nome!==convite.nome){
+    convites.splice(indice,1);contasSalvar(contas);renderClan();toastLobby('❌ Esse convite não é mais válido');return;
+  }
+  c.cla={tag:lider.cla.tag,nome:lider.cla.nome};c.convitesClan=[];
+  contasSalvar(contas);renderClan();atualizarLobby();toastLobby('🛡️ Você entrou no clã ['+c.cla.tag+'] '+c.cla.nome+'!');
 }
 function salvarClan(){
   const n=contaAtual();if(!n)return;
