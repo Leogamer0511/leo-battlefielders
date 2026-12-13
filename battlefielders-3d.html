@@ -1071,23 +1071,23 @@ function criarMesh(cor,corCalca,wcor,genero='m'){
   const cabeca=new THREE.Mesh(new THREE.SphereGeometry(5.1,20,16),matPele);cabeca.position.y=34;g.add(cabeca);
   g.userData.cabeca=cabeca;
 
-  // Olhos (branco + pupila)
-  const olhoBrancoG=new THREE.SphereGeometry(0.9,10,8);
-  const olho1=new THREE.Mesh(olhoBrancoG,matBranco);olho1.position.set(4.5,35.1,1.6);g.add(olho1);
-  const olho2=new THREE.Mesh(olhoBrancoG,matBranco);olho2.position.set(4.5,35.1,-1.6);g.add(olho2);
-  const pupilaG=new THREE.SphereGeometry(0.42,8,6);
-  const pup1=new THREE.Mesh(pupilaG,matPupila);pup1.position.set(4.85,35.1,1.6);olho1.add(pup1);
-  const pup2=new THREE.Mesh(pupilaG,matPupila);pup2.position.set(4.85,35.1,-1.6);olho2.add(pup2);
+  // Olhos (branco + pupila) - posicionados corretamente na cara
+  const olhoBrancoG=new THREE.SphereGeometry(0.85,10,8);
+  const olho1=new THREE.Mesh(olhoBrancoG,matBranco);olho1.position.set(4.7,33.6,1.5);g.add(olho1);
+  const olho2=new THREE.Mesh(olhoBrancoG,matBranco);olho2.position.set(4.7,33.6,-1.5);g.add(olho2);
+  const pupilaG=new THREE.SphereGeometry(0.4,8,6);
+  const pup1=new THREE.Mesh(pupilaG,matPupila);pup1.position.set(0.35,0,0);olho1.add(pup1);
+  const pup2=new THREE.Mesh(pupilaG,matPupila);pup2.position.set(0.35,0,0);olho2.add(pup2);
   g.userData.olhos=[olho1,olho2];
 
   // Sobrancelhas
-  const sobG=new THREE.BoxGeometry(1.6,0.22,0.4);
-  const sob1=new THREE.Mesh(sobG,matEscuro);sob1.position.set(4.3,36.3,1.7);sob1.rotation.z=-0.15;g.add(sob1);
-  const sob2=new THREE.Mesh(sobG,matEscuro);sob2.position.set(4.3,36.3,-1.7);sob2.rotation.z=0.15;g.add(sob2);
+  const sobG=new THREE.BoxGeometry(1.5,0.2,0.35);
+  const sob1=new THREE.Mesh(sobG,matEscuro);sob1.position.set(4.5,34.6,1.55);sob1.rotation.z=-0.1;g.add(sob1);
+  const sob2=new THREE.Mesh(sobG,matEscuro);sob2.position.set(4.5,34.6,-1.55);sob2.rotation.z=0.1;g.add(sob2);
   g.userData.sobrancelhas=[sob1,sob2];
 
   // Boca
-  const boca=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.35,0.3),matEscuro);boca.position.set(4.6,32.6,0);g.add(boca);
+  const boca=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.32,0.25),matEscuro);boca.position.set(4.75,32.2,0);g.add(boca);
   g.userData.boca=boca;
 
   // Cabelo
@@ -1099,8 +1099,8 @@ function criarMesh(cor,corCalca,wcor,genero='m'){
   }
 
   // Gorro / boné
-  const gorro=new THREE.Mesh(new THREE.SphereGeometry(5.4,16,10,0,Math.PI*2,0,Math.PI/2),matCorpo);gorro.position.y=34.2;g.add(gorro);
-  const aba=new THREE.Mesh(new THREE.BoxGeometry(5.5,0.9,6.5),matCorpo);aba.position.set(6,34.6,0);g.add(aba);
+  const gorro=new THREE.Mesh(new THREE.SphereGeometry(5.35,16,10,0,Math.PI*2,0,Math.PI/2.1),matCorpo);gorro.position.y=35.0;g.add(gorro);
+  const aba=new THREE.Mesh(new THREE.BoxGeometry(5.2,0.8,6.2),matCorpo);aba.position.set(5.8,35.2,0);g.add(aba);
 
   // Braços
   const ag=new THREE.CapsuleGeometry(1.7,9,4,10);
