@@ -96,6 +96,7 @@ As duas versões abrem com um lobby estilo Free Fire, com o **personagem no cent
 - **Cards de modo** à direita: Solo, Duplas e Squads (o modo escolhido fica salvo)
 - **Conta sem e-mail**: entre com **nick + senha** — nick novo cria a conta na hora; senha protege o nick e é opcional
 - **Multi-contas**: botão ⏏ Sair no topo do lobby para trocar de conta; cada conta tem **estatísticas próprias** (vitórias, abates, partidas)
+- **Convites de clã**: convide amigos para o seu clã e aceite ou recuse convites recebidos; como as contas são locais, isso funciona entre perfis salvos no mesmo navegador/dispositivo
 - Botão **INICIAR PARTIDA** e painel **COMO JOGAR** com os controles
 - **Moedas e skins ficam salvos** junto com a conta (por dispositivo)
 
