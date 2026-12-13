@@ -404,6 +404,11 @@
         <span id="btnBone">🧢 Nenhum</span>
         <button onclick="trocarBone(1)">▶</button>
       </div>
+      <div class="skinBar" style="margin-top:4px">
+        <button onclick="trocarMochila(-1)">◀</button>
+        <span id="btnMochila">🎒 Nenhuma</span>
+        <button onclick="trocarMochila(1)">▶</button>
+      </div>
       <button class="lbtn" onclick="abrirLoja()" style="margin-top:8px">🎨 TROCAR SKIN</button>
     </div>
   </div>
@@ -1049,7 +1054,7 @@ function soltarParede(){
   }
 }
 
-function criarMesh(cor,corCalca,wcor,genero='m',cabeloId='curto',roupaId='padrao',oculosId='nenhum',boneId='nenhum'){
+function criarMesh(cor,corCalca,wcor,genero='m',cabeloId='curto',roupaId='padrao',oculosId='nenhum',boneId='nenhum',mochilaId='nenhuma'){
   const g=new THREE.Group();
   const isFem=genero==='f';
   const roupa=ROUPAS.find(r=>r.id===roupaId)||ROUPAS[0];
@@ -1191,6 +1196,27 @@ function criarMesh(cor,corCalca,wcor,genero='m',cabeloId='curto',roupaId='padrao
     }
   }
 
+  // Mochila
+  if(mochilaId&&mochilaId!=='nenhuma'){
+    const matMoch=new THREE.MeshLambertMaterial({color:0x2a3a4a});
+    const matAlca=new THREE.MeshLambertMaterial({color:0x1a1a1a});
+    let larg=6, alt=8, prof=4, y=22;
+    if(mochilaId==='pequena'){larg=4.5;alt=6;prof=3;y=23;}
+    else if(mochilaId==='media'){larg=6;alt=8;prof=4;y=22;}
+    else if(mochilaId==='grande'){larg=7.5;alt=11;prof=5;y=21;}
+    else if(mochilaId==='tatica'){larg=7;alt=9;prof=4.5;y=22;}
+    else if(mochilaId==='escolar'){larg=5.5;alt=7.5;prof=3.5;y=22.5;}
+    const corpo=new THREE.Mesh(new THREE.BoxGeometry(larg,alt,prof),matMoch);
+    corpo.position.set(-1.5,y,0);g.add(corpo);
+    // Alças
+    const alca1=new THREE.Mesh(new THREE.BoxGeometry(0.6,alt*0.7,0.8),matAlca);alca1.position.set(1.2,y+1,1.8);g.add(alca1);
+    const alca2=new THREE.Mesh(new THREE.BoxGeometry(0.6,alt*0.7,0.8),matAlca);alca2.position.set(1.2,y+1,-1.8);g.add(alca2);
+    // Bolso frontal (tática / grande)
+    if(mochilaId==='tatica'||mochilaId==='grande'){
+      const bolso=new THREE.Mesh(new THREE.BoxGeometry(larg*0.7,alt*0.35,1.2),matMoch);bolso.position.set(-1.5,y-1,prof/2+0.5);g.add(bolso);
+    }
+  }
+
   // Braços
   const ag=new THREE.CapsuleGeometry(1.7,9,4,10);
   const UP=new THREE.Vector3(0,1,0);
@@ -1268,7 +1294,7 @@ function criarEnt(x,y,team,isPlayer){
   const coresJ=isPlayer?coresJogador():null;
   const cor=isPlayer?parseInt(coresJ.c1.slice(1),16):(team===0?0x3ddc63:0xff5b68);
   const genero=isPlayer?generoAtual():(Math.random()<0.45?'f':'m');
-  const mesh=criarMesh(cor,isPlayer?parseInt(coresJ.c2.slice(1),16):null,isPlayer?wskinHex():null,genero,isPlayer?cabeloAtual():'curto',isPlayer?roupaAtual():'padrao',isPlayer?oculosAtual():'nenhum',isPlayer?boneAtual():'nenhum');
+  const mesh=criarMesh(cor,isPlayer?parseInt(coresJ.c2.slice(1),16):null,isPlayer?wskinHex():null,genero,isPlayer?cabeloAtual():'curto',isPlayer?roupaAtual():'padrao',isPlayer?oculosAtual():'nenhum',isPlayer?boneAtual():'nenhum',isPlayer?mochilaAtual():'nenhuma');
   if(!isPlayer){
     const spr=criarNickSprite(nick,team===0?'#3ddc63':'#ff9aa5');
     spr.position.y=56;mesh.add(spr);mesh.userData.nickSpr=spr;
@@ -2103,6 +2129,32 @@ const BONES=[
   {id:'boina',nome:'Boina'},
   {id:'bandana',nome:'Bandana'}
 ];
+const MOCHILAS=[
+  {id:'nenhuma',nome:'Nenhuma'},
+  {id:'pequena',nome:'Pequena'},
+  {id:'media',nome:'Média'},
+  {id:'grande',nome:'Grande'},
+  {id:'tatica',nome:'Tática'},
+  {id:'escolar',nome:'Escolar'}
+];
+function mochilaAtual(){
+  const n=contaAtual();const c=n&&contasCarregar()[n];
+  return (c&&c.mochila)||localStorage.getItem('bf_mochila')||'nenhuma';
+}
+function trocarMochila(dir){
+  const n=contaAtual();
+  const atual=mochilaAtual();
+  let i=MOCHILAS.findIndex(x=>x.id===atual);
+  i=(i+dir+MOCHILAS.length)%MOCHILAS.length;
+  const novo=MOCHILAS[i].id;
+  if(n){
+    const contas=contasCarregar();
+    if(contas[n]){contas[n].mochila=novo;contasSalvar(contas);}
+  }else localStorage.setItem('bf_mochila',novo);
+  atualizarVestiarioUI();
+  montarCharPrev();
+}
+
 function oculosAtual(){
   const n=contaAtual();const c=n&&contasCarregar()[n];
   return (c&&c.oculos)||localStorage.getItem('bf_oculos')||'nenhum';
@@ -2192,6 +2244,11 @@ function atualizarVestiarioUI(){
   if(bb){
     const b=BONES.find(x=>x.id===boneAtual())||BONES[0];
     bb.textContent='🧢 '+b.nome;
+  }
+  const bm=document.getElementById('btnMochila');
+  if(bm){
+    const m=MOCHILAS.find(x=>x.id===mochilaAtual())||MOCHILAS[0];
+    bm.textContent='🎒 '+m.nome;
   }
 }
 
@@ -2626,7 +2683,7 @@ function montarCharPrev(){
   if(!prevScene)return;
   if(prevChar)prevScene.remove(prevChar);
   const cp=coresPrevJogador();
-  prevChar=criarMesh(parseInt(cp.c1.slice(1),16),parseInt(cp.c2.slice(1),16),wskinHex(),generoAtual(),cabeloAtual(),roupaAtual(),oculosAtual(),boneAtual());
+  prevChar=criarMesh(parseInt(cp.c1.slice(1),16),parseInt(cp.c2.slice(1),16),wskinHex(),generoAtual(),cabeloAtual(),roupaAtual(),oculosAtual(),boneAtual(),mochilaAtual());
   prevChar.scale.set(0.05,0.05,0.05);
   prevChar.position.y=0.07;
   prevScene.add(prevChar);
