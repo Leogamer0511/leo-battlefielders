@@ -96,6 +96,23 @@
   .vestiario-card .como{min-width:0;margin:4px 0 0;padding:9px 24px}
   #prevCv{filter:drop-shadow(0 10px 24px rgba(0,0,0,.45));cursor:grab;touch-action:none}
   #prevCv.girando{cursor:grabbing}
+  .lobby-corpo.grupo-ativo{justify-content:flex-start;padding-left:160px;box-sizing:border-box}
+  .lobby-corpo.grupo-ativo>.personagem{width:180px;flex:0 0 180px}
+  .lobby-corpo.grupo-ativo #prevCv{width:180px;height:204px}
+  .grupo-lobby{display:flex;align-items:flex-end;gap:6px}
+  .grupo-membro{position:relative;display:flex;flex-direction:column;align-items:center;width:140px}
+  .grupo-membro canvas{width:140px;height:190px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45))}
+  .grupo-nick{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:13px;font-weight:bold;text-shadow:0 2px 4px #000;background:rgba(0,0,0,.55);border:1px solid rgba(255,210,63,.35);border-radius:12px;padding:4px 10px;margin-top:-3px}
+  .grupo-remover{position:absolute;top:3px;right:3px;min-width:0;margin:0;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:rgba(0,0,0,.7);color:#fff;font-size:12px;line-height:20px;width:22px;height:22px;padding:0;cursor:pointer}
+  .grupo-remover:hover{background:#a83232}
+  @media(max-width:720px){
+    .lobby-corpo.grupo-ativo{padding-left:0;flex-wrap:wrap;justify-content:center}
+    .lobby-corpo.grupo-ativo>.personagem{width:145px;flex-basis:145px}
+    .lobby-corpo.grupo-ativo #prevCv{width:145px;height:170px}
+    .grupo-lobby{flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 150px)}
+    .grupo-membro{width:112px}
+    .grupo-membro canvas{width:112px;height:150px}
+  }
   .skinBar{display:flex;align-items:center;gap:10px;margin-top:-6px}
   .skinBar button{cursor:pointer;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.4);color:#fff;font-size:16px;border-radius:10px;padding:6px 14px}
   .skinBar button:hover{background:rgba(255,255,255,.12)}
@@ -386,6 +403,7 @@
       <canvas id="prevCv" width="300" height="340"></canvas>
       <div style="color:#7a89a8;font-size:11px;margin-top:2px">🖱️ arraste para girar</div>
     </div>
+    <div id="grupoLobby" class="grupo-lobby" aria-label="Membros do grupo"></div>
   </div>
     <div class="lobby-direita">
     <div class="modos">
@@ -2406,17 +2424,64 @@ function removerAmigo(nick){
   renderAmigos();renderBusca(document.getElementById('amigoNick').value);
 }
 let convitesEnviados={},conviteAtual=null;
+const membrosLobby=[],previewsLobby=[];
+function criarPreviewMembro(nick){
+  const card=document.createElement('div');card.className='grupo-membro';
+  const cv=document.createElement('canvas');cv.width=140;cv.height=190;cv.setAttribute('aria-label','Personagem de '+nick);card.appendChild(cv);
+  const nome=document.createElement('div');nome.className='grupo-nick';nome.textContent=nick;card.appendChild(nome);
+  const remover=document.createElement('button');remover.type='button';remover.className='grupo-remover';remover.textContent='×';remover.title='Remover '+nick+' do grupo';remover.onclick=()=>removerMembroGrupo(nick);card.appendChild(remover);
+  const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(140,190,false);
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(38,140/190,0.1,50);
+  camera.position.set(0,1.4,4.8);camera.lookAt(0,0.95,0);
+  scene.add(new THREE.AmbientLight(0xffffff,.5));
+  const key=new THREE.DirectionalLight(0xfff1c4,1.5);key.position.set(2.5,4,3);scene.add(key);
+  const fill=new THREE.DirectionalLight(0x88a2ff,.45);fill.position.set(-3,2,-2);scene.add(fill);
+  const platform=new THREE.Mesh(new THREE.CylinderGeometry(.82,.92,.12,32),new THREE.MeshStandardMaterial({color:0x1c1f28,metalness:.5,roughness:.45}));
+  platform.position.y=-.07;scene.add(platform);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.88,.04,12,48),new THREE.MeshStandardMaterial({color:0xffd23f,metalness:.85,roughness:.22,emissive:0x6b5200}));
+  ring.rotation.x=Math.PI/2;ring.position.y=.02;scene.add(ring);
+  const h=parseInt(hashSenha('grupo:'+nick),16);
+  const tops=[0x4cc9f0,0xff5b68,0xb366ff,0x7dff5b,0xffd23f,0x3ddc63];
+  const pants=[0x23262e,0x3d4960,0x6d3c31,0x283b31];
+  const mesh=criarMesh(tops[h%tops.length],pants[(h>>>3)%pants.length],null,h%2?'f':'m','curto','padrao','nenhum','nenhum','nenhuma');
+  mesh.scale.set(.05,.05,.05);mesh.position.y=.07;scene.add(mesh);
+  return {nick,card,renderer,scene,camera,mesh,phase:previewsLobby.length*.9};
+}
+function adicionarMembroGrupo(nick){
+  nick=String(nick||'').trim().slice(0,14);
+  if(!nick)return false;
+  if(membrosLobby.some(n=>n.toLowerCase()===nick.toLowerCase()))return true;
+  if(membrosLobby.length>=3){toastLobby('⚠️ Seu grupo já está completo (4 jogadores).');return false}
+  const preview=criarPreviewMembro(nick);
+  membrosLobby.push(nick);previewsLobby.push(preview);
+  document.getElementById('grupoLobby').appendChild(preview.card);
+  document.querySelector('.lobby-corpo').classList.add('grupo-ativo');
+  return true;
+}
+function removerMembroGrupo(nick){
+  const i=membrosLobby.findIndex(n=>n.toLowerCase()===nick.toLowerCase());
+  if(i<0)return;
+  membrosLobby.splice(i,1);
+  const [preview]=previewsLobby.splice(i,1);
+  preview.renderer.dispose();preview.renderer.forceContextLoss();preview.card.remove();
+  document.querySelector('.lobby-corpo').classList.toggle('grupo-ativo',membrosLobby.length>0);
+}
 function convidarAmigo(nick){
   const n=contaAtual();
   if(!n){toastLobby('⚠️ Entre com uma conta primeiro!');return}
+  if(membrosLobby.length>=3){toastLobby('⚠️ Seu grupo já está completo (4 jogadores).');return}
+  if(membrosLobby.some(m=>m.toLowerCase()===nick.toLowerCase())){toastLobby('👥 '+nick+' já está no seu grupo!');return}
   if(convitesEnviados[nick]){toastLobby('⏳ Já tem um convite pendente para '+nick);return}
   toastLobby('✉️ Convite enviado para '+nick+'! 🎮');
   convitesEnviados[nick]=true;renderAmigos();
   setTimeout(()=>{
     delete convitesEnviados[nick];
     if(!contaAtual())return;
-    if(Math.random()<0.75)toastLobby('✅ '+nick+' aceitou seu convite! Bora jogar! 🎮');
-    else toastLobby('😔 '+nick+' não pôde aceitar seu convite agora');
+    if(Math.random()<0.75){
+      if(adicionarMembroGrupo(nick))toastLobby('✅ '+nick+' aceitou seu convite e entrou no grupo!');
+    }else toastLobby('😔 '+nick+' não pôde aceitar seu convite agora');
     renderAmigos();
   },3000+Math.random()*5000);
 }
@@ -2445,6 +2510,7 @@ function responderConvite(ok){
   const c=conviteAtual;conviteAtual=null;
   document.getElementById('convite').style.display='none';
   if(!ok){toastLobby('❌ Você recusou o convite de '+c.nick);return}
+  if(!adicionarMembroGrupo(c.nick))return;
   toastLobby('🎮 Entrando na partida de '+c.nick+'!');
   modoSel=c.modo;localStorage.setItem('bf_modo',c.modo);
   document.querySelectorAll('.modo').forEach(el=>el.classList.toggle('sel',el.dataset.modo===c.modo));
@@ -2715,6 +2781,10 @@ function desenharPrev(){
   prevT+=0.016;
   if(prevChar)prevChar.position.y=0.07+Math.abs(Math.sin(prevT*2.2))*0.04;
   prevR.render(prevScene,prevCam);
+  for(const p of previewsLobby){
+    p.mesh.position.y=0.07+Math.abs(Math.sin(prevT*2.2+p.phase))*0.04;
+    p.renderer.render(p.scene,p.camera);
+  }
 }
 selecionarModo(localStorage.getItem('bf_modo')||'solo');
 atualizarBtnMapa();
