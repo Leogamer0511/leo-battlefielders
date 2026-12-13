@@ -384,6 +384,16 @@
       <div class="skinBar" style="margin-top:6px">
         <button id="btnGenero" onclick="trocarGenero()">♂ Masculino</button>
       </div>
+      <div class="skinBar" style="margin-top:4px">
+        <button onclick="trocarCabelo(-1)">◀</button>
+        <span id="btnCabelo">💇 Curto</span>
+        <button onclick="trocarCabelo(1)">▶</button>
+      </div>
+      <div class="skinBar" style="margin-top:4px">
+        <button onclick="trocarRoupa(-1)">◀</button>
+        <span id="btnRoupa">👕 Padrão</span>
+        <button onclick="trocarRoupa(1)">▶</button>
+      </div>
       <button class="lbtn" onclick="abrirLoja()" style="margin-top:8px">🎨 TROCAR SKIN</button>
     </div>
   </div>
@@ -1029,13 +1039,16 @@ function soltarParede(){
   }
 }
 
-function criarMesh(cor,corCalca,wcor,genero='m'){
+function criarMesh(cor,corCalca,wcor,genero='m',cabeloId='curto',roupaId='padrao'){
   const g=new THREE.Group();
   const isFem=genero==='f';
-  const matCorpo=new THREE.MeshLambertMaterial({color:cor});
+  const roupa=ROUPAS.find(r=>r.id===roupaId)||ROUPAS[0];
+  const corTop=roupa.top!=null?roupa.top:cor;
+  const corCalcaFinal=roupa.calca!=null?roupa.calca:(corCalca||0x23262e);
+  const matCorpo=new THREE.MeshLambertMaterial({color:corTop});
   const matPele=new THREE.MeshLambertMaterial({color:0xf2c49b});
   const matEscuro=new THREE.MeshLambertMaterial({color:0x23262e});
-  const matCalca=new THREE.MeshLambertMaterial({color:corCalca||0x23262e});
+  const matCalca=new THREE.MeshLambertMaterial({color:corCalcaFinal});
   const matPreto=new THREE.MeshLambertMaterial({color:wcor||0x1a1a1a});
   const matBranco=new THREE.MeshLambertMaterial({color:0xffffff});
   const matPupila=new THREE.MeshLambertMaterial({color:0x1a1a1a});
@@ -1090,12 +1103,36 @@ function criarMesh(cor,corCalca,wcor,genero='m'){
   const boca=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.32,0.25),matEscuro);boca.position.set(4.75,32.2,0);g.add(boca);
   g.userData.boca=boca;
 
-  // Cabelo
-  if(isFem){
-    const cabelo=new THREE.Mesh(new THREE.SphereGeometry(5.5,16,12,0,Math.PI*2,0,Math.PI*0.7),matCabelo);cabelo.position.y=34.5;g.add(cabelo);
-    const rabo=new THREE.Mesh(new THREE.CapsuleGeometry(1.8,6,4,8),matCabelo);rabo.position.set(-1.5,30,0);rabo.rotation.z=0.4;g.add(rabo);
-  }else{
-    const cabelo=new THREE.Mesh(new THREE.SphereGeometry(5.3,16,10,0,Math.PI*2,0,Math.PI/2.2),matCabelo);cabelo.position.y=35.2;g.add(cabelo);
+  // Cabelo (vários estilos)
+  const hairColor=isFem?0x4a2c1a:0x2a1f1a;
+  const matCabelo=new THREE.MeshLambertMaterial({color:hairColor});
+  if(cabeloId!=='careca'){
+    if(cabeloId==='longo'||cabeloId==='rabo'){
+      const cabelo=new THREE.Mesh(new THREE.SphereGeometry(5.5,16,12,0,Math.PI*2,0,Math.PI*0.75),matCabelo);cabelo.position.y=34.4;g.add(cabelo);
+      if(cabeloId==='rabo'){
+        const rabo=new THREE.Mesh(new THREE.CapsuleGeometry(1.6,7,4,8),matCabelo);rabo.position.set(-2,29.5,0);rabo.rotation.z=0.5;g.add(rabo);
+      }else{
+        const lado1=new THREE.Mesh(new THREE.CapsuleGeometry(1.4,6,4,6),matCabelo);lado1.position.set(1.5,30,2);lado1.rotation.z=-0.2;g.add(lado1);
+        const lado2=new THREE.Mesh(new THREE.CapsuleGeometry(1.4,6,4,6),matCabelo);lado2.position.set(1.5,30,-2);lado2.rotation.z=0.2;g.add(lado2);
+      }
+    }else if(cabeloId==='moicano'){
+      const base=new THREE.Mesh(new THREE.SphereGeometry(5.2,14,10,0,Math.PI*2,0,Math.PI/2.5),matCabelo);base.position.y=34.8;g.add(base);
+      const moicano=new THREE.Mesh(new THREE.BoxGeometry(1.2,4,6),matCabelo);moicano.position.set(0,37.5,0);g.add(moicano);
+    }else if(cabeloId==='espigao'){
+      const base=new THREE.Mesh(new THREE.SphereGeometry(5.25,14,10,0,Math.PI*2,0,Math.PI/2.3),matCabelo);base.position.y=34.6;g.add(base);
+      for(let i=0;i<5;i++){
+        const esp=new THREE.Mesh(new THREE.ConeGeometry(0.6,2.5,6),matCabelo);
+        const a=i*Math.PI*0.4-0.8;
+        esp.position.set(Math.cos(a)*2.2,36.5,Math.sin(a)*2.2);esp.rotation.z=a*0.3;g.add(esp);
+      }
+    }else if(cabeloId==='franja'){
+      const cabelo=new THREE.Mesh(new THREE.SphereGeometry(5.35,16,12,0,Math.PI*2,0,Math.PI*0.6),matCabelo);cabelo.position.y=34.8;g.add(cabelo);
+      const franja=new THREE.Mesh(new THREE.BoxGeometry(4.5,1.8,1.2),matCabelo);franja.position.set(3.2,35.8,0);g.add(franja);
+    }else{
+      // curto / medio
+      const altura=cabeloId==='medio'?0.65:0.5;
+      const cabelo=new THREE.Mesh(new THREE.SphereGeometry(5.3,16,10,0,Math.PI*2,0,Math.PI*altura),matCabelo);cabelo.position.y=35.0;g.add(cabelo);
+    }
   }
 
   // Gorro / boné
@@ -1179,7 +1216,7 @@ function criarEnt(x,y,team,isPlayer){
   const coresJ=isPlayer?coresJogador():null;
   const cor=isPlayer?parseInt(coresJ.c1.slice(1),16):(team===0?0x3ddc63:0xff5b68);
   const genero=isPlayer?generoAtual():(Math.random()<0.45?'f':'m');
-  const mesh=criarMesh(cor,isPlayer?parseInt(coresJ.c2.slice(1),16):null,isPlayer?wskinHex():null,genero);
+  const mesh=criarMesh(cor,isPlayer?parseInt(coresJ.c2.slice(1),16):null,isPlayer?wskinHex():null,genero,isPlayer?cabeloAtual():'curto',isPlayer?roupaAtual():'padrao');
   if(!isPlayer){
     const spr=criarNickSprite(nick,team===0?'#3ddc63':'#ff9aa5');
     spr.position.y=56;mesh.add(spr);mesh.userData.nickSpr=spr;
@@ -1944,6 +1981,7 @@ function aplicarConta(nick){
   atualizarSkinUI();
   atualizarLobby();
   atualizarBtnGenero();
+  atualizarVestiarioUI();
 }
 function generoAtual(){
   const n=contaAtual();const c=n&&contasCarregar()[n];
@@ -1977,6 +2015,73 @@ const SKINS=[
   {nome:'OURO',c1:'#ffd23f',c2:'#4a3a05',preco:300},
   {nome:'FANTASMA',c1:'#e8eefc',c2:'#39445c',preco:400}
 ];
+const CABELOS=[
+  {id:'curto',nome:'Curto'},
+  {id:'medio',nome:'Médio'},
+  {id:'longo',nome:'Longo'},
+  {id:'rabo',nome:'Rabo de Cavalo'},
+  {id:'moicano',nome:'Moicano'},
+  {id:'espigao',nome:'Espigão'},
+  {id:'careca',nome:'Careca'},
+  {id:'franja',nome:'Franja'}
+];
+const ROUPAS=[
+  {id:'padrao',nome:'Padrão',top:null,calca:null},
+  {id:'camisa',nome:'Camisa',top:0x3a6ea5,calca:0x2a3a4a},
+  {id:'jaqueta',nome:'Jaqueta',top:0x1a1a1a,calca:0x333333},
+  {id:'moletom',nome:'Moletom',top:0x4a3a5a,calca:0x2a2a3a},
+  {id:'colete',nome:'Colete Tático',top:0x2a4a2a,calca:0x1a2a1a},
+  {id:'regata',nome:'Regata',top:0xc44a3a,calca:0x3a3a3a},
+  {id:'neon',nome:'Neon',top:0xff00aa,calca:0x00ffcc},
+  {id:'ouro',nome:'Ouro',top:0xffd700,calca:0xb8860b}
+];
+function cabeloAtual(){
+  const n=contaAtual();const c=n&&contasCarregar()[n];
+  return (c&&c.cabelo)||localStorage.getItem('bf_cabelo')||'curto';
+}
+function roupaAtual(){
+  const n=contaAtual();const c=n&&contasCarregar()[n];
+  return (c&&c.roupa)||localStorage.getItem('bf_roupa')||'padrao';
+}
+function trocarCabelo(dir){
+  const n=contaAtual();
+  const atual=cabeloAtual();
+  let i=CABELOS.findIndex(x=>x.id===atual);
+  i=(i+dir+CABELOS.length)%CABELOS.length;
+  const novo=CABELOS[i].id;
+  if(n){
+    const contas=contasCarregar();
+    if(contas[n]){contas[n].cabelo=novo;contasSalvar(contas);}
+  }else localStorage.setItem('bf_cabelo',novo);
+  atualizarVestiarioUI();
+  montarCharPrev();
+}
+function trocarRoupa(dir){
+  const n=contaAtual();
+  const atual=roupaAtual();
+  let i=ROUPAS.findIndex(x=>x.id===atual);
+  i=(i+dir+ROUPAS.length)%ROUPAS.length;
+  const novo=ROUPAS[i].id;
+  if(n){
+    const contas=contasCarregar();
+    if(contas[n]){contas[n].roupa=novo;contasSalvar(contas);}
+  }else localStorage.setItem('bf_roupa',novo);
+  atualizarVestiarioUI();
+  montarCharPrev();
+}
+function atualizarVestiarioUI(){
+  const bc=document.getElementById('btnCabelo');
+  const br=document.getElementById('btnRoupa');
+  if(bc){
+    const c=CABELOS.find(x=>x.id===cabeloAtual())||CABELOS[0];
+    bc.textContent='💇 '+c.nome;
+  }
+  if(br){
+    const r=ROUPAS.find(x=>x.id===roupaAtual())||ROUPAS[0];
+    br.textContent='👕 '+r.nome;
+  }
+}
+
 function skinAtual(){
   const n=contaAtual();const c=n&&contasCarregar()[n];
   return SKINS.find(s=>s.nome===(c&&c.skin))||SKINS[0];
@@ -2408,7 +2513,7 @@ function montarCharPrev(){
   if(!prevScene)return;
   if(prevChar)prevScene.remove(prevChar);
   const cp=coresPrevJogador();
-  prevChar=criarMesh(parseInt(cp.c1.slice(1),16),parseInt(cp.c2.slice(1),16),wskinHex());
+  prevChar=criarMesh(parseInt(cp.c1.slice(1),16),parseInt(cp.c2.slice(1),16),wskinHex(),generoAtual(),cabeloAtual(),roupaAtual());
   prevChar.scale.set(0.05,0.05,0.05);
   prevChar.position.y=0.07;
   prevScene.add(prevChar);
