@@ -86,10 +86,14 @@
   .lbtn{cursor:pointer;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#e8eefc;font-size:14px;font-weight:bold;padding:12px 16px;border-radius:12px;letter-spacing:.5px}
   .lbtn:hover{background:rgba(255,255,255,.12)}
   .personagem{display:flex;flex-direction:column;align-items:center}
-  .vestiario-card{display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(0,0,0,.68);border:1px solid rgba(255,210,63,.35);border-radius:18px;padding:14px 28px 20px;max-height:92vh;overflow-y:auto;box-sizing:border-box;backdrop-filter:blur(8px)}
-  .vestiario-card h1{font-size:30px;margin:0}
+  #vestiario{align-items:flex-start;justify-content:flex-start;padding:78px 16px 16px;box-sizing:border-box;background:rgba(5,10,25,.32)}
+  .vestiario-card{display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(0,0,0,.82);border:1px solid rgba(255,210,63,.45);border-radius:18px;padding:14px;max-height:100%;overflow-y:auto;box-sizing:border-box;backdrop-filter:blur(8px);width:min(280px,calc(100vw - 32px))}
+  .vestiario-card h1{font-size:30px;margin:0 0 4px}
   .vestiario-card .skinBar{width:100%;min-height:36px;justify-content:center;margin-top:0!important}
-  .vestiario-card #prevCv{width:260px;height:295px}
+  .vestiario-card .skinBar button{min-width:0;margin:0;padding:6px 14px}
+  .vestiario-card .skinBar span{min-width:120px;text-align:center}
+  .vestiario-card>.lbtn{min-width:0;width:100%;margin:4px 0 0;padding:10px 12px;font-size:13px}
+  .vestiario-card .como{min-width:0;margin:4px 0 0;padding:9px 24px}
   #prevCv{filter:drop-shadow(0 10px 24px rgba(0,0,0,.45));cursor:grab;touch-action:none}
   #prevCv.girando{cursor:grabbing}
   .skinBar{display:flex;align-items:center;gap:10px;margin-top:-6px}
@@ -378,6 +382,10 @@
       <button class="lbtn" onclick="abrirClan()">🛡️ CLÃ</button>
       <button class="lbtn" onclick="abrirConq()">🏅 CONQUISTAS</button>
     </div>
+    <div class="personagem">
+      <canvas id="prevCv" width="300" height="340"></canvas>
+      <div style="color:#7a89a8;font-size:11px;margin-top:2px">🖱️ arraste para girar</div>
+    </div>
   </div>
     <div class="lobby-direita">
     <div class="modos">
@@ -401,44 +409,40 @@
 <div id="vestiario" class="overlay" style="z-index:11">
   <div class="vestiario-card">
     <h1>👕 VESTIÁRIO</h1>
-    <div class="personagem">
-      <canvas id="prevCv" width="300" height="340"></canvas>
-      <div style="color:#7a89a8;font-size:11px;margin-top:2px">🖱️ arraste para girar</div>
-      <div class="skinBar">
-        <button onclick="trocarSkin(-1)">◀</button>
-        <span id="skinNome">RAIO</span>
-        <button onclick="trocarSkin(1)">▶</button>
-      </div>
-      <div class="skinBar" style="margin-top:6px">
-        <button id="btnGenero" onclick="trocarGenero()">♂ Masculino</button>
-      </div>
-      <div class="skinBar" style="margin-top:4px">
-        <button onclick="trocarCabelo(-1)">◀</button>
-        <span id="btnCabelo">💇 Curto</span>
-        <button onclick="trocarCabelo(1)">▶</button>
-      </div>
-      <div class="skinBar" style="margin-top:4px">
-        <button onclick="trocarRoupa(-1)">◀</button>
-        <span id="btnRoupa">👕 Padrão</span>
-        <button onclick="trocarRoupa(1)">▶</button>
-      </div>
-      <div class="skinBar" style="margin-top:4px">
-        <button onclick="trocarOculos(-1)">◀</button>
-        <span id="btnOculos">👓 Nenhum</span>
-        <button onclick="trocarOculos(1)">▶</button>
-      </div>
-      <div class="skinBar" style="margin-top:4px">
-        <button onclick="trocarBone(-1)">◀</button>
-        <span id="btnBone">🧢 Nenhum</span>
-        <button onclick="trocarBone(1)">▶</button>
-      </div>
-      <div class="skinBar" style="margin-top:4px">
-        <button onclick="trocarMochila(-1)">◀</button>
-        <span id="btnMochila">🎒 Nenhuma</span>
-        <button onclick="trocarMochila(1)">▶</button>
-      </div>
-      <button class="lbtn" onclick="abrirLoja()" style="margin-top:8px">🎨 TROCAR SKIN</button>
+    <div class="skinBar">
+      <button onclick="trocarSkin(-1)">◀</button>
+      <span id="skinNome">RAIO</span>
+      <button onclick="trocarSkin(1)">▶</button>
     </div>
+    <div class="skinBar">
+      <button id="btnGenero" onclick="trocarGenero()">♂ Masculino</button>
+    </div>
+    <div class="skinBar">
+      <button onclick="trocarCabelo(-1)">◀</button>
+      <span id="btnCabelo">💇 Curto</span>
+      <button onclick="trocarCabelo(1)">▶</button>
+    </div>
+    <div class="skinBar">
+      <button onclick="trocarRoupa(-1)">◀</button>
+      <span id="btnRoupa">👕 Padrão</span>
+      <button onclick="trocarRoupa(1)">▶</button>
+    </div>
+    <div class="skinBar">
+      <button onclick="trocarOculos(-1)">◀</button>
+      <span id="btnOculos">👓 Nenhum</span>
+      <button onclick="trocarOculos(1)">▶</button>
+    </div>
+    <div class="skinBar">
+      <button onclick="trocarBone(-1)">◀</button>
+      <span id="btnBone">🧢 Nenhum</span>
+      <button onclick="trocarBone(1)">▶</button>
+    </div>
+    <div class="skinBar">
+      <button onclick="trocarMochila(-1)">◀</button>
+      <span id="btnMochila">🎒 Nenhuma</span>
+      <button onclick="trocarMochila(1)">▶</button>
+    </div>
+    <button class="lbtn" onclick="abrirLoja()">🎨 TROCAR SKIN</button>
     <button class="como" onclick="fecharVestiario()">VOLTAR</button>
   </div>
 </div>
@@ -1113,9 +1117,9 @@ function criarMesh(cor,corCalca,wcor,genero='m',cabeloId='curto',roupaId='padrao
   const olhoBrancoG=new THREE.SphereGeometry(0.85,10,8);
   const olho1=new THREE.Mesh(olhoBrancoG,matBranco);olho1.position.set(4.7,33.6,1.5);g.add(olho1);
   const olho2=new THREE.Mesh(olhoBrancoG,matBranco);olho2.position.set(4.7,33.6,-1.5);g.add(olho2);
-  const pupilaG=new THREE.SphereGeometry(0.4,8,6);
-  const pup1=new THREE.Mesh(pupilaG,matPupila);pup1.position.set(0.35,0,0);olho1.add(pup1);
-  const pup2=new THREE.Mesh(pupilaG,matPupila);pup2.position.set(0.35,0,0);olho2.add(pup2);
+  const pupilaG=new THREE.SphereGeometry(0.5,12,8);
+  const pup1=new THREE.Mesh(pupilaG,matPupila);pup1.position.set(0.48,0,0);olho1.add(pup1);
+  const pup2=new THREE.Mesh(pupilaG,matPupila);pup2.position.set(0.48,0,0);olho2.add(pup2);
   g.userData.olhos=[olho1,olho2];
 
   // Sobrancelhas
