@@ -86,6 +86,10 @@
   .lbtn{cursor:pointer;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#e8eefc;font-size:14px;font-weight:bold;padding:12px 16px;border-radius:12px;letter-spacing:.5px}
   .lbtn:hover{background:rgba(255,255,255,.12)}
   .personagem{display:flex;flex-direction:column;align-items:center}
+  .vestiario-card{display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(0,0,0,.68);border:1px solid rgba(255,210,63,.35);border-radius:18px;padding:14px 28px 20px;max-height:92vh;overflow-y:auto;box-sizing:border-box;backdrop-filter:blur(8px)}
+  .vestiario-card h1{font-size:30px;margin:0}
+  .vestiario-card .skinBar{width:100%;min-height:36px;justify-content:center;margin-top:0!important}
+  .vestiario-card #prevCv{width:260px;height:295px}
   #prevCv{filter:drop-shadow(0 10px 24px rgba(0,0,0,.45));cursor:grab;touch-action:none}
   #prevCv.girando{cursor:grabbing}
   .skinBar{display:flex;align-items:center;gap:10px;margin-top:-6px}
@@ -366,7 +370,7 @@
     <div class="lobby-menu">
       <button class="lbtn" onclick="abrirAmigos()">👥 AMIGOS <span style="color:#ffd23f">＋</span></button>
       <button class="lbtn" onclick="abrirAvatar()">🎨 AVATAR</button>
-      <button class="lbtn" onclick="abrirAvatar()">👕 VESTIÁRIO</button>
+      <button class="lbtn" onclick="abrirVestiario()">👕 VESTIÁRIO</button>
       <button class="lbtn" onclick="abrirLoja()">🛒 LOJA</button>
       <button class="lbtn" onclick="abrirMissoes()">📋 MISSÕES</button>
       <button class="lbtn" onclick="abrirPasse()">🏆 PASSE</button>
@@ -374,6 +378,29 @@
       <button class="lbtn" onclick="abrirClan()">🛡️ CLÃ</button>
       <button class="lbtn" onclick="abrirConq()">🏅 CONQUISTAS</button>
     </div>
+  </div>
+    <div class="lobby-direita">
+    <div class="modos">
+    <div class="modo" data-modo="solo" onclick="selecionarModo('solo')"><div class="modo-icone">👤</div><div class="modo-nome">SOLO</div><div class="modo-desc">Você contra 20 inimigos</div></div>
+    <div class="modo" data-modo="duos" onclick="selecionarModo('duos')"><div class="modo-icone">👥</div><div class="modo-nome">DUPLAS</div><div class="modo-desc">Dupla contra 10 duplas</div></div>
+    <div class="modo" data-modo="squads" onclick="selecionarModo('squads')"><div class="modo-icone">🎮</div><div class="modo-nome">SQUADS</div><div class="modo-desc">4 contra 5 squads</div></div>
+    <div class="modo" data-modo="x1" onclick="selecionarModo('x1')"><div class="modo-icone">⚔️</div><div class="modo-nome">X1</div><div class="modo-desc">Duelo 1v1 — 4 rodadas</div></div>
+  </div>
+    <button class="lbtn" id="btnMapa" onclick="trocarMapa()">🗺️ MAPA: ALEATÓRIO</button>
+    <div class="stats" id="lobbyStats"></div>
+    <div class="botoes-lobby">
+      <button class="jogar" onclick="iniciarPartida()">▶ INICIAR PARTIDA</button>
+      <button class="online" id="rankedBtn" onclick="toggleRanked()">🏅 RANQUEADO: OFF</button>
+      <button class="online" onclick="conectarOnline()">🌐 JOGAR ONLINE</button>
+      <button class="como" onclick="abrirLideres()">🏆 RANKING</button>
+      <button class="como" id="somBtn" onclick="toggleSom()">🔊 SOM: LIGADO</button>
+      <button class="como" onclick="mostrarAjuda()">❔ COMO JOGAR</button>
+    </div>
+    </div>
+</div>
+<div id="vestiario" class="overlay" style="z-index:11">
+  <div class="vestiario-card">
+    <h1>👕 VESTIÁRIO</h1>
     <div class="personagem">
       <canvas id="prevCv" width="300" height="340"></canvas>
       <div style="color:#7a89a8;font-size:11px;margin-top:2px">🖱️ arraste para girar</div>
@@ -412,25 +439,8 @@
       </div>
       <button class="lbtn" onclick="abrirLoja()" style="margin-top:8px">🎨 TROCAR SKIN</button>
     </div>
+    <button class="como" onclick="fecharVestiario()">VOLTAR</button>
   </div>
-    <div class="lobby-direita">
-    <div class="modos">
-    <div class="modo" data-modo="solo" onclick="selecionarModo('solo')"><div class="modo-icone">👤</div><div class="modo-nome">SOLO</div><div class="modo-desc">Você contra 20 inimigos</div></div>
-    <div class="modo" data-modo="duos" onclick="selecionarModo('duos')"><div class="modo-icone">👥</div><div class="modo-nome">DUPLAS</div><div class="modo-desc">Dupla contra 10 duplas</div></div>
-    <div class="modo" data-modo="squads" onclick="selecionarModo('squads')"><div class="modo-icone">🎮</div><div class="modo-nome">SQUADS</div><div class="modo-desc">4 contra 5 squads</div></div>
-    <div class="modo" data-modo="x1" onclick="selecionarModo('x1')"><div class="modo-icone">⚔️</div><div class="modo-nome">X1</div><div class="modo-desc">Duelo 1v1 — 4 rodadas</div></div>
-  </div>
-    <button class="lbtn" id="btnMapa" onclick="trocarMapa()">🗺️ MAPA: ALEATÓRIO</button>
-    <div class="stats" id="lobbyStats"></div>
-    <div class="botoes-lobby">
-      <button class="jogar" onclick="iniciarPartida()">▶ INICIAR PARTIDA</button>
-      <button class="online" id="rankedBtn" onclick="toggleRanked()">🏅 RANQUEADO: OFF</button>
-      <button class="online" onclick="conectarOnline()">🌐 JOGAR ONLINE</button>
-      <button class="como" onclick="abrirLideres()">🏆 RANKING</button>
-      <button class="como" id="somBtn" onclick="toggleSom()">🔊 SOM: LIGADO</button>
-      <button class="como" onclick="mostrarAjuda()">❔ COMO JOGAR</button>
-    </div>
-    </div>
 </div>
 <div id="ajuda" class="overlay">
   <h1 style="font-size:38px">COMO JOGAR</h1>
@@ -2650,6 +2660,11 @@ function renderLoja(){
   }
 }
 let prevR=null,prevScene=null,prevCam=null,prevChar=null,prevT=0;
+function abrirVestiario(){
+  document.getElementById('vestiario').style.display='flex';
+  montarPrev3D();
+}
+function fecharVestiario(){document.getElementById('vestiario').style.display='none'}
 function montarPrev3D(){
   if(prevR)return;
   const cv=document.getElementById('prevCv');
