@@ -1212,7 +1212,7 @@ function criarMesh(cor,corCalca,wcor,genero='m',cabeloId='curto',roupaId='padrao
 
   // Mochila
   if(mochilaId&&mochilaId!=='nenhuma'){
-    const matMoch=new THREE.MeshLambertMaterial({color:0x2a3a4a});
+    const matMoch=new THREE.MeshLambertMaterial({color:0x3b566c});
     const matAlca=new THREE.MeshLambertMaterial({color:0x1a1a1a});
     let larg=6, alt=8, prof=4, y=22;
     if(mochilaId==='pequena'){larg=4.5;alt=6;prof=3;y=23;}
@@ -1220,14 +1220,16 @@ function criarMesh(cor,corCalca,wcor,genero='m',cabeloId='curto',roupaId='padrao
     else if(mochilaId==='grande'){larg=7.5;alt=11;prof=5;y=21;}
     else if(mochilaId==='tatica'){larg=7;alt=9;prof=4.5;y=22;}
     else if(mochilaId==='escolar'){larg=5.5;alt=7.5;prof=3.5;y=22.5;}
-    const corpo=new THREE.Mesh(new THREE.BoxGeometry(larg,alt,prof),matMoch);
-    corpo.position.set(-1.5,y,0);g.add(corpo);
-    // Alças
-    const alca1=new THREE.Mesh(new THREE.BoxGeometry(0.6,alt*0.7,0.8),matAlca);alca1.position.set(1.2,y+1,1.8);g.add(alca1);
-    const alca2=new THREE.Mesh(new THREE.BoxGeometry(0.6,alt*0.7,0.8),matAlca);alca2.position.set(1.2,y+1,-1.8);g.add(alca2);
+    const x=-8.4-prof/2;
+    const corpo=new THREE.Mesh(new THREE.BoxGeometry(prof,alt,larg),matMoch);
+    corpo.position.set(x,y,0);corpo.castShadow=true;g.add(corpo);
+    const xCostas=x-prof/2-0.08;
+    const alca1=new THREE.Mesh(new THREE.BoxGeometry(0.18,alt*0.75,0.55),matAlca);alca1.position.set(xCostas,y+1,larg*0.3);g.add(alca1);
+    const alca2=new THREE.Mesh(new THREE.BoxGeometry(0.18,alt*0.75,0.55),matAlca);alca2.position.set(xCostas,y+1,-larg*0.3);g.add(alca2);
     // Bolso frontal (tática / grande)
     if(mochilaId==='tatica'||mochilaId==='grande'){
-      const bolso=new THREE.Mesh(new THREE.BoxGeometry(larg*0.7,alt*0.35,1.2),matMoch);bolso.position.set(-1.5,y-1,prof/2+0.5);g.add(bolso);
+      const bolso=new THREE.Mesh(new THREE.BoxGeometry(0.9,alt*0.35,larg*0.65),matMoch);
+      bolso.position.set(xCostas-0.45,y-1,0);bolso.castShadow=true;g.add(bolso);
     }
   }
 
