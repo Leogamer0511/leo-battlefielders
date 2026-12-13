@@ -1829,8 +1829,8 @@ function receberConvite(){
   const n=contaAtual();if(!n)return;
   const am=amigosConta();
   const quem=(am.length&&Math.random()<0.6)?am[Math.floor(Math.random()*am.length)]:NICKS[Math.floor(Math.random()*NICKS.length)];
-  const ms=['solo','duos','squads'];
-  const modo=ms[Math.floor(Math.random()*3)];
+  const ms=['duos','squads'];
+  const modo=ms[Math.floor(Math.random()*2)];
   const mapa=MAPAS[Math.floor(Math.random()*MAPAS.length)].nome;
   conviteAtual={nick:quem,modo,mapa};
   document.getElementById('conviteTxt').textContent=quem+' convidou você para uma partida ('+(modo==='solo'?'Solo':modo==='duos'?'Duplas':'Squads')+' • '+mapa+')';
