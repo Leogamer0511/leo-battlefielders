@@ -819,67 +819,132 @@ function comecarLoading(){
     }
   },110);
 }
-let actx=null,gMusica=null,mPasso=0,mProx=0,noiseBuf=null,dCurve=null;
-const PASSO=60/140/2;
-const RIFF=[0,0,0,null,3,3,3,null,5,5,5,null,3,3,7,5];
-function iniciarMusica(){
-  if(actx){if(actx.state==='suspended')actx.resume();return}
-  actx=new (window.AudioContext||window.webkitAudioContext)();
-  gMusica=actx.createGain();gMusica.gain.value=0.5;gMusica.connect(actx.destination);
-  noiseBuf=actx.createBuffer(1,actx.sampleRate*0.2,actx.sampleRate);
+let actx=null,gMusica=null,mPasso=0,mProx=0,noiseBuf=null,curvaDrive=null,busGuitarra=null,busBaixo=null,busBateria=null;
+let musicaOn=localStorage.getItem('bf_musica')!=='0';
+let musicaArmada=false;
+// "Estrada de Ferro" — rock sintetizado em Mi menor: 146 BPM, 4/4, 8 compassos, loop de 13,15 s.
+const BPM=146,BATIDA=60/BPM,COLCHEIA=BATIDA/2,COMPASSOS=8,LOOP=BATIDA*4*COMPASSOS;
+const hz=n=>440*Math.pow(2,(n-69)/12);
+const PROG=[40,40,43,45,40,40,47,45]; // E5 E5 G5 A5 | E5 E5 B5 A5
+function musicaBtnAtualizar(){
+  const b=document.getElementById('musicaBtn');
+  if(b)b.textContent=(musicaOn&&gMusica&&gMusica.gain.value>0)?'🔊':'🔇';
+}
+function garantirAudio(){
+  if(actx)return actx;
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return null;
+  actx=new AC();
+  // master: compressor suave -> volume da música -> saída
+  const comp=actx.createDynamicsCompressor();
+  comp.threshold.value=-14;comp.knee.value=8;comp.ratio.value=5;comp.attack.value=0.004;comp.release.value=0.18;
+  gMusica=actx.createGain();gMusica.gain.value=musicaOn?0.5:0;
+  comp.connect(gMusica);gMusica.connect(actx.destination);
+  // barramentos: guitarra (com drive), baixo (lowpass), bateria
+  busGuitarra=actx.createGain();busGuitarra.gain.value=0.5;busGuitarra.connect(comp);
+  const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=340;lp.Q.value=0.7;
+  lp.connect(comp);
+  busBaixo=actx.createGain();busBaixo.gain.value=0.42;busBaixo.connect(lp);
+  busBateria=actx.createGain();busBateria.gain.value=0.85;busBateria.connect(comp);
+  // 1,4 s de ruído branco: caixa, chimbal e prato saem daqui
+  noiseBuf=actx.createBuffer(1,Math.floor(actx.sampleRate*1.4),actx.sampleRate);
   const nd=noiseBuf.getChannelData(0);
   for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-  mProx=actx.currentTime+0.1;
+  mProx=actx.currentTime+0.1;mPasso=0;
   setInterval(agendarMusica,60);
-  document.getElementById('musicaBtn').textContent='🔊';
+  return actx;
 }
+function iniciarMusica(){
+  if(!garantirAudio())return;
+  if(actx.state==='suspended')actx.resume();
+  gMusica.gain.value=musicaOn?0.5:0;
+  musicaArmada=true;
+  musicaBtnAtualizar();
+}
+// Política de autoplay: o contexto só nasce (e é retomado) depois de um gesto real.
+function armarAudio(){if(!musicaArmada)iniciarMusica()}
+if(typeof addEventListener==='function'){
+  addEventListener('pointerdown',armarAudio,true);
+  addEventListener('touchstart',armarAudio,true);
+  addEventListener('keydown',armarAudio,true);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&actx.state==='suspended')actx.resume()});
 function agendarMusica(){
-  while(mProx<actx.currentTime+0.3){
-    const s=mPasso%16,t=mProx,semi=RIFF[s];
-    if(semi!==null){riff(t,semi,PASSO*0.9);baixo(t,semi,PASSO*0.9)}
-    if(s%8===0||s===10)bumbo(t);
-    if(s%8===4)caixa(t);
-    chimbal(t);
-    mProx+=PASSO;mPasso++;
+  if(!actx)return;
+  if(mProx<actx.currentTime-0.5)mProx=actx.currentTime+0.05; // voltou de aba em segundo plano
+  while(mProx<actx.currentTime+0.4){
+    tocarPasso(mProx,mPasso>>3,mPasso&7);
+    mPasso++;mProx+=COLCHEIA;
   }
 }
-function riff(t,semi,dur){
-  if(!dCurve){dCurve=new Float32Array(512);for(let i=0;i<512;i++){const x=i/512*2-1;dCurve[i]=Math.tanh(3*x)}}
-  const f=82.41*Math.pow(2,semi/12);
-  const ws=actx.createWaveShaper();ws.curve=dCurve;
-  const g=actx.createGain();g.gain.setValueAtTime(0.09,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
-  ws.connect(g);g.connect(gMusica);
-  [f,f*1.5].forEach(fr=>{const o=actx.createOscillator();o.type='sawtooth';o.frequency.value=fr;o.connect(ws);o.start(t);o.stop(t+dur)});
+function envelope(g,t,vol,dur,ataque){
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol),t+ataque);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
 }
-function baixo(t,semi,dur){
-  const o=actx.createOscillator();o.type='triangle';o.frequency.value=82.41*Math.pow(2,semi/12)/2;
-  const g=actx.createGain();g.gain.setValueAtTime(0.16,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
-  o.connect(g);g.connect(gMusica);o.start(t);o.stop(t+dur);
+// guitarra: acorde de potência (tônica + quinta + oitava) saturando num waveshaper por nota
+function traste(t,raiz,dur,vol){
+  if(!curvaDrive){
+    curvaDrive=new Float32Array(2048);
+    for(let i=0;i<2048;i++)curvaDrive[i]=Math.tanh(3.4*((i/2047)*2-1));
+  }
+  const g=actx.createGain();envelope(g,t,vol,dur,0.004);
+  const ws=actx.createWaveShaper();ws.curve=curvaDrive;ws.oversample='4x';
+  g.connect(ws);ws.connect(busGuitarra);
+  for(const semi of [0,7,12]){
+    const o=actx.createOscillator();o.type='sawtooth';o.frequency.value=hz(raiz+semi);
+    o.connect(g);o.start(t);o.stop(t+dur+0.03);
+  }
 }
-function bumbo(t){
+function baixo(t,raiz,dur,vol,oitava){
+  const o=actx.createOscillator();o.type='sawtooth';
+  o.frequency.value=hz(raiz-12+(oitava?12:0));
+  const g=actx.createGain();envelope(g,t,vol,dur,0.008);
+  o.connect(g);g.connect(busBaixo);o.start(t);o.stop(t+dur+0.03);
+}
+function ruido(t,dur,vol,tipo,freq,q){
+  const src=actx.createBufferSource();src.buffer=noiseBuf;
+  const f=actx.createBiquadFilter();f.type=tipo;f.frequency.value=freq;f.Q.value=q||1;
+  const g=actx.createGain();envelope(g,t,vol,dur,0.002);
+  src.connect(f);f.connect(g);g.connect(busBateria);
+  src.start(t);src.stop(t+dur+0.02);
+}
+function bumbo(t,vol){
   const o=actx.createOscillator();o.type='sine';
-  o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+0.12);
-  const g=actx.createGain();g.gain.setValueAtTime(0.5,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.13);
-  o.connect(g);g.connect(gMusica);o.start(t);o.stop(t+0.14);
+  o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(48,t+0.09);
+  const g=actx.createGain();envelope(g,t,vol,0.14,0.003);
+  o.connect(g);g.connect(busBateria);o.start(t);o.stop(t+0.16);
+  ruido(t+0.001,0.02,vol*0.25,'lowpass',900,0.8);
 }
-function caixa(t){
-  const src=actx.createBufferSource();src.buffer=noiseBuf;
-  const f=actx.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;
-  const g=actx.createGain();g.gain.setValueAtTime(0.3,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.12);
-  src.connect(f);f.connect(g);g.connect(gMusica);src.start(t);src.stop(t+0.13);
+function caixa(t,vol){
+  ruido(t,0.13,vol,'bandpass',1900,1.4);
+  const o=actx.createOscillator();o.type='triangle';o.frequency.value=190;
+  const g=actx.createGain();envelope(g,t,vol*0.5,0.09,0.002);
+  o.connect(g);g.connect(busBateria);o.start(t);o.stop(t+0.11);
 }
-function chimbal(t){
-  const src=actx.createBufferSource();src.buffer=noiseBuf;
-  const f=actx.createBiquadFilter();f.type='highpass';f.frequency.value=8000;
-  const g=actx.createGain();g.gain.setValueAtTime(0.1,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.04);
-  src.connect(f);f.connect(g);g.connect(gMusica);src.start(t);src.stop(t+0.05);
+function chimbal(t,vol,aberto){ruido(t,aberto?0.34:0.045,vol,'highpass',7200,0.9)}
+function prato(t,vol){ruido(t,1.1,vol,'highpass',4600,0.7)}
+function tocarPasso(t,bar,step){
+  const raiz=PROG[bar],acento=(step===0||step===4);
+  // guitarra em colcheias palm mute; acento no 1 e no 3, respiro na última colcheia do compasso 8
+  if(!(bar===7&&step===7))traste(t,raiz,acento?0.24:0.1,acento?0.55:0.36);
+  // baixo na fundamental, oitava no contratempo do 4
+  baixo(t,raiz,0.15,0.42,step===3||step===7);
+  // bateria: bumbo em 1 e 3 (+ síncope no "e" do 3), caixa em 2 e 4, chimbal em colcheias
+  if(step===0||step===4||step===6)bumbo(t,step===0?0.95:0.72);
+  if((bar===3||bar===7)&&step===3)bumbo(t,0.6);
+  if(step===2||step===6)caixa(t,0.62);
+  chimbal(t,bar>=6&&step===7?0.42:0.3,bar>=6&&step===7);
+  if(step===0&&(bar===0||bar===4))prato(t,0.5);
 }
 function toggleMusica(){
-  if(!actx)return;
-  const on=gMusica.gain.value===0;
-  gMusica.gain.value=on?0.5:0;
-  document.getElementById('musicaBtn').textContent=on?'🔊':'🔇';
+  musicaOn=!musicaOn;
+  localStorage.setItem('bf_musica',musicaOn?'1':'0');
+  if(musicaOn)iniciarMusica();else if(gMusica)gMusica.gain.value=0;
+  musicaBtnAtualizar();
 }
+musicaBtnAtualizar();
+
 const EMOTES=['💃','🕺','😂','👍','🔥','😎'];
 let somOn=localStorage.getItem('bf_som')!=='0';
 function toneSfx(f0,f1,dur,tipo,vol){
