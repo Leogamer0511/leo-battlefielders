@@ -154,8 +154,12 @@
   .avatar{overflow:hidden;cursor:pointer}
   .avatar img{width:100%;height:100%;object-fit:cover}
   .corLinha{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-  .corSw{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid rgba(255,255,255,.2)}
-  .corSw.sel{border-color:#ffd23f}
+  .corSw{position:relative;width:44px;height:44px;border-radius:50%;cursor:pointer;border:3px solid rgba(255,255,255,.22);box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+  .corSw:hover{border-color:rgba(255,255,255,.55)}
+  .corSw.sel{border-color:#ffd23f;box-shadow:0 0 0 3px rgba(255,210,63,.35)}
+  .corSw.sel::after{content:'✔';color:#fff;font-size:18px;font-weight:bold;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+  .corNome{margin:6px 0 0;font-size:11.5px;color:#8fa0bf;min-height:14px;text-align:center}
+  .corNome b{color:#ffd23f}
   .bannerProgWrap{width:100%;max-width:240px;height:7px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden;margin:2px 0 0}
   .bannerProgBar{height:100%;background:linear-gradient(90deg,#ffd23f,#f5a623);width:0%}
   .bannerProgTxt{font-size:11px;color:#8fa0bf;margin:3px 0 0}
@@ -4551,17 +4555,32 @@ function avatarRender(){
   const r=(c&&c.roupa)||{};
   pintarCores('avC1','c1',r.c1);pintarCores('avC2','c2',r.c2);
 }
+const NOMES_COR={'#4cc9f0':'Azul claro','#ff5b68':'Vermelho','#b366ff':'Roxo','#7dff5b':'Verde limão',
+  '#ffd23f':'Amarelo','#e8eefc':'Branco','#ff9a3f':'Laranja','#3ddc63':'Verde','#23262e':'Preto','#8a5a1e':'Marrom'};
+function nomeCor(c){return NOMES_COR[c]||c}
 function pintarCores(id,tipo,sel){
-  const el=document.getElementById(id);el.innerHTML='';
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.innerHTML='';
+  const linha=document.createElement('div');
+  linha.className='corLinha';
   for(const cor of CORES_ROUPA){
     const d=document.createElement('div');
     d.className='corSw'+(sel===cor?' sel':'');
     d.style.background=cor;
+    d.title=nomeCor(cor);
+    d.setAttribute('role','button');
+    d.setAttribute('aria-label',nomeCor(cor));
     d.onclick=()=>roupaSetar(tipo,cor);
-    el.appendChild(d);
+    d.onpointerdown=()=>{const n=document.getElementById(id+'_nome');if(n)n.innerHTML='<b>'+nomeCor(cor)+'</b>';};
+    linha.appendChild(d);
   }
+  el.appendChild(linha);
+  const nome=document.createElement('p');
+  nome.className='corNome';nome.id=id+'_nome';
+  nome.innerHTML=sel?'<b>'+nomeCor(sel)+'</b>':'toque numa cor para ver o nome';
+  el.appendChild(nome);
 }
-
 function roupaSetar(tipo,cor){
   const n=contaAtual();if(!n)return;
   if(contaNet.ativo()){
