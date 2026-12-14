@@ -110,6 +110,9 @@
   .corSw.sel::after{content:'\2714';color:#fff;font-size:18px;font-weight:bold;text-shadow:0 1px 3px rgba(0,0,0,.85)}
   .corNome{margin:6px 0 0;font-size:11.5px;color:#8fa0bf;min-height:14px;text-align:center}
   .corNome b{color:#ffd23f}
+  .estRow{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:2px 0 4px}
+  .estBtn{border:2px solid rgba(255,255,255,.22);background:rgba(0,0,0,.35);color:#dfe8ff;border-radius:10px;padding:6px 9px;font-size:11.5px;cursor:pointer;min-height:32px}
+  .estBtn.sel{border-color:#ffd23f;color:#ffd23f}
   .bannerProgWrap{width:100%;max-width:240px;height:7px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden;margin:2px 0 0}
   .bannerProgBar{height:100%;background:linear-gradient(90deg,#ffd23f,#f5a623);width:0%}
   .bannerProgTxt{font-size:11px;color:#8fa0bf;margin:3px 0 0}
@@ -406,14 +409,18 @@
     </div>
     <div class="amigosSec" style="margin:0">CAMISA</div>
     <div class="corLinha" id="avC1"></div>
+    <div class="estRow" id="avE1"></div>
     <div class="amigosSec" style="margin:0">CALÇA</div>
     <div class="corLinha" id="avC2"></div>
+    <div class="estRow" id="avE2"></div>
     <div class="amigosSec" style="margin:0">BANNER DO NOME</div>
     <div class="skinBar">
       <button onclick="trocarBanner(-1)">&#9664;</button>
       <span id="btnBanner">Chamas</span>
       <button onclick="trocarBanner(1)">&#9654;</button>
     </div>
+    <div class="bannerProgWrap" id="coroaWrap" style="display:none"><div class="bannerProgBar" id="coroaBar"></div></div>
+    <p class="bannerProgTxt" id="coroaTxt" style="display:none"></p>
     <button class="como" onclick="roupaReset()">↩ Roupa padrão da skin</button>
     <button class="jogar" style="min-width:260px" onclick="fecharAvatar()">✔ SALVAR / VOLTAR</button>
   </div>
@@ -1582,6 +1589,7 @@ function conqConferir(c,id,ok){
   if(a){c.moedas=(c.moedas||0)+80;setTimeout(()=>toastLobby('🏆 Conquista: '+a.nome+'! +80 🪙'),600)}
 }
 function registrarStats(venceu){
+  setTimeout(()=>{try{bannerVerificarDesbloqueio()}catch(e){}},50);
   // conta no servidor: moeda/passe/conquistas de partida passam a vir do servidor (F2)
   if(contaNet.ativo()){atualizarTop();return}
   const s=statsCarregar();s.p++;s.a+=kills;if(venceu)s.v++;statsSalvar(s);
@@ -3074,6 +3082,7 @@ const BANNERS=[
   {id:'por_do_sol',nome:'Pôr do sol',emoji:'🌅',stops:['#33132b','#b5384a','#ff9a3f'],cor:'#fff',scrim:0.37},
   {id:'asfalto',nome:'Asfalto',emoji:'🏁',stops:['#111318','#2a2f3a','#5a6272'],cor:'#fff',scrim:0.02},
   {id:'camuflado',nome:'Camuflado',emoji:'🎖️',stops:['#1d2417','#3f4a2e','#7d8a5c'],cor:'#fff',scrim:0.14},
+  {id:'ouro_coroa',nome:'Coroa',emoji:'👑',stops:['#2a1c00','#7a5a00','#ffd23f'],cor:'#fff',scrim:0.48,requer:100},
 ];
 const BANNER_PADRAO='chamas';
 function bannerDef(id){
@@ -3108,13 +3117,25 @@ function bannerAplicar(){
 }
 function trocarBanner(dir){
   const n=contaAtual();if(!n)return;
-  const lista=BANNERS;
+  const livre=(typeof bannerDesbloqueado==='function')?bannerDesbloqueado:()=>true;
+  const lista=BANNERS.filter(b=>livre(b.id));
   const novo=proxItemFavorito(lista,bannerAtual(),dir,'banner',favFiltroLigado());
   if(!novo)return;
+  if(!livre(novo)){const p=typeof bannerProgresso==='function'?bannerProgresso():null;flash('🔒 Banner bloqueado'+(p?' — '+p.abates+'/'+p.meta+' abates':'')+'');return}
   const contas=contasCarregar();
   if(contas[n]){contas[n].banner=novo;contasSalvar(contas);}
   bannerAplicar();atualizarVestiarioUI();
   const b=bannerDef(novo);flash(b.emoji+' Banner: '+b.nome);
+}
+function bannerProgressoUI(){
+  const wrap=document.getElementById('coroaWrap'),bar=document.getElementById('coroaBar'),txt=document.getElementById('coroaTxt');
+  if(!wrap||!bar||!txt)return;
+  const p=typeof bannerProgresso==='function'?bannerProgresso():{abates:0,meta:100,pct:0};
+  const ok=typeof bannerDesbloqueado==='function'?bannerDesbloqueado('ouro_coroa'):false;
+  if(ok){wrap.style.display='none';txt.style.display='none';return}
+  wrap.style.display='block';txt.style.display='block';
+  bar.style.width=p.pct+'%';
+  txt.innerHTML='🔒 <b>'+p.abates+'/'+p.meta+' abates</b> para o banner Coroa';
 }
 function bannerCanvas(ctx,x,y,w,h,id,raio){
   const b=bannerDef(id);
@@ -3134,6 +3155,78 @@ function bannerCanvas(ctx,x,y,w,h,id,raio){
   ctx.restore();
   return b;
 }
+// ===== ESTAMPAS no cliente 2D (mesmo dado da conta que o 3D lê) =====
+// Aqui não há modelo 3D: a estampa fica salva na conta e aparece no chip do padrão.
+const ESTAMPAS=[
+  {id:'lisa',nome:'Lisa',css:'none'},
+  {id:'xadrez',nome:'Xadrez',css:'repeating-conic-gradient(#fff 0 25%,transparent 0 50%) 0 0/14px 14px'},
+  {id:'camuflado',nome:'Camuflado',css:'radial-gradient(#fff 0 22%,transparent 23%) 0 0/12px 12px,radial-gradient(#fff 0 18%,transparent 19%) 6px 6px/12px 12px'},
+  {id:'listrado',nome:'Listrado',css:'repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 9px)'},
+  {id:'bolinhas',nome:'Bolinhas',css:'radial-gradient(#fff 0 28%,transparent 29%) 0 0/11px 11px'},
+];
+function estampaAtual(tipo){
+  const n=contaAtual();const c=n&&contasCarregar()[n];
+  const e=c&&c.estampa&&c.estampa[tipo];
+  return ESTAMPAS.some(x=>x.id===e)?e:'lisa';
+}
+function estampaSetar(tipo,padrao){
+  const n=contaAtual();if(!n)return;
+  const contas=contasCarregar();
+  if(!contas[n])return;
+  contas[n].estampa=contas[n].estampa||{};
+  contas[n].estampa[tipo]=ESTAMPAS.some(x=>x.id===padrao)?padrao:'lisa';
+  contasSalvar(contas);
+  avatarRender();atualizarVestiarioUI();
+}
+function trocarEstampa(tipo,dir){
+  const atual=estampaAtual(tipo);
+  let i=ESTAMPAS.findIndex(x=>x.id===atual);
+  i=((i<0?0:i)+dir+ESTAMPAS.length)%ESTAMPAS.length;
+  estampaSetar(tipo,ESTAMPAS[i].id);
+}
+function pintarEstampas(id,tipo){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.innerHTML='';
+  const atual=estampaAtual(tipo);
+  for(const e of ESTAMPAS){
+    const b=document.createElement('button');
+    b.className='estBtn'+(e.id===atual?' sel':'');
+    b.textContent=e.nome;
+    b.title='Estampa: '+e.nome;
+    b.setAttribute('aria-pressed',e.id===atual?'true':'false');
+    if(e.css!=='none'){
+      b.style.backgroundImage=e.css;
+      b.style.backgroundBlendMode='soft-light';
+      b.style.backgroundSize=e.css.indexOf('/')>=0?'auto':'auto';
+      b.style.opacity=.95;
+    }
+    b.onclick=()=>estampaSetar(tipo,e.id);
+    el.appendChild(b);
+  }
+}
+
+// ===== BANNER EXCLUSIVO (100 abates, contador do aparelho) =====
+const BANNER_EXCLUSIVO='ouro_coroa',ABATES_DESBLOQUEIO=100;
+function abatesTotais(){try{const s=statsCarregar();return Math.max(0,Math.round(+s.a||0))}catch(e){return 0}}
+function bannerDesbloqueado(id){
+  if(id!==BANNER_EXCLUSIVO)return true;
+  return abatesTotais()>=ABATES_DESBLOQUEIO;
+}
+function bannerProgresso(){
+  const a=abatesTotais();
+  return {abates:a,meta:ABATES_DESBLOQUEIO,pct:Math.min(100,Math.round(a/ABATES_DESBLOQUEIO*100))};
+}
+function bannerVerificarDesbloqueio(){
+  if(abatesTotais()<ABATES_DESBLOQUEIO)return false;
+  const n=contaAtual();if(!n)return false;
+  const contas=contasCarregar();const c=contas[n];if(!c)return false;
+  if(c.coroaVista)return false;
+  c.coroaVista=1;contasSalvar(contas);
+  toastLobby('👑 Você desbloqueou o banner Coroa (100 abates)!');
+  return true;
+}
+
 // ===== apoios que só existem no cliente 3D =====
 function favFiltroLigado(){return false}
 function proxItemFavorito(lista,atual,dir){
@@ -3399,6 +3492,7 @@ function pintarCores(id,tipo,sel){
   nome.className='corNome';nome.id=id+'_nome';
   nome.innerHTML=sel?'<b>'+nomeCor(sel)+'</b>':'toque numa cor para ver o nome';
   el.appendChild(nome);
+  pintarEstampas(id==='avC1'?'avE1':'avE2',id==='avC1'?'c1':'c2');
 }
 function roupaSetar(tipo,cor){
   const n=contaAtual();if(!n)return;
