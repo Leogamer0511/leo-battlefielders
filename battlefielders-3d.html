@@ -167,6 +167,32 @@
   .bannerProgBar{height:100%;background:linear-gradient(90deg,#ffd23f,#f5a623);width:0%}
   .bannerProgTxt{font-size:11px;color:#8fa0bf;margin:3px 0 0}
   .bannerProgTxt b{color:#ffd23f}
+  /* efeitos dos banners: só transform/opacity (compositor), nenhum timer de JS */
+  .nickTxt.comBanner,.pl-nick.comBanner{position:relative;isolation:isolate;overflow:hidden}
+  .comBanner::before,.comBanner::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0}
+  .comBanner[data-banner-id]::after{background:linear-gradient(105deg,transparent 34%,rgba(255,255,255,.10) 48%,transparent 62%);transform:translateX(-130%);animation:bSheen 9s linear infinite}
+  @keyframes bSheen{0%{transform:translateX(-130%)}60%,100%{transform:translateX(130%)}}
+  @keyframes bPulso{0%,100%{opacity:.06}50%{opacity:1}}
+  @keyframes bBrasa{0%{transform:translateY(60%);opacity:.05}40%{opacity:1}100%{transform:translateY(-60%);opacity:0}}
+  @keyframes bCintila{0%,100%{opacity:.05}45%{opacity:1}60%{opacity:.45}}
+  @keyframes bOnda{0%{transform:translateX(-22%)}100%{transform:translateX(22%)}}
+  .comBanner[data-banner-id="chamas"]::before{background-image:radial-gradient(circle at 18% 96%,rgba(255,214,120,.25) 0 1.6px,transparent 2.2px),radial-gradient(circle at 46% 92%,rgba(255,214,120,.25) 0 1.4px,transparent 2px),radial-gradient(circle at 74% 98%,rgba(255,214,120,.25) 0 1.5px,transparent 2.1px);background-size:34% 70%;animation:bBrasa 3.2s linear infinite}
+  .comBanner[data-banner-id="gelo"]::after{animation-duration:14s;background:linear-gradient(105deg,transparent 34%,rgba(220,245,255,.18) 48%,transparent 62%)}
+  .comBanner[data-banner-id="gelo"]::before{background-image:radial-gradient(circle at 30% 30%,rgba(220,245,255,.18) 0 1.2px,transparent 1.8px),radial-gradient(circle at 68% 62%,rgba(220,245,255,.18) 0 1px,transparent 1.6px);background-size:45% 60%;animation:bCintila 6s ease-in-out infinite}
+  .comBanner[data-banner-id="neon"]::before{background:radial-gradient(ellipse at 50% 50%,rgba(255,60,220,.22),transparent 70%);animation:bPulso 1.9s ease-in-out infinite}
+  .comBanner[data-banner-id="selva"]::after{animation-duration:12s;background:linear-gradient(100deg,transparent 30%,rgba(190,255,170,.12) 48%,transparent 66%)}
+  .comBanner[data-banner-id="ouro"]::after{animation-duration:5s;background:linear-gradient(105deg,transparent 34%,rgba(255,245,200,.16) 48%,transparent 62%)}
+  .comBanner[data-banner-id="sangue"]::before{background:radial-gradient(ellipse at 50% 118%,rgba(255,60,80,.2),transparent 72%);animation:bPulso 2.6s ease-in-out infinite}
+  .comBanner[data-banner-id="oceano"]::after{animation:bOnda 11s ease-in-out infinite alternate;background:repeating-linear-gradient(92deg,transparent 0 9px,rgba(180,250,255,.14) 9px 12px)}
+  .comBanner[data-banner-id="por_do_sol"]::after{animation-duration:12s;background:linear-gradient(100deg,transparent 32%,rgba(255,200,140,.14) 50%,transparent 68%)}
+  .comBanner[data-banner-id="asfalto"]::after{animation-duration:18s;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%)}
+  .comBanner[data-banner-id="camuflado"]::after{animation:bOnda 16s ease-in-out infinite alternate;background-image:radial-gradient(circle at 25% 40%,rgba(190,210,150,.11) 0 6px,transparent 7px),radial-gradient(circle at 70% 65%,rgba(190,210,150,.11) 0 5px,transparent 6px)}
+  .comBanner[data-banner-id="ouro_coroa"]::before{background:radial-gradient(ellipse at 50% 50%,rgba(255,215,90,.26),transparent 72%);animation:bPulso 1.6s ease-in-out infinite}
+  .comBanner[data-banner-id="ouro_coroa"]::after{animation-duration:4s;background:linear-gradient(105deg,transparent 30%,rgba(255,215,90,.26) 46%,transparent 64%)}
+  body.efeitos-alto .comBanner::before{filter:blur(3px)}
+  @media (prefers-reduced-motion: reduce){
+    .comBanner::before,.comBanner::after{animation:none!important;transform:none!important;opacity:0!important}
+  }
   .lobby-corpo{display:flex;gap:14px;align-items:center;justify-content:center;width:min(1000px,100%);z-index:2;position:relative;flex:1}
   .menu-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 6px;width:100%;padding:4px 0;margin:8px 0 0;flex:0 0 auto;z-index:2;position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
   .menu-topo::-webkit-scrollbar{display:none}
@@ -839,6 +865,8 @@ function lerSinaisAparelho(){
 }
 const SINAIS=lerSinaisAparelho();
 const NIVEIS_ORDEM=['baixo','medio','alto'];
+
+const SEM_MOVIMENTO=!!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 const NIVEL=(()=>{
   const r=classificarAparelho(SINAIS);
   return {nivel:r.nivel,motivo:r.motivo,gpu:SINAIS.gpu,mem:SINAIS.mem,cores:SINAIS.cores,quedas:0,
@@ -2101,7 +2129,7 @@ function placarRender(){
   const total=ord.length;
   el.innerHTML='<div class="pl-lin cab"><span>#</span><span>Jogador</span><span>Abates</span><span>Mortes</span><span>HP</span></div>'
     +ord.map((j,i)=>'<div class="pl-lin'+(j.eu?' eu':'')+(j.vivo===false?' morto':'')+'"><span>'+(i+1)+'</span>'
-      +'<span class="pl-nick"'+(j.eu?' style="'+bannerCssInline()+' padding:2px 8px;border-radius:999px"':'')+'>'+escapaHtml(j.nick)+'</span><span>'+j.a+'</span><span>'+j.d+'</span>'
+      +'<span class="pl-nick'+(j.eu?' comBanner" data-banner-id="'+bannerIdAtual():'')+'"'+(j.eu?' style="'+bannerCssInline()+' padding:2px 8px;border-radius:999px"':'')+'>'+escapaHtml(j.nick)+'</span><span>'+j.a+'</span><span>'+j.d+'</span>'
       +'<span>'+(j.vivo===false?'—':(j.hp==null?'?':j.hp))+'</span></div>').join('');
   const n=document.getElementById('placarN');
   if(n)n.textContent=(net&&net.online?'online':'local')+' • '+total+' jogador'+(total===1?'':'es');
@@ -2642,6 +2670,59 @@ function atualizarBarra(e){
   e.mesh.userData.bar.tex.needsUpdate=true;
 }
 
+
+// ===== EFEITOS DOS BANNERS NA PLAQUINHA 3D =====
+// Nada de redesenhar textura por quadro: a camada de efeito é um segundo sprite cuja
+// textura só ANDA (offset), o que custa dois floats por quadro e zero alocação.
+let NICK_FX=null;
+function camadaEfeitoBanner(bannerId){
+  const b=bannerDef(bannerId),id=b.id;
+  const c=document.createElement('canvas');c.width=256;c.height=64;
+  const x=c.getContext('2d');
+  const cor=(id==='ouro_coroa'||id==='ouro')?'rgba(255,215,90,':'rgba(255,255,255,';
+  if(id==='chamas'||id==='sangue'){
+    for(let i=0;i<26;i++){
+      const px=(i*97)%256,py=58-((i*53)%58),r=(i%3===0?1.8:1.3);
+      x.fillStyle=(id==='sangue'?'rgba(255,90,110,.85)':'rgba(255,200,110,.9)');
+      x.beginPath();x.arc(px,py,r,0,Math.PI*2);x.fill();
+    }
+  }else if(id==='gelo'){
+    for(let i=0;i<18;i++){
+      x.fillStyle='rgba(220,245,255,.8)';
+      const px=(i*67)%256,py=(i*41)%64;
+      x.fillRect(px,py,1.6,1.6);
+    }
+  }else if(id==='neon'||id==='ouro_coroa'){
+    const g=x.createLinearGradient(0,0,256,64);
+    g.addColorStop(0,'rgba(255,60,220,0)');g.addColorStop(0.5,cor+'0.75)');g.addColorStop(1,'rgba(255,60,220,0)');
+    x.fillStyle=g;x.fillRect(0,0,256,64);
+  }else{
+    const g=x.createLinearGradient(0,0,256,64);
+    g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(0.5,cor+'0.55)');g.addColorStop(1,'rgba(255,255,255,0)');
+    x.fillStyle=g;x.fillRect(0,0,256,64);
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;
+  return tex;
+}
+function nomeEfeitoBanner(mesh,spr){
+  if(typeof SEM_MOVIMENTO!=='undefined'&&SEM_MOVIMENTO)return;   // reduced-motion: fica estático
+  if(typeof NIVEL!=='undefined'&&NIVEL&&NIVEL.nivel==='baixo')return; // tier baixo: sem camada animada
+  const b=bannerAtual();
+  if(NICK_FX){if(NICK_FX.pai===mesh)return;try{mesh.remove(NICK_FX.spr)}catch(e){}try{NICK_FX.spr.material.map.dispose();NICK_FX.spr.material.dispose()}catch(e){}}
+  const tex=camadaEfeitoBanner(b);
+  const fs=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,blending:THREE.AdditiveBlending,opacity:.85}));
+  fs.scale.set(40,10,1);fs.position.y=58.3;
+  mesh.add(fs);
+  NICK_FX={spr:fs,tex:tex,pai:mesh};
+}
+function animarEfeitoNick(){
+  if(!NICK_FX||!NICK_FX.tex)return;
+  const m=NICK_FX.tex;
+  // 1 float por quadro (sem redraw, sem alocação); os outros jogadores nunca chegam aqui
+  m.offset.y=(m.offset.y+0.0035)%1;
+}
+
 function criarNickSprite(txt,cor,bannerId){
   const c=document.createElement('canvas');c.width=256;c.height=64;
   const x=c.getContext('2d');
@@ -2669,9 +2750,10 @@ function criarEnt(x,y,team,isPlayer){
   const cor=isPlayer?parseInt(coresJ.c1.slice(1),16):(team===0?0x3ddc63:0xff5b68);
   const genero=isPlayer?generoAtual():(Math.random()<0.45?'f':'m');
   const mesh=criarMesh(cor,isPlayer?parseInt(coresJ.c2.slice(1),16):null,isPlayer?wskinHex():null,genero,isPlayer?cabeloAtual():'curto',isPlayer?roupaAtual():'padrao',isPlayer?oculosAtual():'nenhum',isPlayer?boneAtual():'nenhum',isPlayer?mochilaAtual():'nenhuma');
-  if(!isPlayer){
-    const spr=criarNickSprite(nick,team===0?'#3ddc63':'#ff9aa5',isPlayer?bannerAtual():null);
-    spr.position.y=56;mesh.add(spr);mesh.userData.nickSpr=spr;
+  {
+    const spr=criarNickSprite(nick,isPlayer?'#eaf2ff':(team===0?'#3ddc63':'#ff9aa5'),isPlayer?bannerAtual():null);
+    spr.position.y=isPlayer?58:56;mesh.add(spr);mesh.userData.nickSpr=spr;
+    if(isPlayer)nomeEfeitoBanner(mesh,spr);
   }
   if(team===0&&!isPlayer){
     const marca=new THREE.Mesh(new THREE.ConeGeometry(4,8,4),new THREE.MeshBasicMaterial({color:0x3ddc63}));
@@ -3062,6 +3144,7 @@ function sincronizarMesh(e){
 function update(){
   if(!running)return;
   placarTick();
+  animarEfeitoNick();
   audioOuvinte(player.x,player.y,player.ang);
   recargaTick();
   if(mode==='x1'&&x1&&x1.wait>0){x1.wait--;if(x1.wait===0){if(x1.round>=4)fim(x1.ps>x1.bs);else x1Rodada()}}
@@ -4013,17 +4096,17 @@ function atualizarBtnGenero(){
 // Tudo gerado em código: gradiente + emblema. O texto vai por cima, com scrim quando o tom mais
 // claro do gradiente não segura 4,5:1 com a cor do texto (números no harness).
 const BANNERS=[
-  {id:'chamas',nome:'Chamas',emoji:'🔥',stops:['#3b0d05','#b3341a','#f5a623'],cor:'#fff',scrim:0.38},
-  {id:'gelo',nome:'Gelo',emoji:'❄️',stops:['#0b2b45','#1f6fa8','#9fe0ff'],cor:'#fff',scrim:0.48},
-  {id:'neon',nome:'Neon',emoji:'💜',stops:['#12002b','#6a1b9a','#ff2fd0'],cor:'#fff',scrim:0.21},
-  {id:'selva',nome:'Selva',emoji:'🌿',stops:['#0d2b12','#1f6b2a','#7ddc6a'],cor:'#fff',scrim:0.44},
-  {id:'ouro',nome:'Ouro',emoji:'🏆',stops:['#3a2400','#8a6a12','#ffd23f'],cor:'#fff',scrim:0.48},
-  {id:'sangue',nome:'Sangue',emoji:'🩸',stops:['#2a0308','#8a0f1e','#ff5b68'],cor:'#fff',scrim:0.23},
-  {id:'oceano',nome:'Oceano',emoji:'🌊',stops:['#04202b','#0b5568','#38d6d6'],cor:'#fff',scrim:0.42},
-  {id:'por_do_sol',nome:'Pôr do sol',emoji:'🌅',stops:['#33132b','#b5384a','#ff9a3f'],cor:'#fff',scrim:0.37},
+  {id:'chamas',nome:'Chamas',emoji:'🔥',stops:['#3b0d05','#b3341a','#f5a623'],cor:'#fff',scrim:0.55},
+  {id:'gelo',nome:'Gelo',emoji:'❄️',stops:['#0b2b45','#1f6fa8','#9fe0ff'],cor:'#fff',scrim:0.59},
+  {id:'neon',nome:'Neon',emoji:'💜',stops:['#12002b','#6a1b9a','#ff2fd0'],cor:'#fff',scrim:0.25},
+  {id:'selva',nome:'Selva',emoji:'🌿',stops:['#0d2b12','#1f6b2a','#7ddc6a'],cor:'#fff',scrim:0.49},
+  {id:'ouro',nome:'Ouro',emoji:'🏆',stops:['#3a2400','#8a6a12','#ffd23f'],cor:'#fff',scrim:0.57},
+  {id:'sangue',nome:'Sangue',emoji:'🩸',stops:['#2a0308','#8a0f1e','#ff5b68'],cor:'#fff',scrim:0.29},
+  {id:'oceano',nome:'Oceano',emoji:'🌊',stops:['#04202b','#0b5568','#38d6d6'],cor:'#fff',scrim:0.50},
+  {id:'por_do_sol',nome:'Pôr do sol',emoji:'🌅',stops:['#33132b','#b5384a','#ff9a3f'],cor:'#fff',scrim:0.43},
   {id:'asfalto',nome:'Asfalto',emoji:'🏁',stops:['#111318','#2a2f3a','#5a6272'],cor:'#fff',scrim:0.02},
-  {id:'camuflado',nome:'Camuflado',emoji:'🎖️',stops:['#1d2417','#3f4a2e','#7d8a5c'],cor:'#fff',scrim:0.14},
-  {id:'ouro_coroa',nome:'Coroa',emoji:'👑',stops:['#2a1c00','#7a5a00','#ffd23f'],cor:'#fff',scrim:0.48,requer:100},
+  {id:'camuflado',nome:'Camuflado',emoji:'🎖️',stops:['#1d2417','#3f4a2e','#7d8a5c'],cor:'#fff',scrim:0.24},
+  {id:'ouro_coroa',nome:'Coroa',emoji:'👑',stops:['#2a1c00','#7a5a00','#ffd23f'],cor:'#fff',scrim:0.62,requer:100},
 ];
 const BANNER_PADRAO='chamas';
 function bannerDef(id){
@@ -4043,7 +4126,9 @@ function bannerEstilo(el,id){
   el.style.boxShadow='inset 0 0 0 100px rgba(0,0,0,'+(b.scrim||0)+')';
   el.style.color=b.cor;
   el.style.textShadow=b.cor==='#fff'?'0 1px 2px rgba(0,0,0,.85)':'0 1px 1px rgba(255,255,255,.35)';
+  el.dataset.bannerId=b.id; // liga as animações CSS do banner
 }
+function bannerIdAtual(){return bannerDef(bannerAtual()).id}
 function bannerAplicar(){
   const id=bannerAtual();
   const el=document.getElementById('nickTxt');
@@ -5689,6 +5774,7 @@ const mobMove={x:0,y:0};
 const mobAim={on:false,ang:0,desligado:false};
 let mobInvAberto=false;
 if(MOB)document.body.classList.add('mob');
+document.body.classList.add('efeitos-'+((typeof NIVEL!=='undefined'&&NIVEL)?NIVEL.nivel:'medio'));
 medirMenuTopo();
 // user-scalable=no é ignorado no Chrome Android: pinch (2+ dedos) é bloqueado na mão.
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
