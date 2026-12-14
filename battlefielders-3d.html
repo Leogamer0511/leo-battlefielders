@@ -161,8 +161,12 @@
   .corNome{margin:6px 0 0;font-size:11.5px;color:#8fa0bf;min-height:14px;text-align:center}
   .corNome b{color:#ffd23f}
   .estRow{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:2px 0 4px}
-  .estBtn{border:2px solid rgba(255,255,255,.22);background:rgba(0,0,0,.35);color:#dfe8ff;border-radius:10px;padding:6px 9px;font-size:11.5px;cursor:pointer;min-height:32px}
-  .estBtn.sel{border-color:#ffd23f;color:#ffd23f}
+  .estRow .estTile{position:relative;width:clamp(44px,16%,56px);aspect-ratio:1/1;min-width:44px;min-height:44px;margin:0;padding:0;border-radius:12px;border:2px solid rgba(255,255,255,.22);background:#111;background-size:cover;background-position:center;box-sizing:border-box;cursor:pointer}
+  .estRow .estTile:hover{border-color:rgba(255,255,255,.55)}
+  .estRow .estTile.sel{border-color:#ffd23f;box-shadow:0 0 0 3px rgba(255,210,63,.35)}
+  .estRow .estTile.sel::after{content:'\2714';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;font-weight:bold;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
+  .estNome{margin:0;font-size:11.5px;color:#8fa0bf;min-height:14px;text-align:center}
+  .estNome b{color:#ffd23f}
   .bannerProgWrap{width:100%;max-width:240px;height:7px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden;margin:2px 0 0}
   .bannerProgBar{height:100%;background:linear-gradient(90deg,#ffd23f,#f5a623);width:0%}
   .bannerProgTxt{font-size:11px;color:#8fa0bf;margin:3px 0 0}
@@ -4818,22 +4822,55 @@ function pintarCores(id,tipo,sel){
   nome.className='corNome';nome.id=id+'_nome';
   nome.innerHTML=sel?'<b>'+nomeCor(sel)+'</b>':'toque numa cor para ver o nome';
   el.appendChild(nome);
-  pintarEstampas(id==='avC1'?'avE1':'avE2',id==='avC1'?'c1':'c2');
+  pintarEstampas(id==='avC1'?'avE1':'avE2',id==='avC1'?'c1':'c2',sel);
 }
-function pintarEstampas(id,tipo){
+const PREV_CACHE=new Map(),PREV_MAX=24;
+// A prévia do seletor usa a MESMA textura do material do personagem (chave estampa|cor),
+// então prévia e roupa nunca discordam.
+function previewEstampa(padrao,cor){
+  const chave=padrao+'|'+String(cor).toLowerCase();
+  if(PREV_CACHE.has(chave))return PREV_CACHE.get(chave);
+  let url=null;
+  try{
+    const tex=texturaEstampa(padrao,cor);
+    const cv=tex&&tex.image;
+    if(cv&&cv.toDataURL)url=cv.toDataURL();
+  }catch(e){url=null}
+  if(PREV_CACHE.size>=PREV_MAX)PREV_CACHE.delete(PREV_CACHE.keys().next().value);
+  PREV_CACHE.set(chave,url);
+  return url;
+}
+function pintarEstampas(id,tipo,corSel){
   const el=document.getElementById(id);
   if(!el)return;
   const atual=estampaAtual(tipo);
   el.innerHTML='';
+  const cores=typeof coresJogador==='function'?coresJogador():{c1:'#4cc9f0',c2:'#23262e'};
+  const cor=corSel||(tipo==='c1'?cores.c1:cores.c2)||'#4cc9f0';
+  const linha=document.createElement('div');
+  linha.className='estRow';
   for(const e of ESTAMPAS){
     const b=document.createElement('button');
-    b.className='estBtn'+(e.id===atual?' sel':'');
-    b.textContent=e.nome;
+    b.type='button';
+    b.className='estTile'+(e.id===atual?' sel':'');
+    b.style.backgroundColor=cor;
+    if(e.id!=='lisa'){
+      const url=(typeof previewEstampa==='function')?previewEstampa(e.id,cor):null;
+      if(url)b.style.backgroundImage='url("'+url+'")';
+    }
     b.title='Estampa: '+e.nome;
+    b.setAttribute('aria-label','Estampa '+e.nome);
+    b.setAttribute('aria-pressed',e.id===atual?'true':'false');
     b.onclick=()=>estampaSetar(tipo,e.id);
-    el.appendChild(b);
+    linha.appendChild(b);
   }
+  el.appendChild(linha);
+  const cap=document.createElement('p');
+  cap.className='estNome';
+  cap.textContent='Estampa: '+((ESTAMPAS.find(x=>x.id===atual)||ESTAMPAS[0]).nome);
+  el.appendChild(cap);
 }
+
 function roupaSetar(tipo,cor){
   const n=contaAtual();if(!n)return;
   if(contaNet.ativo()){
