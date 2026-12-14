@@ -7,23 +7,27 @@ const checagens = [
   { nome: 'boot smoke', modulo: require('./boot') },
   { nome: 'sintaxe e estrutura', modulo: require('./sintaxe') },
   { nome: 'declaração duplicada', modulo: require('./duplicadas') },
+  { nome: 'PWA', modulo: require('./pwa') },
 ];
 
-function principal() {
+// `principal` pode ser síncrono (as três primeiras checagens) ou assíncrono (a do PWA, que
+// precisa de microtarefas para rodar o service worker e o registro): o await cobre os dois.
+async function principal() {
   const inicio = process.hrtime.bigint();
   const reprovadas = [];
 
-  checagens.forEach((checagem, indice) => {
+  for (let indice = 0; indice < checagens.length; indice++) {
+    const checagem = checagens[indice];
     console.log('\n=== ' + (indice + 1) + '/' + checagens.length + ' ' + checagem.nome + ' ===');
     let ok = false;
     try {
-      ok = checagem.modulo.principal();
+      ok = await checagem.modulo.principal();
     } catch (erro) {
       console.log('  FALHA ' + checagem.nome + ' estourou: ' + (erro && erro.stack ? erro.stack : erro));
       ok = false;
     }
     if (!ok) reprovadas.push(checagem.nome);
-  });
+  }
 
   const segundos = Number(process.hrtime.bigint() - inicio) / 1e9;
   console.log('\n---');
@@ -37,7 +41,9 @@ function principal() {
 }
 
 if (require.main === module) {
-  if (!principal()) process.exit(1);
+  principal().then((ok) => {
+    if (!ok) process.exit(1);
+  });
 }
 
 module.exports = { principal };

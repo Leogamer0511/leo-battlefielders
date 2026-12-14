@@ -6,11 +6,15 @@ sem rede, sem browser, sem GPU**. As duas páginas (`battlefielders-3d.html` e
 `battlefielders.html`) são conferidas; qualquer falha derruba o job com arquivo:linha.
 
 ```bash
-node verificar/verificar.js      # as três checagens, ~4 s
+node verificar/verificar.js      # as quatro checagens, ~20 s
 node verificar/boot.js           # só o boot smoke
 node verificar/sintaxe.js        # só sintaxe/estrutura
 node verificar/duplicadas.js     # só declaração duplicada
+node verificar/pwa.js            # só o PWA (manifesto, ícones, service worker, registro)
 ```
+
+A checagem do PWA é a única assíncrona: `verificar.js` faz `await` em cada `principal()`,
+então serve tanto `return true` quanto `Promise<boolean>`.
 
 ## 1. boot smoke — `boot.js`
 
@@ -58,6 +62,28 @@ tempo de execução.
 redeclara um nome que o outro já tinha criado. É o jeito mais rápido de derrubar as duas
 páginas de uma vez, e o erro chega no console do jogador, não no PR. Este item mostra na
 revisão **quem** colidiu com **quem**.
+
+## 4. PWA — `pwa.js`
+
+Confere o app instalável sem browser, sem servidor e sem porta:
+
+* **manifestos** (`manifest.webmanifest`, `manifest-2d.webmanifest`) — JSON válido, `display:
+  standalone`, `orientation: landscape`, cores da paleta e, principalmente, **caminhos certos
+  para site de projeto**: `start_url`/`scope` são relativos e resolvem contra
+  `https://leogamer0511.github.io/leo-battlefielders/` (nada de `/` na raiz do domínio).
+* **ícones** — cada `src` do manifesto existe no repositório, é PNG de verdade (assinatura,
+  IHDR com a largura/altura que o manifesto declara, CRC de cada bloco, `IEND` com o CRC
+  padrão `0xAE426082`, pixels descomprimidos do tamanho exato) e tem o centro âmbar sobre o
+  canto escuro. Também roda o gerador duas vezes para garantir saída determinística.
+* **service worker** — `sw.js` é executado num `CacheStorage`/`fetch` falsos: o `install`
+  guarda exatamente as URLs listadas (todas conferidas no disco), uma **segunda versão** do
+  sw (com `VERSAO` trocada no texto) instala sem tocar na primeira e o `activate` apaga o
+  cache antigo; com a rede "fora", o `fetch` de HTML cai no cache; o `novidades.json` mostra
+  a versão nova enquanto há rede e só cai para a cópia local offline.
+* **registro** — roda o `<script>` inteiro das duas páginas quatro vezes por arquivo: sem
+  `navigator.serviceWorker` (o caso do `.exe` em `file://`), com service worker mas em
+  `file://`, com service worker em https (precisa chamar `register('sw.js')` **uma** vez) e
+  com o `register` rejeitando. Nos quatro o boot tem de alcançar `loop()` sem exceção.
 
 ## Como ler o log
 
