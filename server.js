@@ -8,7 +8,31 @@ const crypto = require('crypto');
 const PORT = process.env.PORT || 8080;
 const WORLD = { w: 2000, h: 1200 };
 const OBST = [[300,220,180,90],[1050,600,90,240],[1650,300,270,75],[600,1050,300,90],[1425,975,90,180],[225,780,90,180],[1875,750,210,90]];
-const WKEYS = ['pistola','rifle','smg','escopeta','sniper'];
+const WKEYS = ['pistola','rifle','smg','escopeta','escopeta2','sniper','m82','minigun'];
+const ITENS_LOADOUT = ['kit','parede','granada','flash','drone','municao'];
+
+// Limites por padrão iguais aos do cliente: servidor só saneia o que chega.
+const LIMITES = { k:5, p:3, g:4, f:3, d:1, a:100 };
+function inteiro(v, max) {
+  v = Number(v);
+  return Number.isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : 0;
+}
+function sanearInv(m) {
+  return { k: inteiro(m.k, LIMITES.k), p: inteiro(m.p, LIMITES.p), g: inteiro(m.g, LIMITES.g),
+           f: inteiro(m.f, LIMITES.f), d: inteiro(m.d, LIMITES.d), a: inteiro(m.a, LIMITES.a) };
+}
+function sanearArmas(lista) {
+  const ok = Array.isArray(lista) ? lista.filter(k => WKEYS.includes(k)).slice(0, 3) : [];
+  return ok.length ? ok : ['pistola'];
+}
+function sanearLoadout(lo) {
+  const o = {};
+  if (lo && typeof lo === 'object') for (const k of ITENS_LOADOUT) {
+    const v = inteiro(lo[k], 9);
+    if (v) o[k] = v;
+  }
+  return o;
+}
 
 const jogadores = new Map();
 let proxId = 1, proxLoot = 1;
@@ -26,7 +50,8 @@ function spawnLivre() {
 }
 function novoLoot() {
   const r = Math.random();
-  const it = { i: proxLoot++, tipo: r<0.35 ? 'kit' : (r<0.72 ? 'arma' : 'parede'), x: 0, y: 0 };
+  // itens de loadout vendidos na loja não nascem de graça: o mapa dá arma e armadura
+  const it = { i: proxLoot++, tipo: r<0.68 ? 'arma' : 'armadura', x: 0, y: 0 };
   if (it.tipo === 'arma') it.wkey = WKEYS[(Math.random()*WKEYS.length)|0];
   const p = spawnLivre();
   it.x = p.x; it.y = p.y;
@@ -84,11 +109,21 @@ function broadcast(obj, excetoId) {
 function processarJoin(m, sock) {
   const id = proxId++;
   const p = spawnLivre();
-  jogadores.set(id, { ws: sock, nick: String(m.nick || 'Jogador').slice(0, 14), est: { x: p.x, y: p.y, ang: 0, hp: 100 } });
-  broadcast({ t:'entrou', id, nick: jogadores.get(id).nick, x: p.x, y: p.y }, id);
+  const armas = sanearArmas(m.armas);
+  jogadores.set(id, {
+    ws: sock,
+    nick: String(m.nick || 'Jogador').slice(0, 14),
+    lo: sanearLoadout(m.lo),
+    est: { x: p.x, y: p.y, ang: 0, hp: 100, ag: inteiro(m.ag, 1), arma: armas[0],
+           armas, slot: 0, inv: sanearInv({}) }
+  });
+  const eu = jogadores.get(id);
+  broadcast({ t:'entrou', id, nick: eu.nick, x: p.x, y: p.y, hp: 100, ag: eu.est.ag,
+              armas: eu.est.armas, slot: eu.est.slot, inv: eu.est.inv, lo: eu.lo }, id);
   const lista = [...jogadores].filter(([oid]) => oid !== id)
-    .map(([oid, o]) => ({ id: oid, nick: o.nick, x: o.est.x, y: o.est.y, hp: o.est.hp }));
-  enviar(sock, { t:'bemvindo', id, eu: { x: p.x, y: p.y }, jogadores: lista, zona: zone, loot });
+    .map(([oid, o]) => ({ id: oid, nick: o.nick, x: o.est.x, y: o.est.y, hp: o.est.hp, ag: o.est.ag,
+                          armas: o.est.armas, slot: o.est.slot, inv: o.est.inv, lo: o.lo }));
+  enviar(sock, { t:'bemvindo', v: 2, id, eu: { x: p.x, y: p.y }, jogadores: lista, zona: zone, loot });
   console.log(`[+] ${jogadores.get(id).nick} entrou (${jogadores.size} online)`);
   return id;
 }
@@ -96,8 +131,26 @@ function processar(m, id) {
   const j = jogadores.get(id);
   if (!j) return;
   if (m.t === 'estado') {
-    j.est = { x: m.x, y: m.y, ang: m.ang, hp: m.hp };
-    broadcast({ t:'estado', id, x: m.x, y: m.y, ang: m.ang, hp: m.hp, arma: m.arma }, id);
+    j.est.x = m.x; j.est.y = m.y; j.est.ang = m.ang; j.est.hp = m.hp;
+    if (WKEYS.includes(m.arma)) j.est.arma = m.arma;
+    broadcast({ t:'estado', id, x: m.x, y: m.y, ang: m.ang, hp: m.hp, arma: j.est.arma }, id);
+  } else if (m.t === 'agachar') {
+    // estado que muda pouco: anunciado só quando troca, não a cada tick
+    j.est.ag = inteiro(m.ag, 1);
+    broadcast({ t:'agachar', id, ag: j.est.ag }, id);
+  } else if (m.t === 'inv') {
+    j.est.inv = sanearInv(m);
+    broadcast({ t:'inv', id, ...j.est.inv }, id);
+  } else if (m.t === 'arsenal') {
+    j.est.armas = sanearArmas(m.armas);
+    j.est.slot = inteiro(m.slot, j.est.armas.length - 1);
+    j.est.arma = j.est.armas[j.est.slot];
+    broadcast({ t:'arsenal', id, armas: j.est.armas, slot: j.est.slot }, id);
+  } else if (m.t === 'nade') {
+    const tipo = m.tipo === 'flash' ? 'flash' : 'frag';
+    if (!Number.isFinite(Number(m.x)) || !Number.isFinite(Number(m.y))) return;
+    broadcast({ t:'nade', id, tipo, x: Math.round(Number(m.x)), y: Math.round(Number(m.y)),
+                vx: +Number(m.vx || 0).toFixed(2), vy: +Number(m.vy || 0).toFixed(2) }, id);
   } else if (m.t === 'tiro') {
     broadcast({ t:'tiro', id, x: m.x, y: m.y, ang: m.ang, arma: m.arma }, id);
   } else if (m.t === 'parede') {
@@ -120,7 +173,7 @@ function processar(m, id) {
     setTimeout(() => {
       if (!jogadores.has(id)) return;
       const p = spawnLivre();
-      j.est = { x: p.x, y: p.y, ang: 0, hp: 100 };
+      j.est.x = p.x; j.est.y = p.y; j.est.ang = 0; j.est.hp = 100; j.est.ag = 0;
       broadcast({ t:'respawn', id, x: p.x, y: p.y });
     }, 5000);
   } else if (m.t === 'chat') {

@@ -41,6 +41,19 @@ Extraia o zip e execute `Battlefielders-2D.exe` (ou `Battlefielders-3D.exe`).
 | `Enter` | Abrir chat (Enter envia, Esc fecha) |
 | `Ctrl` (segure) ou `C` | Agachar (mais precisão, mais lento, alvo menor) |
 
+### Controles no celular (HUD de toque)
+
+Em celular ou tablet o jogo monta um HUD de toque próprio (nada aparece no teclado + mouse):
+
+| Controle | Ação |
+|---|---|
+| Analógico da esquerda | Mover |
+| Arrastar na metade direita da tela | Mirar |
+| Botão 🔥 (canto inferior direito) | Atirar (segure para rajada) |
+| Botão 🪖 | Agachar (segure) |
+| Botão 🩹 | Usar kit médico (mostra quantos restam) |
+| Botão 🎒 | Abre o inventário/loadout: trocar de arma, kit, parede, granada, flash, drone, habilidade e pulo |
+
 ## Prévia da partida
 
 ![Partida 3D](preview-partida-3d.png)
@@ -64,11 +77,41 @@ Depois, no jogo: **lobby > 🌐 JOGAR ONLINE** e informe `ws://localhost:8080` (
 No modo online:
 - Partida **deathmatch com jogadores reais** (sem bots): sync de posição/tiros a ~15 Hz, vitima é autoridade do próprio dano
 - Kill feed real, respawn em 5s, zona segura controlada e sincronizada pelo servidor (1x/s)
-- Loot compartilhado: quem chega primeiro pega; itens renascem em 30s
-- Paredes de gel visíveis para todos (a parede quebra por quem atirou nela)
+- Loot compartilhado: quem chega primeiro pega; itens renascem em 30s — o chão dá **arma e armadura**, o resto vem da loja
+- Paredes de gel, granadas e flashbangs visíveis para todos (a parede quebra por quem atirou nela)
+- **Crouch, loadout e inventário replicados**: o que você comprou na loja chega na partida, aparece no seu boneco para os outros e cada jogador vê a arma equipada e os itens que o outro ainda tem (crachá em cima do nome)
 - **Chat entre jogadores**: mensagens retransmitidas pelo servidor para todos, com frases rápidas e emojis
 - `Esc` sai da partida
 - O online usa o layout fixo do mapa Campos Verdes (definido pelo servidor) para todos os clientes ficarem sincronizados — a escolha de mapa vale para as partidas locais
+
+### Protocolo do WebSocket (cliente ⇄ servidor)
+
+O servidor continua sendo Node puro, sem dependências. Toda mensagem é JSON com o campo `t`. Mensagem desconhecida é ignorada dos dois lados — cliente antigo e cliente novo convivem na mesma partida (testado: cliente da `main` no servidor novo).
+
+| Direção | Mensagem | Quando |
+|---|---|---|
+| cliente → servidor | `{t:'join', nick, lo, armas, ag}` | ao entrar (o `lo` é o loadout comprado que sobrou na conta) |
+| cliente → servidor | `{t:'estado', x, y, ang, hp, arma}` | ~15 Hz (só o que muda rápido) |
+| cliente → servidor | `{t:'agachar', ag:1|0}` | quando agacha/levanta (não vai a cada tick) |
+| cliente → servidor | `{t:'inv', k, p, g, f, d, a}` | quando o inventário muda (kits, paredes, granadas, flashes, drone, armadura) |
+| cliente → servidor | `{t:'arsenal', armas:[...], slot}` | quando troca/pega arma |
+| cliente → servidor | `{t:'nade', tipo:'frag'|'flash', x, y, vx, vy}` | ao lançar granada/flash |
+| cliente → servidor | `{t:'tiro'} {t:'parede'} {t:'paredeFim'} {t:'pegou'} {t:'morri'} {t:'chat'}` | como já era |
+| servidor → clientes | `{t:'bemvindo', v:2, id, eu, jogadores[], zona, loot}` | ao entrar: o retrato de cada jogador (ag, inv, armas, slot, lo) |
+| servidor → clientes | `{t:'entrou', id, nick, x, y, hp, ag, inv, armas, slot, lo}` | quando alguém entra |
+| servidor → clientes | `{t:'agachar'|'inv'|'arsenal'|'nade'}` | repasse do que o jogador mudou |
+| servidor → clientes | `{t:'estado'} {t:'zona'} {t:'loot'} {t:'morri'} {t:'respawn'} {t:'parede'} {t:'paredeFim'} {t:'chat'} {t:'saiu'}` | como já era |
+
+### Como testar o multiplayer na mão
+
+1. `node server.js` (porta 8080) numa máquina da rede.
+2. Abra o jogo em **duas janelas/anônimas** (ou dois navegadores) e entre com nicks diferentes.
+3. Em cada uma: **🌐 JOGAR ONLINE** → `ws://localhost:8080` (na outra máquina use `ws://IP:8080`).
+4. Compre itens na **🛒 LOJA** antes de entrar (ou já tenha loadout na conta) e entre numa partida online — o item deve aparecer no HUD no início e o contador "No loadout" deve zerar.
+5. Segure `Ctrl` (ou `C`) na janela 1: o boneco da janela 2 deve encolher e mostrar 🪖 no nome.
+6. Ande, pegue uma arma e troque de slot: o crachá do seu nome na janela 2 mostra a arma e os itens.
+7. Jogue uma granada (`G`) e uma parede (`F`): devem aparecer na janela 2.
+8. No celular: abra o jogo no navegador do telefone (mesma rede), entre online e confirme analógico, mira, 🔥, 🪖, 🩹 e 🎒.
 
 > Como o jogo é estático, o servidor precisa rodar na sua máquina/VM (localhost, rede local ou qualquer host Node). Não dá para hospedar o servidor no GitHub Pages — só os arquivos do jogo.
 
