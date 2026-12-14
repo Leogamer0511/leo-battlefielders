@@ -819,11 +819,12 @@ function comecarLoading(){
     }
   },110);
 }
-let actx=null,gMusica=null,mPasso=0,mProx=0,noiseBuf=null,curvaDrive=null,busGuitarra=null,busBaixo=null,busBateria=null;
+let actx=null,gMusica=null,mPasso=0,mProx=0,mTimer=null,noiseBuf=null,curvaDrive=null,busGuitarra=null,busBaixo=null,busBateria=null;
 let musicaOn=localStorage.getItem('bf_musica')!=='0';
 let musicaArmada=false;
 // "Estrada de Ferro" — rock sintetizado em Mi menor: 146 BPM, 4/4, 8 compassos, loop de 13,15 s.
 const BPM=146,BATIDA=60/BPM,COLCHEIA=BATIDA/2,COMPASSOS=8,LOOP=BATIDA*4*COMPASSOS;
+const PASSOS_LOOP=COMPASSOS*8,JANELA=0.4; // 64 colcheias por volta; agenda 0,4 s à frente
 const hz=n=>440*Math.pow(2,(n-69)/12);
 const PROG=[40,40,43,45,40,40,47,45]; // E5 E5 G5 A5 | E5 E5 B5 A5
 function musicaBtnAtualizar(){
@@ -851,14 +852,26 @@ function garantirAudio(){
   const nd=noiseBuf.getChannelData(0);
   for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
   mProx=actx.currentTime+0.1;mPasso=0;
-  setInterval(agendarMusica,60);
+  if(actx.addEventListener)actx.addEventListener('statechange',estadoDoAudio);
   return actx;
+}
+// O contexto cai para suspended sozinho (troca de saída de áudio, suspensão do sistema):
+// volta a tocar só de reagendar, sem esperar o próximo gesto do jogador.
+function estadoDoAudio(){
+  if(!actx)return;
+  if(actx.state==='running'){
+    if(mProx<actx.currentTime-0.25)mProx=actx.currentTime+0.05;
+    agendarMusica();
+  }else if(musicaArmada&&musicaOn&&actx.state!=='closed'){
+    actx.resume();
+  }
 }
 function iniciarMusica(){
   if(!garantirAudio())return;
-  if(actx.state==='suspended')actx.resume();
+  if(actx.state!=='running')actx.resume();
   gMusica.gain.value=musicaOn?0.5:0;
   musicaArmada=true;
+  if(!mTimer)mTimer=setInterval(agendarMusica,60);
   musicaBtnAtualizar();
 }
 // Política de autoplay: o contexto só nasce (e é retomado) depois de um gesto real.
@@ -868,13 +881,24 @@ if(typeof addEventListener==='function'){
   addEventListener('touchstart',armarAudio,true);
   addEventListener('keydown',armarAudio,true);
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&actx.state==='suspended')actx.resume()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||!actx)return;
+  if(actx.state!=='running')actx.resume();
+  if(mProx<actx.currentTime-0.25)mProx=actx.currentTime+0.05;
+  agendarMusica();
+});
+// Agenda sempre ~0,4 s à frente do relógio de áudio. O cursor só anda para a frente e o
+// compasso é mPasso>>3 dentro da volta, senão a partir da 2ª volta PROG[8] é undefined,
+// a frequência sai NaN e o navegador lança em AudioParam.value — o agendador morria ali.
 function agendarMusica(){
-  if(!actx)return;
-  if(mProx<actx.currentTime-0.5)mProx=actx.currentTime+0.05; // voltou de aba em segundo plano
-  while(mProx<actx.currentTime+0.4){
-    tocarPasso(mProx,mPasso>>3,mPasso&7);
-    mPasso++;mProx+=COLCHEIA;
+  if(!actx||!mTimer||!musicaArmada||!musicaOn||actx.state!=='running')return;
+  const agora=actx.currentTime;
+  if(mProx<agora-0.25)mProx=agora+0.05; // voltou de aba escondida ou de contexto suspenso: pula o buraco
+  while(mProx<agora+JANELA){
+    const t=mProx,n=mPasso;
+    mPasso=(mPasso+1)%PASSOS_LOOP; // avança antes de tocar: uma nota que falhe nunca trava o relógio
+    mProx+=COLCHEIA;
+    try{tocarPasso(t,(n>>3)%COMPASSOS,n&7)}catch(e){}
   }
 }
 function envelope(g,t,vol,dur,ataque){
@@ -940,7 +964,10 @@ function tocarPasso(t,bar,step){
 function toggleMusica(){
   musicaOn=!musicaOn;
   localStorage.setItem('bf_musica',musicaOn?'1':'0');
-  if(musicaOn)iniciarMusica();else if(gMusica)gMusica.gain.value=0;
+  if(musicaOn){
+    if(actx){mProx=actx.currentTime+0.05;mPasso=0;} // retoma do começo da volta
+    iniciarMusica();
+  }else if(gMusica)gMusica.gain.value=0;
   musicaBtnAtualizar();
 }
 musicaBtnAtualizar();
