@@ -707,7 +707,7 @@ function passoMover(e,movido){
 }
 function passosTick(){
   for(const e of ents){
-    const ax=e.pxP||e.x,ay=e.pyP||e.y;
+    const ax=e.pxP==null?e.x:e.pxP,ay=e.pyP==null?e.y:e.pyP;
     const mov=dist(e.x,e.y,ax,ay);
     e.pxP=e.x;e.pyP=e.y;
     if(!passoMover(e,mov))continue;
