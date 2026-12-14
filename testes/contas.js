@@ -318,6 +318,25 @@ function portaVaga() {
     b.envia({ t: 'visual', campo: 'cores', valor: { c1: 'javascript:', c2: '#654321' }, seq: 11 });
     e = await b.espera(m => m.t === 'erro', 4000, 'erro visual inválido');
     checar('visual recusa valor fora da allowlist', e.codigo === 'ITEM_DESCONHECIDO', e);
+    b.envia({ t: 'visual', campo: 'modelo', valor: 'jaqueta', seq: 12 });
+    const visOk = await b.espera(m => m.t === 'perfil' || m.t === 'erro', 4000, 'perfil visual catálogo');
+    checar('visual aceita modelo do catálogo do vestiário', visOk.visual && visOk.visual.modelo === 'jaqueta', visOk.codigo);
+    b.envia({ t: 'visual', campo: 'modelo', valor: 'modeloInventado', seq: 13 });
+    e = await b.espera(m => m.t === 'erro', 4000, 'erro modelo fora do catálogo');
+    checar('visual recusa modelo fora do catálogo', e.codigo === 'ITEM_DESCONHECIDO', e);
+    b.envia({ t: 'visual', campo: 'genero', valor: 'x', seq: 14 });
+    e = await b.espera(m => m.t === 'erro', 4000, 'erro genero fora do catálogo');
+    checar('visual recusa gênero fora do catálogo', e.codigo === 'ITEM_DESCONHECIDO', e);
+    b.envia({ t: 'loadout', acao: 'comprar', item: 'municao', seq: 15 });
+    const munBox = await b.espera(m => m.t === 'perfil' || m.t === 'erro', 4000, 'perfil municao');
+    checar('compra de caixa de munição entra no loadout', munBox.loadout && munBox.loadout.municao === 1, munBox.loadout);
+    checar('perfil devolve o seq para o cliente continuar', typeof munBox.seq === 'number' && munBox.seq === 15, munBox.seq);
+    // duas caixas a mais do que cabe na reserva: o excedente tem de voltar para a conta
+    b.envia({ t: 'loadout', acao: 'comprar', item: 'municao', seq: 16 });
+    await b.espera(m => m.t === 'perfil' || m.t === 'erro', 4000, 'perfil municao 2');
+    b.envia({ t: 'loadout', acao: 'comprar', item: 'municao', seq: 17 });
+    const mun3 = await b.espera(m => m.t === 'perfil' || m.t === 'erro', 4000, 'perfil municao 3');
+    checar('três caixas de munição compradas', mun3.loadout && mun3.loadout.municao === 3, mun3.loadout);
 
     console.log('\n[6] join com conta: o servidor monta e consome o loadout');
     b.envia({ t: 'join' });
@@ -329,6 +348,10 @@ function portaVaga() {
     b.envia({ t: 'perfil' });
     const depois = await b.espera(m => m.t === 'perfil', 4000, 'perfil pós-join');
     checar('loadout aplicado foi consumido da conta', !depois.loadout.kit && !depois.loadout.parede, depois.loadout);
+    checar('caixa de munição é consumida e vem como {caixas, arma}',
+      bem.municao && bem.municao.caixas === 2 && bem.municao.arma === 'pistola', bem.municao);
+    checar('só as caixas que cabem na reserva são consumidas (sobrou 1 na conta)',
+      depois.loadout.municao === 1, depois.loadout);
 
     const convidado = await Cliente.abrir(porta);
     convidado.envia({ t: 'join', nick: 'Velho' });
@@ -386,7 +409,7 @@ function portaVaga() {
     checar('token continua valendo depois do restart',
       sessaoRestart.t === 'contaOk' && sessaoRestart.perfil.id === idA, sessaoRestart.codigo);
     checar('saldo e skin sobrevivem ao restart',
-      sessaoRestart.perfil.moedas === 875 && sessaoRestart.perfil.skin === 'TÓXICA',
+      sessaoRestart.perfil.moedas === 755 && sessaoRestart.perfil.skin === 'TÓXICA',
       { moedas: sessaoRestart.perfil.moedas, skin: sessaoRestart.perfil.skin });
     depoisRestart.envia({ t: 'entrar', nick: 'ProGamerBR', senha: 'segredo1' });
     const relogin = await depoisRestart.espera(m => m.t === 'contaOk' || m.t === 'erro', 6000, 'login pós-restart');
@@ -423,7 +446,24 @@ function portaVaga() {
     checar('servidor sobe com os dois arquivos ilegíveis', saude3.ok === true, saude3);
     checar('começa vazio em vez de morrer', saude3.contas === 0, saude3);
 
-    console.log('\n[11] limite de tentativas de login');
+    console.log('\n[11] sessão revogada em outro socket perde o direito');
+    const rev1 = await Cliente.abrir(porta);
+    rev1.envia({ t: 'criar', nick: 'Revoga', senha: 'senha123' });
+    const criadaRev = await rev1.espera(m => m.t === 'contaOk' || m.t === 'erro', 6000, 'criar Revoga');
+    const tokenRev = criadaRev.token;
+    const rev2 = await Cliente.abrir(porta);
+    rev2.envia({ t: 'sessao', token: tokenRev });
+    await rev2.espera(m => m.t === 'contaOk' || m.t === 'erro', 4000, 'sessao rev2');
+    rev1.envia({ t: 'sair' });
+    await rev1.espera(m => m.t === 'contaSaiu', 4000, 'contaSaiu');
+    await esperar(200);
+    rev2.envia({ t: 'perfil' });
+    const revogada = await rev2.espera(m => m.t === 'perfil' || m.t === 'erro', 4000, 'perfil depois do sair');
+    checar('socket com sessão revogada em outro aparelho perde o acesso',
+      revogada.t === 'erro' && revogada.codigo === 'SEM_SESSAO', revogada);
+    rev1.fecha(); rev2.fecha();
+
+    console.log('\n[12] limite de tentativas de login');
     const rl = await Cliente.abrir(porta);
     rl.envia({ t: 'criar', nick: 'RateTest', senha: 'senha123' });
     const criadaRl = await rl.espera(m => m.t === 'contaOk' || m.t === 'erro', 6000, 'criar RateTest');
