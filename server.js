@@ -451,6 +451,12 @@ function contaOk(sock, conta, token) {
 
 function contaDaCtx(ctx) {
   if (!ctx || !ctx.conta) return null;
+  // a sessão pode ter sido revogada por outro socket (sair/trocar de conta): sem ela, o socket perde o direito
+  if (ctx.hashSessao && !estado.sessoes[ctx.hashSessao]) {
+    ctx.conta = null;
+    ctx.hashSessao = null;
+    return null;
+  }
   return estado.contas[ctx.conta] || null;
 }
 
@@ -488,9 +494,15 @@ function aplicarLoadoutDaConta(conta) {
   let municao = null;
   const caixas = conta.loadout.municao || 0;
   if (caixas) {
+    // só consome as caixas que cabem na reserva (uma caixa enche metade da reserva); o resto fica na conta
+    const arma = 'pistola';
+    const porCaixa = Math.max(1, Math.ceil(TABELA_ARMAS[arma].reserva / 2));
+    const cabem = Math.max(1, Math.ceil(TABELA_ARMAS[arma].reserva / porCaixa));
+    const usadas = Math.min(caixas, cabem);
     delete conta.loadout.municao;
+    if (caixas > usadas) conta.loadout.municao = caixas - usadas;
     // a conversão em munição é do cliente, com a tabela WEAPONS (nenhum número duplicado aqui)
-    municao = { caixas, arma: 'pistola' };
+    municao = { caixas: usadas, arma };
   }
   if (municao || Object.keys(lo).length) agendarSalvar();
   return { inv, lo, municao };

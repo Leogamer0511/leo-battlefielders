@@ -2692,6 +2692,11 @@ const CONTA_ERROS={
   MIGRACAO_TARDIA:'a importação só vale nas primeiras 24 h e antes de 3 partidas'
 };
 function erroContaTexto(codigo){return CONTA_ERROS[codigo]||('erro do servidor: '+codigo)}
+// o token de sessão só pode ir para o servidor de conta configurado, nunca para um servidor de partida qualquer
+function mesmoServidor(a,b){
+  const host=u=>{try{const x=new URL(/^wss?:/i.test(u)?u:'ws://'+u);return x.host.toLowerCase()}catch(e){return ''}};
+  const ha=host(a);return !!ha&&ha===host(b);
+}
 const contaNet={
   modo:'local', servidor:localStorage.getItem('bf_servidor')||'', token:localStorage.getItem('bf_token')||'',
   perfil:null, conteudo:null, seq:0, ws:null, aberto:false, espera:null, ultimoErro:null,
@@ -2716,6 +2721,11 @@ const contaNet={
   // pedido econômico: o seq é por conta e crescente — replay não credita duas vezes
   pedir(msg){
     if(!this.ativo())return false;
+    if(!this.aberto||!this.ws){
+      toastLobby('🔌 Sem conexão com o servidor — tentando reconectar');
+      this.conectar().catch(()=>{});
+      return false;
+    }
     this.seq+=1;
     this.envia(Object.assign({},msg,{seq:this.seq}));
     return true;
@@ -2738,9 +2748,11 @@ const contaNet={
       if(this.espera){const f=this.espera;this.espera=null;f(m)}
       return;
     }
-    if(m.t==='perfil'){this.aplicar(m);return}
+    if(m.t==='perfil'){this.aplicar(m);if(this.espera){const f=this.espera;this.espera=null;f(m)}return}
     if(m.t==='erro'){
       this.ultimoErro=m.codigo;
+      // outro aparelho avançou o seq: pede o perfil de novo para alcançar o contador do servidor
+      if(m.codigo==='SEQ_ANTIGO')this.envia({t:'perfil'});
       if(this.espera){const f=this.espera;this.espera=null;f(m);return}
       toastLobby('❌ '+erroContaTexto(m.codigo));
     }
@@ -2753,6 +2765,7 @@ const contaNet={
     if(r.conteudo)this.conteudo=r.conteudo;
     if(!this.perfil)return;
     if(typeof this.perfil.seq==='number'&&this.perfil.seq>this.seq)this.seq=this.perfil.seq;
+    if(this.perfil.visual)this.pendenteCores=null;
     this.modo='servidor';
     localStorage.setItem('bf_conta',this.perfil.nick);
     localStorage.setItem('bf_nick',this.perfil.nick);
@@ -3261,8 +3274,12 @@ function pintarCores(id,tipo,sel){
 function roupaSetar(tipo,cor){
   const n=contaAtual();if(!n)return;
   if(contaNet.ativo()){
-    const p=perfilAtual()||{},atuais=(p.visual&&p.visual.cores)||{c1:skinAtual().c1,c2:skinAtual().c2};
-    visualServidor('cores',{c1:tipo==='c1'?cor:atuais.c1,c2:tipo==='c2'?cor:atuais.c2});
+    const p=perfilAtual()||{},base=(p.visual&&p.visual.cores)||{c1:skinAtual().c1,c2:skinAtual().c2};
+    // base = última cor pedida (se a resposta ainda não voltou); senão a do perfil
+    const pend=contaNet.pendenteCores||base;
+    const novas={c1:tipo==='c1'?cor:(pend.c1||base.c1),c2:tipo==='c2'?cor:(pend.c2||base.c2)};
+    contaNet.pendenteCores=novas;
+    visualServidor('cores',novas);
     avatarRender();if(typeof montarCharPrev==='function')montarCharPrev();return;
   }
   const contas=contasCarregar();
@@ -3274,6 +3291,12 @@ function roupaSetar(tipo,cor){
 }
 function roupaReset(){
   const n=contaAtual();if(!n)return;
+  if(contaNet.ativo()){
+    const s=skinAtual();
+    contaNet.pendenteCores=null;
+    visualServidor('cores',{c1:s.c1,c2:s.c2});
+    avatarRender();if(typeof montarCharPrev==='function')montarCharPrev();return;
+  }
   const contas=contasCarregar();delete contas[n].roupa;contasSalvar(contas);
   avatarRender();
   if(typeof montarCharPrev==='function')montarCharPrev();
@@ -3297,6 +3320,7 @@ function avatarFoto(inp){
 }
 function avatarRemoverFoto(){
   const n=contaAtual();if(!n)return;
+  if(contaNet.ativo()){visualServidor('foto',null);avatarRender();aplicarAvatarFoto();return}
   const contas=contasCarregar();delete contas[n].foto;contasSalvar(contas);
   avatarRender();aplicarAvatarFoto();
 }
