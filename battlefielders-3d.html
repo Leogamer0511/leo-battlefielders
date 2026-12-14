@@ -271,6 +271,36 @@
     #config .cfgNiveis button{padding:9px 10px;flex:1 1 40%}
     .cfgNota{font-size:11.5px}
   }
+  /* kill feed */
+  #feed div.kf{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.6);border-left:3px solid #ff5b68;animation:kfIn .18s ease-out}
+  #feed div.kf.eu{border-left-color:#ffd23f}
+  #feed div.kf.vitima{border-left-color:#4cc9f0}
+  #feed .kf-a,#feed .kf-b{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #feed .kf-a{color:#ff9aa5;font-weight:bold}
+  #feed .kf-b{color:#dfe8ff}
+  #feed .kf.eu .kf-a{color:#ffd23f}
+  #feed .kf-i{color:#ffd23f;font-size:13px;white-space:nowrap}
+  @keyframes kfIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+  /* placar (Tab) */
+  #placar{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,10,25,.82);z-index:9;pointer-events:none}
+  #placar .plBox{width:min(680px,94vw);max-height:74vh;overflow:auto;background:rgba(10,16,32,.96);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:12px 14px}
+  #placar h2{font-size:22px;margin:2px 0 8px;color:#ffd23f;text-align:center;font-family:Arial}
+  #placar .pl-lin{display:grid;grid-template-columns:34px 1fr 74px 74px 58px;gap:6px;align-items:center;padding:6px 8px;border-radius:8px;font:13px Arial;color:#dfe8ff}
+  #placar .pl-lin:nth-child(even){background:rgba(255,255,255,.04)}
+  #placar .pl-lin.cab{font-size:11px;letter-spacing:1px;color:#8fa0bf;text-transform:uppercase}
+  #placar .pl-lin.eu{background:rgba(255,210,63,.16);color:#ffd23f;font-weight:bold}
+  #placar .pl-lin.morto{opacity:.45}
+  #placar .pl-nick{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* teclas na tela de configurações */
+  #cfgTeclas{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:4px}
+  .tkLinha{display:flex;align-items:center;gap:6px;font:12px Arial;color:#dfe8ff}
+  .tkLinha>span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tkLinha button{min-width:0;margin:0;padding:4px 8px;font-size:11px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff;cursor:pointer}
+  .tkLinha.escutando button.tkTecla{background:#ffd23f;color:#3a2200;font-weight:bold}
+  .tkLinha button.tkReset{flex:0 0 26px;padding:4px 0;text-align:center}
+  #config .tkAcoes button{min-width:0;margin:6px 0 0;padding:6px 10px;font-size:11.5px}
+  #cfgTeclaMsg{font-size:11.5px;color:#7dff5b;min-height:14px;margin:2px 0 0}
+  @media(max-width:560px){#cfgTeclas{grid-template-columns:1fr}#placar .pl-lin{grid-template-columns:26px 1fr 54px 54px 44px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -563,6 +593,13 @@
     <button class="como" onclick="fecharVestiario()">VOLTAR</button>
   </div>
 </div>
+<div id="placar">
+  <div class="plBox">
+    <h2>PLACAR</h2>
+    <div id="placarLista"></div>
+    <p id="placarN" style="font-size:11px;color:#8fa0bf;text-align:center;margin:6px 0 0">local</p>
+  </div>
+</div>
 <div id="config" class="overlay">
   <h1 style="font-size:34px;margin-top:0">⚙️ CONFIGURAÇÕES</h1>
   <div class="cfgBox">
@@ -572,6 +609,9 @@
     <div class="cfgSec">Controles</div>
     <label class="cfgLinha"><span>🎯 Sensibilidade da mira</span><input type="range" id="cfgSens" min="0.2" max="3" step="0.05" oninput="configMudou('sensMira',this.value)"><b id="cfgSensV">1.00x</b></label>
     <p class="cfgNota">Vale para a mira com o mouse travado durante a partida (clique para travar, Esc solta) e para o arraste de mira no toque.</p>
+    <div class="cfgSec">Teclas</div>
+    <div id="cfgTeclas"></div>
+    <p class="cfgNota" id="cfgTeclaMsg"></p>
     <div class="cfgSec">Gráficos</div>
     <div class="cfgLinha"><span>Qualidade</span><div class="cfgNiveis">
       <button data-q="baixo" onclick="configMudou('qualidade','baixo')">Baixo</button>
@@ -585,28 +625,7 @@
 </div>
 <div id="ajuda" class="overlay">
   <h1 style="font-size:38px">COMO JOGAR</h1>
-  <table class="controles">
-    <tr><td>W A S D</td><td>Mover</td></tr>
-    <tr><td>Mouse</td><td>Mirar</td></tr>
-    <tr><td>Clique (segurar)</td><td>Atirar</td></tr>
-    <tr><td>1 / 2 / 3</td><td>Trocar de arma</td></tr>
-    <tr><td>Q ou E</td><td>Usar kit médico</td></tr>
-    <tr><td>F</td><td>Implantar parede de gel</td></tr>
-    <tr><td>Espaço</td><td>Pular por cima de obstáculos</td></tr>
-    <tr><td>T</td><td>Habilidade do personagem (muda com a skin)</td></tr>
-    <tr><td>R</td><td>Recarregar a arma (sai munição da reserva)</td></tr>
-    <tr><td>P</td><td>Configurações: som, sensibilidade da mira e gráficos</td></tr>
-    <tr><td>Enter</td><td>Abrir chat (Enter envia, Esc fecha)</td></tr>
-    <tr><td>G</td><td>Jogar granada 💣</td></tr>
-    <tr><td>H</td><td>Jogar flashbang ⚡ (cega inimigos)</td></tr>
-    <tr><td>J</td><td>Ativar drone de reconhecimento 🛸 (revela inimigos no minimapa)</td></tr>
-    <tr><td>B</td><td>Abrir emotes 💃</td></tr>
-    <tr><td>Ctrl ou C</td><td>Agachar (segure: mais precisão, mais lento, alvo menor)</td></tr>
-    <tr><td>V</td><td>Entrar / sair do buggy 🚙 (e atropelar inimigos!)</td></tr>
-    <tr><td>Botão direito</td><td>Zoom da luneta (só com a M82)</td></tr>
-    <tr><td>🏅 RANQUEADO</td><td>Ligue no lobby: inimigos mais fortes e RP em dobro (morreu cedo, perde RP!)</td></tr>
-    <tr><td>⚔️ X1</td><td>Duelo 1v1 em 4 rodadas: arma sorteada igual pra os dois a cada rodada, e cada rodada rola em uma área diferente do mapa!</td></tr>
-  </table>
+  <table class="controles" id="controlesTab"></table>
   <p class="slogan">💡 Fique dentro da zona segura! Caixas bloqueiam balas — use como cobertura.</p>
   <p class="slogan">🎁 Procure os baús dourados: armas lendárias!</p>
   <p class="slogan">🎯 Acerte o centro do inimigo: HEADSHOT com dano em dobro (números vermelhos)!</p>
@@ -1173,35 +1192,46 @@ function pularJogador(){
 }
 onkeydown=e=>{
   const k=e.key.toLowerCase();
+  const acao=teclaAcao(e.code,k);
   const cfg=document.getElementById('config');
   if(k==='escape'&&cfg&&cfg.style.display==='flex'){fecharConfig();return}
+  if(acao==='placar'&&running)e.preventDefault();
   if(chatAberto){
-    if(k==='enter'){const i=document.getElementById('chatInput');if(i.value.trim())chatEnviar(i.value);fecharChat()}
+    if(acao==='chat'){const i=document.getElementById('chatInput');if(i.value.trim())chatEnviar(i.value);fecharChat()}
     else if(k==='escape')fecharChat();
     return;
   }
+  if(acao){
+    const alias=TECLA_ALIAS[acao];
+    if(alias)KEY[alias]=true;
+    if(acao==='placar')placarMostrar(true);
+  }
   KEY[k]=true;
-  if(running&&player){
+  if(running&&player&&!e.repeat){
     if(k==='1'||k==='2'||k==='3')trocarArma(+k-1);
-    if(k==='q'||k==='e')usarKit();
-    if(k==='f'&&!player.derrubado)soltarParede();
-    if(k==='r')recarregar();
-    if(k==='t')habUsar();
-    if(k===' ')pularJogador();
-    if(k==='g')jogarNade('frag');
-    if(k==='h')jogarNade('flash');
-    if(k==='j')usarDrone();
+    if(acao==='kit'||(k==='e'&&!acao))usarKit();
+    if(acao==='parede'&&!player.derrubado)soltarParede();
+    if(acao==='recarregar')recarregar();
+    if(acao==='habilidade')habUsar();
+    if(acao==='pular')pularJogador();
+    if(acao==='granada')jogarNade('frag');
+    if(acao==='flash')jogarNade('flash');
+    if(acao==='drone')usarDrone();
     if(k==='b'&&player.hp>0)abrirEmotes();
     if(k==='v'&&player.hp>0&&!player.derrubado){
       if(player.veic){player.veic.piloto=null;player.veic=null;flash('🚙 Você saiu do buggy')}
       else{const v=veics.find(v=>!v.morto&&dist(v.x,v.y,player.x,player.y)<50);if(v){player.veic=v;v.piloto=player;flash('🚙 Dirigindo! (V para sair)')}}
     }
-    if(k==='enter')abrirChat();
+    if(acao==='chat')abrirChat();
     if(k==='p')abrirConfig();
     if(k==='escape'&&net.online)encerrarOnline('🔌 Você saiu da partida');
   }
 };
-onkeyup=e=>KEY[e.key.toLowerCase()]=false;
+onkeyup=e=>{
+  const acao=teclaAcao(e.code,e.key.toLowerCase());
+  if(acao){const alias=TECLA_ALIAS[acao];if(alias)KEY[alias]=false;if(acao==='placar')placarMostrar(false)}
+  KEY[e.key.toLowerCase()]=false;
+};
 const agacharBtn=document.getElementById('agacharBtn');
 function btnAgachar(on){agachoTouch=on;agacharBtn.classList.toggle('ativo',on)}
 if(agacharBtn){
@@ -1736,6 +1766,200 @@ function renderizarConfig() {
   txt('cfgQualAtual', (d.qualidade === 'auto' ? 'Automático — rodando em ' : 'Fixo em ')
     + QUAL_ROTULO[QUAL.nivel] + ' (' + Math.round(QUAL.fps) + ' fps medidos)');
 }
+// ===== HUD DE PARTIDA: teclas, kill feed e placar =====
+// O remapeamento é por CÓDIGO FÍSICO da tecla (e.code), que não muda com o
+// layout: no ABNT2 o `e.key` de várias teclas vira acento/`Dead` e o remap
+// quebraria. O que aparece na tela é sempre o rótulo da tecla atual.
+const TECLAS_ACOES=[
+  {id:'cima',nome:'Mover: frente',padrao:'KeyW'},
+  {id:'baixo',nome:'Mover: trás',padrao:'KeyS'},
+  {id:'esq',nome:'Mover: esquerda',padrao:'KeyA'},
+  {id:'dir',nome:'Mover: direita',padrao:'KeyD'},
+  {id:'kit',nome:'Kit médico',padrao:'KeyQ'},
+  {id:'parede',nome:'Parede de gel',padrao:'KeyF'},
+  {id:'habilidade',nome:'Habilidade',padrao:'KeyT'},
+  {id:'recarregar',nome:'Recarregar',padrao:'KeyR'},
+  {id:'granada',nome:'Granada',padrao:'KeyG'},
+  {id:'flash',nome:'Flashbang',padrao:'KeyH'},
+  {id:'drone',nome:'Drone',padrao:'KeyJ'},
+  {id:'pular',nome:'Pular',padrao:'Space'},
+  {id:'agachar',nome:'Agachar (segurar)',padrao:'KeyC'},
+  {id:'chat',nome:'Chat',padrao:'Enter'},
+  {id:'placar',nome:'Placar (segurar)',padrao:'Tab'},
+];
+const TECLA_ALIAS={cima:'w',baixo:'s',esq:'a',dir:'d',agachar:'c'};
+const TECLA_ROTULO={Space:'Espaço',Enter:'Enter',Tab:'Tab',Escape:'Esc',
+  ControlLeft:'Ctrl esq.',ControlRight:'Ctrl dir.',ShiftLeft:'Shift esq.',ShiftRight:'Shift dir.',
+  ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',
+  Backquote:'`',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Backslash:'\\',
+  Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/'};
+function teclaRotulo(code){
+  if(!code)return '—';
+  if(TECLA_ROTULO[code])return TECLA_ROTULO[code];
+  if(/^Key[A-Z]$/.test(code))return code.slice(3);
+  if(/^Digit[0-9]$/.test(code))return code.slice(5);
+  if(/^Numpad[0-9]$/.test(code))return 'Num '+code.slice(6);
+  if(/^F[0-9]{1,2}$/.test(code))return code;
+  return code;
+}
+// mapa ação -> código físico, sempre completo (o que não foi remapeado usa o padrão)
+function teclas(){
+  const t=PREFS.get('teclas')||{},out={};
+  for(const a of TECLAS_ACOES)out[a.id]=t[a.id]||a.padrao;
+  return out;
+}
+function teclaAcao(code,key){
+  const t=teclas();
+  for(const a of TECLAS_ACOES)if(t[a.id]===code)return a.id;
+  // fallback para navegador que não manda e.code: compara pela letra
+  if(!code&&key){
+    const k=String(key).toLowerCase();
+    for(const a of TECLAS_ACOES)if(a.padrao==='Key'+k.toUpperCase())return a.id;
+    if(k===' '||k==='spacebar')return 'pular';
+    if(k==='enter')return 'chat';
+    if(k==='tab')return 'placar';
+  }
+  return null;
+}
+function teclaTrocar(acao,code){
+  if(!code||code==='Escape')return {ok:false,msg:'Tecla inválida'};
+  const t=teclas();
+  const conflito=TECLAS_ACOES.find(a=>a.id!==acao&&t[a.id]===code);
+  if(conflito)return {ok:false,msg:'“'+teclaRotulo(code)+'” já é de '+conflito.nome};
+  const todas=PREFS.todas().teclas;
+  todas[acao]=code;
+  PREFS.set('teclas',todas);
+  return {ok:true};
+}
+function teclasResetar(acao){
+  const todas=PREFS.todas().teclas;
+  if(acao)delete todas[acao];else TECLAS_ACOES.forEach(a=>delete todas[a.id]);
+  PREFS.set('teclas',todas);
+}
+function teclasAplicar(){renderizarTeclas();ajudaTeclas()}
+
+// ---------- kill feed ----------
+const FEED_MAX=5;
+function escapaHtml(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function feedIcone(arma){
+  if(!arma)return '☠️';
+  if(arma==='sniper'||arma==='m82')return '🎯';
+  if(arma==='escopeta'||arma==='escopeta2')return '💥';
+  if(arma==='minigun')return '🌀';
+  return '🔫';
+}
+function nickEu(){return (player&&player.nick)||''}
+// Quem matou quem, com a arma, sumindo sozinho — sem poluir a tela (5 linhas).
+function killFeed(matou,morreu,arma,hs){
+  const el=document.getElementById('feed');if(!el)return;
+  const meu=!!(matou&&matou===nickEu());
+  const d=document.createElement('div');
+  d.className='kf'+(meu?' eu':'')+(morreu===nickEu()?' vitima':'');
+  d.innerHTML='<span class="kf-a">'+escapaHtml(matou||'☠️ Zona')+'</span>'
+    +'<span class="kf-i">'+feedIcone(arma)+(hs?'<b>🎯</b>':'')+'</span>'
+    +'<span class="kf-b">'+escapaHtml(morreu||'?')+'</span>';
+  el.appendChild(d);
+  while(el.children.length>FEED_MAX)el.removeChild(el.firstChild);
+  setTimeout(()=>{if(d.parentNode)d.remove()},6000);
+}
+function killFeedDe(eliminador,eliminado,arma,hs){
+  killFeed(eliminador&&eliminador.nick,eliminado&&eliminado.nick,arma,hs);
+}
+
+// ---------- placar (Tab) ----------
+let placarAberto=false,placarCache=null,placarT=0;
+function placarFonte(){
+  if(net&&net.online&&net.placar)return net.placar;
+  if(!ents)return [];
+  return ents.map(e=>({id:e.id,nick:e.nick,a:e.abates||0,d:e.mortes||0,eu:!!e.isPlayer,hp:Math.max(0,Math.round(e.hp||0)),vivo:e.hp>0||!!e.derrubado}));
+}
+function placarMostrar(on){
+  placarAberto=!!on;
+  const el=document.getElementById('placar');if(!el)return;
+  if(placarAberto){placarCache=placarFonte();placarRender();el.style.display='flex'}
+  else el.style.display='none';
+}
+function placarRender(){
+  const el=document.getElementById('placarLista');if(!el)return;
+  const lista=(placarAberto?placarFonte():placarCache)||[];
+  const ord=lista.slice().sort((x,y)=>(y.a-x.a)||(x.d-y.d)||((y.vivo?1:0)-(x.vivo?1:0)));
+  const total=ord.length;
+  el.innerHTML='<div class="pl-lin cab"><span>#</span><span>Jogador</span><span>Abates</span><span>Mortes</span><span>HP</span></div>'
+    +ord.map((j,i)=>'<div class="pl-lin'+(j.eu?' eu':'')+(j.vivo===false?' morto':'')+'"><span>'+(i+1)+'</span>'
+      +'<span class="pl-nick">'+escapaHtml(j.nick)+'</span><span>'+j.a+'</span><span>'+j.d+'</span>'
+      +'<span>'+(j.vivo===false?'—':(j.hp==null?'?':j.hp))+'</span></div>').join('');
+  const n=document.getElementById('placarN');
+  if(n)n.textContent=(net&&net.online?'online':'local')+' • '+total+' jogador'+(total===1?'':'es');
+}
+function placarTick(){
+  if(!placarAberto)return;
+  const agora=performance.now();
+  if(agora-placarT<250)return;
+  placarT=agora;
+  placarRender();
+}
+
+// ---------- UI de teclas (config + COMO JOGAR) ----------
+let teclaEscutando=null;
+function renderizarTeclas(){
+  const box=document.getElementById('cfgTeclas');
+  if(!box)return;
+  const t=teclas();
+  box.innerHTML=TECLAS_ACOES.map(a=>{
+    const codigo=t[a.id];
+    const escutando=teclaEscutando===a.id;
+    return '<div class="tkLinha'+(escutando?' escutando':'')+'"><span>'+escapaHtml(a.nome)+'</span>'
+      +'<button class="tkTecla" data-acao="'+a.id+'">'+(escutando?'pressione…':teclaRotulo(codigo))+'</button>'
+      +'<button class="tkReset" data-reset="'+a.id+'" title="Voltar ao padrão">↺</button></div>';
+  }).join('')
+    +'<div class="tkAcoes"><button class="tkReset" data-reset="">↺ Todas as teclas</button></div>';
+  box.querySelectorAll('button[data-acao]').forEach(b=>{
+    b.onclick=()=>{teclaEscutando=b.dataset.acao;renderizarTeclas()};
+  });
+  box.querySelectorAll('button[data-reset]').forEach(b=>{
+    b.onclick=()=>{teclasResetar(b.dataset.reset||null);teclaEscutando=null;renderizarTeclas()};
+  });
+}
+// Captura a próxima tecla quando a UI está esperando (roda antes do handler do jogo)
+addEventListener('keydown',e=>{
+  if(!teclaEscutando)return;
+  e.preventDefault();e.stopPropagation();
+  if(e.code==='Escape'){teclaEscutando=null;renderizarTeclas();return}
+  const acao=teclaEscutando;
+  const r=teclaTrocar(acao,e.code);
+  const aviso=document.getElementById('cfgTeclaMsg');
+  if(aviso)aviso.textContent=r.ok?('✔ '+teclaRotulo(e.code)+' agora é '+TECLAS_ACOES.find(a=>a.id===acao).nome):('❌ '+r.msg);
+  teclaEscutando=null;
+  renderizarTeclas();
+},true);
+function ajudaTeclas(){
+  const tab=document.getElementById('controlesTab');
+  if(!tab)return;
+  const t=teclas();
+  const r=(k,v)=>'<tr><td>'+k+'</td><td>'+v+'</td></tr>';
+  let html='';
+  html+=r(teclaRotulo(t.cima)+' '+teclaRotulo(t.esq)+' '+teclaRotulo(t.baixo)+' '+teclaRotulo(t.dir),'Mover');
+  html+=r('Mouse','Mirar (o ponteiro trava na partida; Esc solta)');
+  html+=r('Clique (segurar)','Atirar');
+  html+=r(teclaRotulo(t.recarregar),'Recarregar a arma (sai munição da reserva)');
+  html+=r('1 / 2 / 3','Trocar de arma');
+  html+=r(teclaRotulo(t.kit),'Usar kit médico');
+  html+=r(teclaRotulo(t.parede),'Implantar parede de gel');
+  html+=r(teclaRotulo(t.habilidade),'Habilidade do personagem (muda com a skin)');
+  html+=r(teclaRotulo(t.pular),'Pular por cima de obstáculos');
+  html+=r(teclaRotulo(t.agachar)+' ou Ctrl (segure)','Agachar (mais precisão, mais lento, alvo menor)');
+  html+=r(teclaRotulo(t.granada),'Jogar granada 💣');
+  html+=r(teclaRotulo(t.flash),'Jogar flashbang ⚡ (cega inimigos)');
+  html+=r(teclaRotulo(t.drone),'Drone de reconhecimento 🛸 (revela inimigos no minimapa)');
+  html+=r('B','Abrir emotes 💃');
+  html+=r('V','Entrar / sair do buggy 🚙');
+  html+=r(teclaRotulo(t.placar)+' (segure)','Placar da partida: abates e mortes');
+  html+=r(teclaRotulo(t.chat),'Abrir chat (Enter envia, Esc fecha)');
+  html+=r('P','Configurações: som, mira, gráficos e teclas');
+  html+=r('Botão direito','Zoom da luneta (só com a M82)');
+  tab.innerHTML=html;
+}
+teclasAplicar();
 function mostrarAjuda(){document.getElementById('ajuda').style.display='flex'}
 function fecharAjuda(){document.getElementById('ajuda').style.display='none'}
 const TIERS=[[0,'Bronze','#b08d57'],[200,'Prata','#c0c8d8'],[450,'Ouro','#ffd23f'],[750,'Platina','#7ae7ff'],[1100,'Diamante','#b366ff']];
@@ -2481,6 +2705,7 @@ function recargaTick(){
   player.ammo[k]=(player.ammo[k]||0)+n;
   player.mun[k]=tem-n;
 }
+function armaUsada(ent){return (ent&&ent.weapons&&ent.weapons[ent.wslot])||null}
 function disparar(ent,ang){
   const k=ent.weapons[ent.wslot];
   const w=WEAPONS[k];
@@ -2542,10 +2767,13 @@ function derrubar(alvo,dono){
   if(alvo.isPlayer){healing=0;flash('🩸 Você foi derrubado! 15s — um aliado chega perto para reviver')}
 }
 function eliminar(e,dono,hs){
+  if(dono)dono.abates=(dono.abates||0)+1;
+  e.mortes=(e.mortes||0)+1;
+  if(dono||!killSilencioso)killFeedDe(dono,e,armaUsada(dono),hs);
   if(dono&&dono.isPlayer){kills++;if(hs)matchHs++;dono.kb=(dono.kb||0)+1;
     if(dono.mesh&&dono.mesh.userData.setExpressao)dono.mesh.userData.setExpressao('sorriso');
     if(dono.expressaoT==null)dono.expressaoT=0;dono.expressaoT=120;document.getElementById('kills').textContent=kills;flash(hs?'🎯 HEADSHOT! +1':'💀 Abate! +1');bannerAbate(hs?'HEADSHOT!':'ABATE!',hs);if(hs)missaoProg('headshots',1)}
-  else if(dono&&!killSilencioso)feed(`${dono.nick} eliminou ${e.nick}`);
+
   if(net.online&&e.isPlayer)morrerOnline();
   if(!net.online){if(e.isPlayer)morteJogador();else if(mode!=='x1')dropar(e)}
 }
@@ -2600,6 +2828,7 @@ function sincronizarMesh(e){
 
 function update(){
   if(!running)return;
+  placarTick();
   audioOuvinte(player.x,player.y,player.ang);
   recargaTick();
   if(mode==='x1'&&x1&&x1.wait>0){x1.wait--;if(x1.wait===0){if(x1.round>=4)fim(x1.ps>x1.bs);else x1Rodada()}}
@@ -2857,7 +3086,7 @@ function update(){
 }
 
 function fim(venceu){
-  running=false;miraDestravar();
+  running=false;miraDestravar();placarMostrar(false);
   document.getElementById('hab').style.display='none';
   miraEl.style.display='none';
   registrarStats(venceu);
@@ -2880,7 +3109,14 @@ function fim(venceu){
   espec=null;
 }
 
+let miniT=-1e9;
+// Minimapa da 3D: canvas próprio, redesenhado a QUAL.minimapaMs (não a cada
+// quadro). Mostra zona, loot relevante, aliados/oponentes e a seta do jogador
+// com a direção da mira — leve o bastante para o celular.
 function desenharMinimapa(){
+  const agora=performance.now();
+  if(agora-miniT<QUAL.minimapaMs)return;
+  miniT=agora;
   mctx.clearRect(0,0,170,170);
   if(!zone)return;
   const s=170/Math.max(WORLD.w,WORLD.h),ox=(170-WORLD.w*s)/2,oy=(170-WORLD.h*s)/2;
@@ -2889,21 +3125,31 @@ function desenharMinimapa(){
   for(const o of OBST)mctx.fillRect(ox+o[0]*s,oy+o[1]*s,Math.max(2,o[2]*s),Math.max(2,o[3]*s));
   mctx.strokeStyle='#6ea8ff';mctx.lineWidth=1.5;
   mctx.beginPath();mctx.arc(ox+zone.x*s,oy+zone.y*s,zone.r*s,0,6.29);mctx.stroke();
-  mctx.fillStyle='#ffd23f';
-  for(const l of loot)mctx.fillRect(ox+l.x*s-1.5,oy+l.y*s-1.5,3,3);
+  // loot relevante: arma (dourado) e armadura (azul)
+  for(const l of loot){
+    mctx.fillStyle=l.tipo==='arma'?'#ffd23f':'#4cc9f0';
+    mctx.fillRect(ox+l.x*s-1.5,oy+l.y*s-1.5,3,3);
+  }
   mctx.fillStyle='#9fdcff';
   for(const w of walls)mctx.fillRect(ox+w.x*s-2,oy+w.y*s-2,4,4);
   mctx.fillStyle='#ffd23f';
   for(const bau of baus)mctx.fillRect(ox+bau.x*s-2.5,oy+bau.y*s-2.5,5,5);
   mctx.fillStyle='#ff3b30';
-  for(const m of minas)mctx.fillRect(ox+m.x*s-1.5,oy+m.y*s-1.5,3,3);
+  for(const mi of minas)mctx.fillRect(ox+mi.x*s-1.5,oy+mi.y*s-1.5,3,3);
   mctx.fillStyle='#3ddc63';
   for(const v of veics)mctx.fillRect(ox+v.x*s-3,oy+v.y*s-3,6,6);
   for(const e of ents){
+    if(e.isPlayer)continue;
     if(e.hp<=0&&!e.derrubado)continue;
-    if(e.team!==0&&!e.isPlayer&&!e.derrubado&&droneT<=0&&dist(e.x,e.y,player.x,player.y)>=340)continue;
-    mctx.fillStyle=e.derrubado?'#ff3b30':(e.isPlayer?skinAtual().c1:(e.team===0?'#3ddc63':'#ff5b68'));
-    mctx.beginPath();mctx.arc(ox+e.x*s,oy+e.y*s,e.isPlayer?4:2.5,0,6.29);mctx.fill();
+    if(e.team!==0&&!e.derrubado&&droneT<=0&&dist(e.x,e.y,player.x,player.y)>=340)continue;
+    mctx.fillStyle=e.derrubado?'#ff3b30':(e.team===0?'#3ddc63':'#ff5b68');
+    mctx.beginPath();mctx.arc(ox+e.x*s,oy+e.y*s,e.derrubado?3:2.5,0,6.29);mctx.fill();
+  }
+  if(player){
+    mctx.save();mctx.translate(ox+player.x*s,oy+player.y*s);mctx.rotate(player.ang);
+    mctx.fillStyle='#ffd23f';mctx.beginPath();mctx.moveTo(6,0);mctx.lineTo(-4,4);mctx.lineTo(-4,-4);mctx.closePath();mctx.fill();
+    mctx.strokeStyle='rgba(0,0,0,.75)';mctx.lineWidth=1;mctx.stroke();
+    mctx.restore();
   }
 }
 
@@ -3897,7 +4143,7 @@ async function conectarOnline(){
   ws.onerror=()=>{};
 }
 function encerrarOnline(msg){
-  miraDestravar();
+  miraDestravar();placarMostrar(false);
   try{net.ws.close()}catch(e){}
   net.online=false;running=false;
   document.getElementById('loading').style.display='none';
@@ -4300,7 +4546,12 @@ function netMsg(m){
   }else if(m.t==='morri'){
     const e=entPorId(m.id);
     if(e&&e.hp>0)e.hp=0;
-    feed(m.nickA?`💀 ${m.nickA} eliminou ${m.nick}`:`☠️ ${m.nick} morreu fora da zona`);
+    if(e)e.mortes=(e.mortes||0)+1;
+    killFeed(m.nickA||null,m.nick,m.arma||null,!!m.hs);
+  }else if(m.t==='placar'){
+    // o servidor é a autoridade dos abates/mortes no online
+    net.placar=(Array.isArray(m.lista)?m.lista:[]).map(j=>({id:j.id,nick:j.nick,a:j.a|0,d:j.d|0,hp:j.hp,vivo:j.vivo!==false,eu:j.id===net.id}));
+    if(placarAberto)placarRender();
   }else if(m.t==='respawn'){
     const e=entPorId(m.id);
     if(e){e.x=m.x;e.y=m.y;reviverRemoto(e)}
@@ -4326,7 +4577,7 @@ function netMsg(m){
 function morrerOnline(){
   if(!net.online||net.mandouMorre)return;
   net.mandouMorre=true;
-  if(net.ws.readyState===1)net.ws.send(JSON.stringify({t:'morri',assassino:net.assassino}));
+  if(net.ws.readyState===1)net.ws.send(JSON.stringify({t:'morri',assassino:net.assassino,arma:armaUsada(player)}));
 }
 // ===== HUD DE TOQUE (celular/tablet) =====
 const MOB=!!(window.matchMedia&&(matchMedia('(pointer:coarse)').matches||(matchMedia('(hover:none)').matches&&navigator.maxTouchPoints>0)));
