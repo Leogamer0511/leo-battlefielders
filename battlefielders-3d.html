@@ -706,19 +706,99 @@
 // (pointer:coarse) é o sinal certo; o fallback cobre WebView antiga que só reporta hover:none.
 const MOB=!!(window.matchMedia&&(matchMedia('(pointer:coarse)').matches||
   (matchMedia('(hover:none)').matches&&!matchMedia('(pointer:fine)').matches&&navigator.maxTouchPoints>0)));
-// Alvo de ajuste: Motorola Edge 50 Neo (Dimensity 7300, Mali-G615 MC2, tela 1220x2712 a 120 Hz).
-// Em paisagem o viewport CSS fica ~900x410; a DPR 1,5 isso dá 1350x615 (~0,83 MP) por quadro.
-// Sem teto seriam ~3,3 MP por quadro a DPR 3, que essa GPU não sustenta.
-// Celular com pouca CPU/memória cai para 1,25; mexer no número é mexer só aqui.
-const QUALIDADE_MOBILE=Object.freeze({
-  pixel:(MOB&&((navigator.hardwareConcurrency||4)<=4||(navigator.deviceMemory||4)<=3))?1.25:1.5,
-  sombra:1024,
-  rochas:85,
-  tufos:280,
+// ===== NÍVEL DO APARELHO (início) =====
+// Celular moderno não pode ficar preso no perfil do celular mais fraco. O nível sai do que o
+// navegador expõe de verdade (GPU pelo WEBGL_debug_renderer_info, memória, núcleos) e cai para
+// 'medio' quando não dá para ler nada — nunca chuta 'alto' sem evidência nem lança exceção.
+const NIVEIS_APARELHO=Object.freeze({
+  // alto: iPhone recente, Adreno 7xx/8xx, Mali-G7xx/G9xx, Immortalis/Xclipse
+  alto:Object.freeze({pixel:2,sombra:2048,rochas:170,tufos:560,aa:true}),
+  // medio: a turma do Edge 50 Neo (Mali-G615) — é o perfil que já estava em produção
+  medio:Object.freeze({pixel:1.5,sombra:1024,rochas:85,tufos:280,aa:false}),
+  // baixo: Adreno 6xx e anteriores, Mali-G5x/T, PowerVR antigo
+  baixo:Object.freeze({pixel:1.25,sombra:768,rochas:45,tufos:140,aa:false}),
 });
+// Classificador puro: nada aqui toca no DOM, então dá para testar com uma tabela de sinais.
+function classificarAparelho(s){
+  s=s||{};
+  if(!s.coarse)return {nivel:'alto',motivo:'desktop'};
+  const gpu=String(s.gpu||'');
+  const adr=/adreno[^0-9]*(\d{3})/i.exec(gpu);
+  const mali=/mali-?g(\d{2,3})/i.exec(gpu);
+  if(/apple/i.test(gpu))return {nivel:'alto',motivo:'gpu-apple'};
+  if(/immortalis|xeclipse|maleoon/i.test(gpu))return {nivel:'alto',motivo:'gpu-moderna'};
+  if(adr){
+    const n=+adr[1];
+    // 7xx/8xx são modernos; 6xx e abaixo são a turma antiga
+    return n>=700?{nivel:'alto',motivo:'gpu-adreno-'+n}:{nivel:'baixo',motivo:'gpu-adreno-'+n};
+  }
+  if(mali){
+    const n=+mali[1];
+    return n>=700?{nivel:'alto',motivo:'gpu-mali-g'+n}
+      :n>=600?{nivel:'medio',motivo:'gpu-mali-g'+n}
+      :{nivel:'baixo',motivo:'gpu-mali-g'+n};
+  }
+  if(/mali-t|videocore|powervr\s?(sgx|g6)|intel.*(hd|uhd)\s?graphics/i.test(gpu))return {nivel:'baixo',motivo:'gpu-antiga'};
+  // GPU ilegível: memória e núcleos decidem (deviceMemory é grosseiro: 0.25..8)
+  const mem=+s.mem||0,cores=+s.cores||0;
+  if(mem>=6&&cores>=6)return {nivel:'alto',motivo:'memoria-'+mem+'g-nucleos-'+cores};
+  if((mem&&mem<=3)||(cores&&cores<=4))return {nivel:'baixo',motivo:'memoria-'+mem+'g-nucleos-'+cores};
+  return {nivel:'medio',motivo:'padrao'};
+}
+// Toda leitura vai em try/catch: API ausente ou bloqueada por privacidade não pode derrubar o boot.
+function lerSinaisAparelho(){
+  const s={coarse:MOB,mem:0,cores:0,dpr:1,gpu:''};
+  try{s.mem=+navigator.deviceMemory||0}catch(e){}
+  try{s.cores=+navigator.hardwareConcurrency||0}catch(e){}
+  try{s.dpr=+window.devicePixelRatio||1}catch(e){}
+  try{
+    const cv=document.createElement('canvas');
+    const gl=cv.getContext('webgl')||cv.getContext('experimental-webgl');
+    if(gl){
+      const dbg=gl.getExtension('WEBGL_debug_renderer_info');
+      s.gpu=String(dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)||'');
+      const lose=gl.getExtension('WEBGL_lose_context');
+      if(lose)lose.loseContext(); // não deixa um contexto pendurado só pela medição
+    }
+  }catch(e){}
+  return s;
+}
+const SINAIS=lerSinaisAparelho();
+const NIVEIS_ORDEM=['baixo','medio','alto'];
+const NIVEL=(()=>{
+  const r=classificarAparelho(SINAIS);
+  return {nivel:r.nivel,motivo:r.motivo,gpu:SINAIS.gpu,mem:SINAIS.mem,cores:SINAIS.cores,quedas:0,
+    get cfg(){return NIVEIS_APARELHO[this.nivel]}};
+})();
+// Aplica o nível: teto de DPR (quando a qualidade está no automático) e tamanho da sombra.
+// Chamado no boot e de novo quando o governador de FPS desce um degrau.
+function aplicarNivelAparelho(){
+  const cfg=NIVEL.cfg;
+  try{
+    if(typeof sol!=='undefined'&&sol&&sol.shadow&&typeof renderer!=='undefined'&&renderer){
+      const px=Math.min(cfg.sombra,renderer.capabilities.maxTextureSize);
+      if(sol.shadow.mapSize.x!==px){
+        sol.shadow.mapSize.set(px,px);
+        if(sol.shadow.map){sol.shadow.map.dispose();sol.shadow.map=null}
+      }
+    }
+  }catch(e){}
+  if(typeof qualidadeAplicar==='function')qualidadeAplicar();
+}
+// Só desce, nunca sobe: é rede de segurança, não promoção automática.
+function descerNivelAparelho(){
+  const i=NIVEIS_ORDEM.indexOf(NIVEL.nivel);
+  if(i<=0)return false;
+  NIVEL.nivel=NIVEIS_ORDEM[i-1];
+  NIVEL.quedas++;
+  NIVEL.motivo='fps';
+  aplicarNivelAparelho();
+  return true;
+}
+// ===== NÍVEL DO APARELHO (fim) =====
 const cv=document.getElementById('gl'),mini=document.getElementById('mini'),mctx=mini.getContext('2d');
-const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:!MOB,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,MOB?QUALIDADE_MOBILE.pixel:2));
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:!MOB||NIVEL.cfg.aa,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,MOB?NIVEL.cfg.pixel:2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -740,7 +820,7 @@ const WORLD={w:2000,h:1200};
 // leste do mapa sem sombra). Se o aparelho não suportar 3072, cai para maxTextureSize.
 const hemi=new THREE.HemisphereLight(0xc4d8ff,0x2b3324,0.75);scene.add(hemi);
 const sol=new THREE.DirectionalLight(0xfff0d6,2.35);
-const SOMBRA_PX=Math.min(MOB?QUALIDADE_MOBILE.sombra:3072,renderer.capabilities.maxTextureSize);
+const SOMBRA_PX=Math.min(MOB?NIVEL.cfg.sombra:3072,renderer.capabilities.maxTextureSize);
 sol.castShadow=true;sol.shadow.mapSize.set(SOMBRA_PX,SOMBRA_PX);
 sol.shadow.bias=-0.00045;sol.shadow.normalBias=0.5;
 sol.shadow.camera.left=-1180;sol.shadow.camera.right=1180;
@@ -928,7 +1008,7 @@ function montarProps(mapa){
   MAT_MAPA.serra.color.set(mapa.ceu).multiplyScalar(0.6);
   const g=rnd(mapa.seed*7919+13);
   const d=new THREE.Object3D();
-  const nRochas=MOB?QUALIDADE_MOBILE.rochas:170,nTufos=MOB?QUALIDADE_MOBILE.tufos:560;
+  const nRochas=MOB?NIVEL.cfg.rochas:170,nTufos=MOB?NIVEL.cfg.tufos:560;
   const rochas=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),MAT_MAPA.rocha,nRochas);
   rochas.castShadow=true;rochas.receiveShadow=true;rochas.frustumCulled=false;
   let n=0;
@@ -1167,8 +1247,10 @@ function qualidadeAplicar(){
   const p=QUAL_PERFIL[QUAL.nivel];
   QUAL.efeitos=p.efeitos;
   QUAL.minimapaMs=p.minimapaMs;
-  QUAL.pixelRatio=Math.min(p.pixelRatio,window.devicePixelRatio||1);
-  if(MOB)QUAL.pixelRatio=Math.min(QUAL.pixelRatio,QUALIDADE_MOBILE.pixel); // celular nunca passa do teto
+  const dpr=window.devicePixelRatio||1;
+  QUAL.pixelRatio=(MOB&&QUAL.definido==='auto')
+    ? Math.min(dpr,NIVEL.cfg.pixel)                 // automático no celular: manda o nível do aparelho
+    : Math.min(p.pixelRatio,dpr);                   // preset manual (ou desktop): manda o preset
   if(typeof aplicarQualidadeRender==='function')aplicarQualidadeRender();
 }
 function qualidadeDefinir(pref){
@@ -1200,6 +1282,7 @@ function qualidadeAuto(fps,agora){
   const i=QUAL_NIVEIS.indexOf(QUAL.nivel);
   if(QUAL.baixas>=2&&i>0){
     QUAL.nivel=QUAL_NIVEIS[i-1];QUAL.baixas=0;QUAL.altas=0;QUAL.ultimaTroca=agora;
+    descerNivelAparelho(); // fps ruim por 2 s também baixa o nível do aparelho
     qualidadeAplicar();return true;
   }
   if(QUAL.altas>=3&&i<QUAL_NIVEIS.length-1){
@@ -1209,8 +1292,11 @@ function qualidadeAuto(fps,agora){
   return false;
 }
 QUAL.definido=PREFS.get('qualidade')||'auto';
-QUAL.nivel=QUAL.definido==='auto'?'alto':QUAL.definido;
+// no automático o ponto de partida é o nível do aparelho (iPhone recente começa em alto,
+// Edge 50 Neo em médio); preset escolhido à mão continua mandando.
+QUAL.nivel=QUAL.definido==='auto'?(MOB?NIVEL.nivel:'alto'):QUAL.definido;
 qualidadeAplicar();
+aplicarNivelAparelho(); // sombra e teto do nível, já com QUAL e o sol criados
 
 // ===== AÇÕES (usadas pelo teclado e pelo HUD de toque) =====
 function trocarArma(i){if(!running||!player||!player.weapons[i])return false;player.wslot=i;flash('🔫 '+WEAPONS[player.weapons[i]].nome);return true}
@@ -1810,8 +1896,11 @@ function renderizarConfig() {
   txt('cfgVolEfeitosV', Math.round(d.volEfeitos) + '%');
   txt('cfgSensV', (+d.sensMira).toFixed(2) + 'x');
   document.querySelectorAll('#config .cfgNiveis button').forEach(b => b.classList.toggle('ativo', b.dataset.q === d.qualidade));
+  const aparelho = MOB
+    ? 'aparelho: ' + QUAL_ROTULO[NIVEL.nivel] + ' (' + NIVEL.motivo + (NIVEL.quedas ? ', ' + NIVEL.quedas + ' queda(s) por fps' : '') + ')'
+    : 'aparelho: desktop';
   txt('cfgQualAtual', (d.qualidade === 'auto' ? 'Automático — rodando em ' : 'Fixo em ')
-    + QUAL_ROTULO[QUAL.nivel] + ' (' + Math.round(QUAL.fps) + ' fps medidos)');
+    + QUAL_ROTULO[QUAL.nivel] + ' (' + Math.round(QUAL.fps) + ' fps medidos) · ' + aparelho);
 }
 // ===== HUD DE PARTIDA: teclas, kill feed e placar =====
 // O remapeamento é por CÓDIGO FÍSICO da tecla (e.code), que não muda com o
@@ -4015,7 +4104,7 @@ function montarPrev3D(){
   if(prevR)return;
   const cv=document.getElementById('prevCv');
   prevR=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
-  prevR.setPixelRatio(Math.min(devicePixelRatio,MOB?QUALIDADE_MOBILE.pixel:2));
+  prevR.setPixelRatio(Math.min(devicePixelRatio,MOB?NIVEL.cfg.pixel:2));
   prevR.outputColorSpace=THREE.SRGBColorSpace;
   prevR.toneMapping=THREE.ACESFilmicToneMapping;
   prevR.toneMappingExposure=1.25;
