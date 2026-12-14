@@ -74,6 +74,17 @@
   #toast{position:fixed;bottom:220px;left:50%;transform:translateX(-50%);color:#ffd23f;font-size:18px;text-shadow:1px 1px 2px #000;pointer-events:none;display:none}
   #hab{position:fixed;bottom:112px;left:50%;transform:translateX(-50%);color:#ffd23f;font-size:15px;font-weight:bold;background:rgba(0,0,0,.5);border:1px solid rgba(255,210,63,.4);border-radius:12px;padding:7px 16px;text-shadow:1px 1px 2px #000;pointer-events:none;display:none;z-index:4}
   #mira{position:fixed;left:0;top:0;pointer-events:none;z-index:2;display:none;filter:drop-shadow(0 1px 2px #000)}
+  /* killcam: faixa preta em cima e embaixo + texto do abate */
+  #kcOverlay{position:fixed;inset:0;display:none;z-index:15;pointer-events:none}
+  #kcOverlay.on{display:block}
+  #kcOverlay .kcBarra{position:absolute;left:0;right:0;height:9vh;background:#000;opacity:.82}
+  #kcOverlay .kcBarra.topo{top:0;border-bottom:2px solid rgba(255,210,63,.35)}
+  #kcOverlay .kcBarra.base{bottom:0;border-top:2px solid rgba(255,210,63,.35)}
+  #kcTxt{position:absolute;left:50%;bottom:calc(9vh + 18px);transform:translateX(-50%);color:#fff;font-size:17px;font-weight:bold;text-align:center;text-shadow:0 2px 6px #000;white-space:nowrap}
+  #kcTxt b{color:#ff5b68}
+  #kcTxt .kcArma{color:#ffd23f;font-weight:normal}
+  #kcHint{position:absolute;left:50%;bottom:calc(9vh - 26px);transform:translateX(-50%);color:rgba(255,255,255,.6);font-size:11.5px;letter-spacing:.6px}
+  #kcOverlay .kcVinheta{position:absolute;inset:0;box-shadow:inset 0 0 160px 40px rgba(120,0,0,.55)}
   #hab b{color:#fff}
   #hab.cd{opacity:.55;color:#9aa4bd;border-color:rgba(255,255,255,.2)}
   #hab.on{box-shadow:0 0 18px rgba(255,210,63,.45);border-color:#ffd23f}
@@ -358,6 +369,13 @@
 <canvas id="gl"></canvas>
 <canvas id="mini" width="170" height="170"></canvas>
 <div id="equipe"></div>
+<div id="kcOverlay">
+  <div class="kcVinheta"></div>
+  <div class="kcBarra topo"></div>
+  <div class="kcBarra base"></div>
+  <div id="kcTxt"></div>
+  <div id="kcHint">toque ou aperte qualquer tecla para pular</div>
+</div>
 <div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> <span id="ammo" style="color:#9fdcff"></span> &nbsp;|&nbsp; 💣 <span id="granadas">0</span> ⚡ <span id="flashes">0</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span> &nbsp;|&nbsp; 🧊 <span id="paredes">2</span> (F) &nbsp;|&nbsp; 🛡️ <span id="armadura">0</span> &nbsp;|&nbsp; 🌐 <span id="ping">23</span>ms</div>
 <div id="mobHud">
   <div id="mobAim"><span class="mk" id="mobAimMk"></span></div>
@@ -2910,6 +2928,7 @@ function eliminar(e,dono,hs){
     if(dono.mesh&&dono.mesh.userData.setExpressao)dono.mesh.userData.setExpressao('sorriso');
     if(dono.expressaoT==null)dono.expressaoT=0;dono.expressaoT=120;document.getElementById('kills').textContent=kills;flash(hs?'🎯 HEADSHOT! +1':'💀 Abate! +1');bannerAbate(hs?'HEADSHOT!':'ABATE!',hs);if(hs)missaoProg('headshots',1)}
 
+  if(e.isPlayer)kcIniciar(dono,hs);
   if(net.online&&e.isPlayer)morrerOnline();
   if(!net.online){if(e.isPlayer)morteJogador();else if(mode!=='x1')dropar(e)}
 }
@@ -3312,6 +3331,101 @@ function atualizarEquipe(){
   el.innerHTML=html;
 }
 
+// ===== KILLCAM =====
+// Anel de posições dos últimos 3,2 s, amostrado a 30 Hz (1 a cada 2 passos de 60 Hz).
+// Teto explícito: KC_MAX_QUADROS quadros e KC_MAX_ENTES entidades por quadro; nada cresce por quadro.
+const KC_MS=3200,KC_HZ=30,KC_MAX_QUADROS=Math.round(KC_MS/1000*KC_HZ),KC_MAX_ENTES=24;
+const KC_JANELA=1600,KC_VEL=0.5,KC_DURACAO=KC_JANELA/1000/KC_VEL; // 1,6 s de filme a 0,5x = 3,2 s de cena
+const kcBuf=[];
+let kcPassos=0,killcam=null;
+// Função pura: empurra um quadro e mantém o teto (testável sem câmera nem canvas).
+function kcEmpurrar(buf,quadro,max){buf.push(quadro);while(buf.length>max)buf.shift();return buf}
+// Função pura: interpola a posição de até duas entidades num instante t (ms).
+function kcInterpolar(buf,t,idVitima,idAlvo){
+  if(!buf.length)return null;
+  let a=buf[0],b=buf[buf.length-1];
+  for(let i=0;i<buf.length-1;i++){
+    if(buf[i].t<=t&&buf[i+1].t>=t){a=buf[i];b=buf[i+1];break}
+    if(buf[i].t>t){b=buf[i];a=buf[i];break}
+  }
+  const k=b.t>a.t?Math.max(0,Math.min(1,(t-a.t)/(b.t-a.t))):0;
+  const pega=(quadro,id)=>quadro.e.find(x=>x[0]===id)||null;
+  const mix=(id)=>{
+    const A=pega(a,id),B=pega(b,id);
+    if(!A&&!B)return null;
+    const de=A||B,ate=B||A;
+    return [de[1]+(ate[1]-de[1])*k,de[2]+(ate[2]-de[2])*k];
+  };
+  const vit=mix(idVitima);
+  const alvo=idAlvo!=null?mix(idAlvo):null;
+  return {vitima:vit,alvo:alvo};
+}
+function kcRegistrar(t){
+  if(!player)return;
+  const e=[[player.id!=null?player.id:'p',Math.round(player.x),Math.round(player.y),+(player.ang||0).toFixed(2),Math.round(player.hp)]];
+  for(const x of ents){
+    if(e.length>=KC_MAX_ENTES)break;
+    if(x===player||x.isPlayer)continue;
+    e.push([x.id!=null?x.id:'e'+e.length,Math.round(x.x),Math.round(x.y),+(x.ang||0).toFixed(2),Math.round(x.hp)]);
+  }
+  kcEmpurrar(kcBuf,{t,e},KC_MAX_QUADROS);
+}
+function kcTexto(){
+  const el=document.getElementById('kcTxt');
+  if(!el)return;
+  const k=killcam;
+  el.innerHTML=(k&&k.nome)
+    ?'ELIMINADO POR <b>'+k.nome+'</b> <span class="kcArma">· '+(k.arma||'—')+'</span>'+(k.hs?' <span class="kcArma">· HEADSHOT</span>':'')
+    :'VOCÊ FOI ELIMINADO';
+}
+function kcMostrar(){
+  const o=document.getElementById('kcOverlay');
+  if(o)o.classList.add('on');
+  kcTexto();
+}
+function kcEsconder(){
+  const o=document.getElementById('kcOverlay');
+  if(o)o.classList.remove('on');
+}
+function kcIniciar(dono,hs){
+  // zona, queda de altura ou a própria granada não têm assassino: sem killcam, vai direto ao respawn
+  if(!dono||dono===player)return false;
+  if(!kcBuf.length)return false;
+  killcam={ini:performance.now(),vitimaId:player.id!=null?player.id:'p',
+    assassinoId:dono.id,nome:dono.nick||'',arma:(WEAPONS[armaUsada?armaUsada(dono):'']||{}).nome||'',hs:!!hs};
+  kcMostrar();
+  return true;
+}
+function kcPular(){
+  if(!killcam)return false;
+  killcam=null;kcEsconder();
+  return true;
+}
+function kcTick(agora){
+  if(!killcam)return false;
+  if(!running||!player){killcam=null;kcEsconder();return false}
+  const passado=agora-killcam.ini;
+  if(passado>=KC_DURACAO*1000){killcam=null;kcEsconder();return false}
+  const fimFita=kcBuf.length?kcBuf[kcBuf.length-1].t:agora;
+  const alvoT=fimFita-KC_JANELA+passado*KC_VEL;
+  const pos=kcInterpolar(kcBuf,alvoT,killcam.vitimaId,killcam.assassinoId);
+  if(!pos||!pos.vitima)return true; // ainda sem quadro: não mexe na câmera, mas segura a cena
+  const v=pos.vitima,a=pos.alvo;
+  const mx=a?(v[0]+a[0])/2:v[0], my=a?(v[1]+a[1])/2:v[1];
+  let ox=0,oy=0,sep=0;
+  if(a){
+    const dx=a[0]-v[0],dy=a[1]-v[1],d=Math.hypot(dx,dy)||1;
+    sep=Math.min(300,150+d*0.55);
+    ox=-dy/d*sep;oy=dx/d*sep;
+  }
+  camera.position.set(mx+ox,sep>0?95:120,my+oy);
+  camera.lookAt(mx,12,my);
+  return true;
+}
+if(typeof document!=='undefined'&&document.addEventListener){
+  document.addEventListener('pointerdown',e=>{if(killcam){kcPular();e.preventDefault();e.stopPropagation()}},true);
+  document.addEventListener('keydown',e=>{if(killcam){kcPular();e.preventDefault();e.stopPropagation()}},true);
+}
 // Simulação em passo fixo de 60 Hz: a tela de 120 Hz não acelera o jogo.
 // Cada quadro do rAF acumula tempo real e roda no máximo MAX_PASSOS atualizações; o desenho
 // continua sendo um por quadro, então 120 Hz só ganha fluidez de câmera, não velocidade.
@@ -3327,12 +3441,15 @@ function loop(){
   if(msBruto>250)msBruto=PASSO_MS; // voltou de aba em segundo plano: não simula o buraco
   msAcumulado+=msBruto;
   let passos=0;
-  while(msAcumulado>=PASSO_MS&&passos<MAX_PASSOS){if(running)update();msAcumulado-=PASSO_MS;passos++}
+  while(msAcumulado>=PASSO_MS&&passos<MAX_PASSOS){
+    if(running){update();kcPassos++;if(!(kcPassos%2))kcRegistrar(performance.now())} // 30 Hz de fita
+    msAcumulado-=PASSO_MS;passos++
+  }
   if(passos>=MAX_PASSOS)msAcumulado=0; // aparelho lento: descarta a dívida em vez de acumular
   agacharBtn.classList.toggle('off',!(running&&player&&player.hp>0&&!player.derrubado&&!player.veic));
   mobTick();
   atualizarEquipe();
-  if(player){
+  if(player&&!kcTick(performance.now())){
     const camAlvo=(espec&&espec.hp>0)?espec:player;
     const alvoAng=Math.atan2(aimPt.z-camAlvo.y,aimPt.x-camAlvo.x);
     if(running&&player.hp>0&&!espec)player.ang=alvoAng;
