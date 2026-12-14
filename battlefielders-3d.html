@@ -62,6 +62,17 @@
   #girar{position:fixed;left:50%;top:calc(var(--sa-t) + 10px);transform:translateX(-50%);display:none;z-index:11;pointer-events:none;background:rgba(0,0,0,.62);color:#ffd23f;font-size:12.5px;font-weight:bold;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,210,63,.45)}
   #mobInv{position:fixed;left:50%;bottom:calc(var(--base-b) - 4px);transform:translateX(-50%);z-index:13;display:none;flex-direction:column;gap:8px;width:min(560px,94vw);max-height:70vh;overflow:auto;background:rgba(6,11,26,.96);border:2px solid rgba(255,210,63,.5);border-radius:16px;padding:12px;color:#fff;font-family:Arial,sans-serif}
   #mobInv.on{display:flex}
+  /* novidades do lobby */
+  .novDot{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;border-radius:9px;background:#ff3b30;color:#fff;font-size:10.5px;font-weight:bold;line-height:16px;text-align:center;padding:0 3px;display:none;box-shadow:0 0 0 2px rgba(10,15,30,.9)}
+  .novBox{width:min(560px,94vw);max-height:70vh;overflow:auto;background:rgba(10,16,32,.96);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:6px 14px;text-align:left;box-sizing:border-box}
+  .novItem{padding:12px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .novItem:last-child{border-bottom:none}
+  .novTop{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .novTop b{color:#e8eefc;font-size:14.5px}
+  .novTop span{color:#8fa0bf;font-size:11.5px;white-space:nowrap}
+  .novItem p{margin:5px 0 0;color:#c3cee6;font-size:12.5px;line-height:1.5}
+  .novItem.nova .novTop b{color:#ffd23f}
+  .novItem.nova .novTop b::after{content:' · novo';color:#ff3b30;font-size:10.5px;letter-spacing:.5px}
   #mobInv .miTop{display:flex;align-items:center;justify-content:space-between;color:#ffd23f;font-weight:bold;font-size:15px;letter-spacing:.5px}
   #mobInv .miTop button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:6px 12px;font-size:14px}
   #mobInv .miRow{display:flex;flex-wrap:wrap;gap:8px}
@@ -74,6 +85,17 @@
   #toast{position:fixed;bottom:220px;left:50%;transform:translateX(-50%);color:#ffd23f;font-size:18px;text-shadow:1px 1px 2px #000;pointer-events:none;display:none}
   #hab{position:fixed;bottom:112px;left:50%;transform:translateX(-50%);color:#ffd23f;font-size:15px;font-weight:bold;background:rgba(0,0,0,.5);border:1px solid rgba(255,210,63,.4);border-radius:12px;padding:7px 16px;text-shadow:1px 1px 2px #000;pointer-events:none;display:none;z-index:4}
   #mira{position:fixed;left:0;top:0;pointer-events:none;z-index:2;display:none;filter:drop-shadow(0 1px 2px #000)}
+  /* killcam: faixa preta em cima e embaixo + texto do abate */
+  #kcOverlay{position:fixed;inset:0;display:none;z-index:15;pointer-events:none}
+  #kcOverlay.on{display:block}
+  #kcOverlay .kcBarra{position:absolute;left:0;right:0;height:9vh;background:#000;opacity:.82}
+  #kcOverlay .kcBarra.topo{top:0;border-bottom:2px solid rgba(255,210,63,.35)}
+  #kcOverlay .kcBarra.base{bottom:0;border-top:2px solid rgba(255,210,63,.35)}
+  #kcTxt{position:absolute;left:50%;bottom:calc(9vh + 18px);transform:translateX(-50%);color:#fff;font-size:17px;font-weight:bold;text-align:center;text-shadow:0 2px 6px #000;white-space:nowrap}
+  #kcTxt b{color:#ff5b68}
+  #kcTxt .kcArma{color:#ffd23f;font-weight:normal}
+  #kcHint{position:absolute;left:50%;bottom:calc(9vh - 26px);transform:translateX(-50%);color:rgba(255,255,255,.6);font-size:11.5px;letter-spacing:.6px}
+  #kcOverlay .kcVinheta{position:absolute;inset:0;box-shadow:inset 0 0 160px 40px rgba(120,0,0,.55)}
   #hab b{color:#fff}
   #hab.cd{opacity:.55;color:#9aa4bd;border-color:rgba(255,255,255,.2)}
   #hab.on{box-shadow:0 0 18px rgba(255,210,63,.45);border-color:#ffd23f}
@@ -199,6 +221,10 @@
     .grupo-lobby{flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 130px)}
   }
   .skinBar{display:flex;align-items:center;gap:10px;margin-top:-6px}
+  .favBtn{cursor:pointer;border:1px solid rgba(255,210,63,.45);background:rgba(0,0,0,.45);color:#8fa0bf;font-size:17px;border-radius:10px;min-width:44px;height:44px;line-height:1;display:flex;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .favBtn.on{color:#ffd23f;border-color:#ffd23f;background:rgba(255,210,63,.16)}
+  .favFiltro{background:rgba(255,255,255,.08);color:#e8eefc}
+  .favFiltro.on{background:linear-gradient(180deg,#ffd23f,#f5a623);color:#3a2200;border-color:#ffd23f}
   .skinBar button{cursor:pointer;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.4);color:#fff;font-size:16px;border-radius:10px;padding:6px 14px}
   .skinBar button:hover{background:rgba(255,255,255,.12)}
   #skinNome{font-weight:bold;font-size:18px;color:#ffd23f;letter-spacing:1px;min-width:130px;text-align:center}
@@ -358,6 +384,13 @@
 <canvas id="gl"></canvas>
 <canvas id="mini" width="170" height="170"></canvas>
 <div id="equipe"></div>
+<div id="kcOverlay">
+  <div class="kcVinheta"></div>
+  <div class="kcBarra topo"></div>
+  <div class="kcBarra base"></div>
+  <div id="kcTxt"></div>
+  <div id="kcHint">toque ou aperte qualquer tecla para pular</div>
+</div>
 <div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> <span id="ammo" style="color:#9fdcff"></span> &nbsp;|&nbsp; 💣 <span id="granadas">0</span> ⚡ <span id="flashes">0</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span> &nbsp;|&nbsp; 🧊 <span id="paredes">2</span> (F) &nbsp;|&nbsp; 🛡️ <span id="armadura">0</span> &nbsp;|&nbsp; 🌐 <span id="ping">23</span>ms</div>
 <div id="mobHud">
   <div id="mobAim"><span class="mk" id="mobAimMk"></span></div>
@@ -467,6 +500,11 @@
     <button class="jogar" style="min-width:260px" onclick="fecharAvatar()">✔ SALVAR / VOLTAR</button>
   </div>
 </div>
+<div id="novidades" class="overlay" style="z-index:12">
+  <h1 style="margin-top:0">🔔 NOVIDADES</h1>
+  <div class="novBox"><div id="novLista"></div></div>
+  <button class="como" onclick="fecharNovidades()">VOLTAR</button>
+</div>
 <div id="loja" class="overlay" style="z-index:12">
   <div class="conta-card" style="width:min(620px,94vw)">
     <h1 style="font-size:28px;margin:0">🛒 LOJA DE SKINS</h1>
@@ -550,6 +588,7 @@
     <button class="lbtn" onclick="abrirAmigos()">👥<span class="lbtn-txt"> AMIGOS <span style="color:#ffd23f">＋</span></span></button>
     <button class="lbtn" onclick="abrirAvatar()">🎨<span class="lbtn-txt"> AVATAR</span></button>
     <button class="lbtn" onclick="abrirVestiario()">👕<span class="lbtn-txt"> VESTIÁRIO</span></button>
+    <button class="lbtn" style="position:relative" onclick="abrirNovidades()">🔔<span class="lbtn-txt"> NOVIDADES</span><i class="novDot" id="novDot">0</i></button>
     <button class="lbtn" onclick="abrirLoja()">🛒<span class="lbtn-txt"> LOJA</span></button>
     <button class="lbtn" onclick="abrirMissoes()">📋<span class="lbtn-txt"> MISSÕES</span></button>
     <button class="lbtn" onclick="abrirPasse()">🏆<span class="lbtn-txt"> PASSE</span></button>
@@ -591,36 +630,44 @@
     <div class="skinBar">
       <button onclick="trocarSkin(-1)">◀</button>
       <span id="skinNome">RAIO</span>
+      <button class="favBtn" data-fav="skin" onclick="favAlternarUI('skin')" aria-label="Favoritar skin">☆</button>
       <button onclick="trocarSkin(1)">▶</button>
     </div>
     <div class="skinBar">
       <button id="btnGenero" onclick="trocarGenero()">♂ Masculino</button>
+      <button class="favBtn" data-fav="genero" onclick="favAlternarUI('genero')" aria-label="Favoritar genero">☆</button>
     </div>
     <div class="skinBar">
       <button onclick="trocarCabelo(-1)">◀</button>
       <span id="btnCabelo">💇 Curto</span>
+      <button class="favBtn" data-fav="cabelo" onclick="favAlternarUI('cabelo')" aria-label="Favoritar cabelo">☆</button>
       <button onclick="trocarCabelo(1)">▶</button>
     </div>
     <div class="skinBar">
       <button onclick="trocarRoupa(-1)">◀</button>
       <span id="btnRoupa">👕 Padrão</span>
+      <button class="favBtn" data-fav="roupa" onclick="favAlternarUI('roupa')" aria-label="Favoritar roupa">☆</button>
       <button onclick="trocarRoupa(1)">▶</button>
     </div>
     <div class="skinBar">
       <button onclick="trocarOculos(-1)">◀</button>
       <span id="btnOculos">👓 Nenhum</span>
+      <button class="favBtn" data-fav="oculos" onclick="favAlternarUI('oculos')" aria-label="Favoritar oculos">☆</button>
       <button onclick="trocarOculos(1)">▶</button>
     </div>
     <div class="skinBar">
       <button onclick="trocarBone(-1)">◀</button>
       <span id="btnBone">🧢 Nenhum</span>
+      <button class="favBtn" data-fav="bone" onclick="favAlternarUI('bone')" aria-label="Favoritar bone">☆</button>
       <button onclick="trocarBone(1)">▶</button>
     </div>
     <div class="skinBar">
       <button onclick="trocarMochila(-1)">◀</button>
       <span id="btnMochila">🎒 Nenhuma</span>
+      <button class="favBtn" data-fav="mochila" onclick="favAlternarUI('mochila')" aria-label="Favoritar mochila">☆</button>
       <button onclick="trocarMochila(1)">▶</button>
     </div>
+    <button class="lbtn favFiltro" id="favFiltroBtn" onclick="favFiltrarUI()">⭐ Só favoritos</button>
     <button class="lbtn" onclick="abrirLoja()">🎨 TROCAR SKIN</button>
     <button class="como" onclick="fecharVestiario()">VOLTAR</button>
   </div>
@@ -1194,7 +1241,7 @@ oncontextmenu=e=>{if(running&&player)e.preventDefault()};
 // (bf_prefs). Quando contas e progressão forem para o servidor (LEO-3), é este
 // bloco que migra — nenhuma outra parte do jogo lê o localStorage para isso.
 const PREFS_CHAVE='bf_prefs';
-const PREFS_PADRAO={som:1,musica:1,volGeral:80,volEfeitos:90,sensMira:1,qualidade:'auto',mapa:'aleatorio',modo:'solo',ranked:0,teclas:{}};
+const PREFS_PADRAO={som:1,musica:1,volGeral:80,volEfeitos:90,sensMira:1,qualidade:'auto',mapa:'aleatorio',modo:'solo',ranked:0,teclas:{},favoritos:{},favFiltro:0,novidadesLidas:0};
 const PREFS=(function(){
   let d=Object.assign({},PREFS_PADRAO,{teclas:{}});
   let bruto=null;
@@ -1297,6 +1344,7 @@ QUAL.definido=PREFS.get('qualidade')||'auto';
 QUAL.nivel=QUAL.definido==='auto'?(MOB?NIVEL.nivel:'alto'):QUAL.definido;
 qualidadeAplicar();
 aplicarNivelAparelho(); // sombra e teto do nível, já com QUAL e o sol criados
+novidadesBuscar();novidadesAtualizarDot(); // lista de novidades + bolinha de não lidas
 
 // ===== AÇÕES (usadas pelo teclado e pelo HUD de toque) =====
 function trocarArma(i){if(!running||!player||!player.weapons[i])return false;player.wslot=i;flash('🔫 '+WEAPONS[player.weapons[i]].nome);return true}
@@ -2910,6 +2958,7 @@ function eliminar(e,dono,hs){
     if(dono.mesh&&dono.mesh.userData.setExpressao)dono.mesh.userData.setExpressao('sorriso');
     if(dono.expressaoT==null)dono.expressaoT=0;dono.expressaoT=120;document.getElementById('kills').textContent=kills;flash(hs?'🎯 HEADSHOT! +1':'💀 Abate! +1');bannerAbate(hs?'HEADSHOT!':'ABATE!',hs);if(hs)missaoProg('headshots',1)}
 
+  if(e.isPlayer)kcIniciar(dono,hs);
   if(net.online&&e.isPlayer)morrerOnline();
   if(!net.online){if(e.isPlayer)morteJogador();else if(mode!=='x1')dropar(e)}
 }
@@ -3312,6 +3361,101 @@ function atualizarEquipe(){
   el.innerHTML=html;
 }
 
+// ===== KILLCAM =====
+// Anel de posições dos últimos 3,2 s, amostrado a 30 Hz (1 a cada 2 passos de 60 Hz).
+// Teto explícito: KC_MAX_QUADROS quadros e KC_MAX_ENTES entidades por quadro; nada cresce por quadro.
+const KC_MS=3200,KC_HZ=30,KC_MAX_QUADROS=Math.round(KC_MS/1000*KC_HZ),KC_MAX_ENTES=24;
+const KC_JANELA=1600,KC_VEL=0.5,KC_DURACAO=KC_JANELA/1000/KC_VEL; // 1,6 s de filme a 0,5x = 3,2 s de cena
+const kcBuf=[];
+let kcPassos=0,killcam=null;
+// Função pura: empurra um quadro e mantém o teto (testável sem câmera nem canvas).
+function kcEmpurrar(buf,quadro,max){buf.push(quadro);while(buf.length>max)buf.shift();return buf}
+// Função pura: interpola a posição de até duas entidades num instante t (ms).
+function kcInterpolar(buf,t,idVitima,idAlvo){
+  if(!buf.length)return null;
+  let a=buf[0],b=buf[buf.length-1];
+  for(let i=0;i<buf.length-1;i++){
+    if(buf[i].t<=t&&buf[i+1].t>=t){a=buf[i];b=buf[i+1];break}
+    if(buf[i].t>t){b=buf[i];a=buf[i];break}
+  }
+  const k=b.t>a.t?Math.max(0,Math.min(1,(t-a.t)/(b.t-a.t))):0;
+  const pega=(quadro,id)=>quadro.e.find(x=>x[0]===id)||null;
+  const mix=(id)=>{
+    const A=pega(a,id),B=pega(b,id);
+    if(!A&&!B)return null;
+    const de=A||B,ate=B||A;
+    return [de[1]+(ate[1]-de[1])*k,de[2]+(ate[2]-de[2])*k];
+  };
+  const vit=mix(idVitima);
+  const alvo=idAlvo!=null?mix(idAlvo):null;
+  return {vitima:vit,alvo:alvo};
+}
+function kcRegistrar(t){
+  if(!player)return;
+  const e=[[player.id!=null?player.id:'p',Math.round(player.x),Math.round(player.y),+(player.ang||0).toFixed(2),Math.round(player.hp)]];
+  for(const x of ents){
+    if(e.length>=KC_MAX_ENTES)break;
+    if(x===player||x.isPlayer)continue;
+    e.push([x.id!=null?x.id:'e'+e.length,Math.round(x.x),Math.round(x.y),+(x.ang||0).toFixed(2),Math.round(x.hp)]);
+  }
+  kcEmpurrar(kcBuf,{t,e},KC_MAX_QUADROS);
+}
+function kcTexto(){
+  const el=document.getElementById('kcTxt');
+  if(!el)return;
+  const k=killcam;
+  el.innerHTML=(k&&k.nome)
+    ?'ELIMINADO POR <b>'+k.nome+'</b> <span class="kcArma">· '+(k.arma||'—')+'</span>'+(k.hs?' <span class="kcArma">· HEADSHOT</span>':'')
+    :'VOCÊ FOI ELIMINADO';
+}
+function kcMostrar(){
+  const o=document.getElementById('kcOverlay');
+  if(o)o.classList.add('on');
+  kcTexto();
+}
+function kcEsconder(){
+  const o=document.getElementById('kcOverlay');
+  if(o)o.classList.remove('on');
+}
+function kcIniciar(dono,hs){
+  // zona, queda de altura ou a própria granada não têm assassino: sem killcam, vai direto ao respawn
+  if(!dono||dono===player)return false;
+  if(!kcBuf.length)return false;
+  killcam={ini:performance.now(),vitimaId:player.id!=null?player.id:'p',
+    assassinoId:dono.id,nome:dono.nick||'',arma:(WEAPONS[armaUsada?armaUsada(dono):'']||{}).nome||'',hs:!!hs};
+  kcMostrar();
+  return true;
+}
+function kcPular(){
+  if(!killcam)return false;
+  killcam=null;kcEsconder();
+  return true;
+}
+function kcTick(agora){
+  if(!killcam)return false;
+  if(!running||!player){killcam=null;kcEsconder();return false}
+  const passado=agora-killcam.ini;
+  if(passado>=KC_DURACAO*1000){killcam=null;kcEsconder();return false}
+  const fimFita=kcBuf.length?kcBuf[kcBuf.length-1].t:agora;
+  const alvoT=fimFita-KC_JANELA+passado*KC_VEL;
+  const pos=kcInterpolar(kcBuf,alvoT,killcam.vitimaId,killcam.assassinoId);
+  if(!pos||!pos.vitima)return true; // ainda sem quadro: não mexe na câmera, mas segura a cena
+  const v=pos.vitima,a=pos.alvo;
+  const mx=a?(v[0]+a[0])/2:v[0], my=a?(v[1]+a[1])/2:v[1];
+  let ox=0,oy=0,sep=0;
+  if(a){
+    const dx=a[0]-v[0],dy=a[1]-v[1],d=Math.hypot(dx,dy)||1;
+    sep=Math.min(300,150+d*0.55);
+    ox=-dy/d*sep;oy=dx/d*sep;
+  }
+  camera.position.set(mx+ox,sep>0?95:120,my+oy);
+  camera.lookAt(mx,12,my);
+  return true;
+}
+if(typeof document!=='undefined'&&document.addEventListener){
+  document.addEventListener('pointerdown',e=>{if(killcam){kcPular();e.preventDefault();e.stopPropagation()}},true);
+  document.addEventListener('keydown',e=>{if(killcam){kcPular();e.preventDefault();e.stopPropagation()}},true);
+}
 // Simulação em passo fixo de 60 Hz: a tela de 120 Hz não acelera o jogo.
 // Cada quadro do rAF acumula tempo real e roda no máximo MAX_PASSOS atualizações; o desenho
 // continua sendo um por quadro, então 120 Hz só ganha fluidez de câmera, não velocidade.
@@ -3327,12 +3471,15 @@ function loop(){
   if(msBruto>250)msBruto=PASSO_MS; // voltou de aba em segundo plano: não simula o buraco
   msAcumulado+=msBruto;
   let passos=0;
-  while(msAcumulado>=PASSO_MS&&passos<MAX_PASSOS){if(running)update();msAcumulado-=PASSO_MS;passos++}
+  while(msAcumulado>=PASSO_MS&&passos<MAX_PASSOS){
+    if(running){update();kcPassos++;if(!(kcPassos%2))kcRegistrar(performance.now())} // 30 Hz de fita
+    msAcumulado-=PASSO_MS;passos++
+  }
   if(passos>=MAX_PASSOS)msAcumulado=0; // aparelho lento: descarta a dívida em vez de acumular
   agacharBtn.classList.toggle('off',!(running&&player&&player.hp>0&&!player.derrubado&&!player.veic));
   mobTick();
   atualizarEquipe();
-  if(player){
+  if(player&&!kcTick(performance.now())){
     const camAlvo=(espec&&espec.hp>0)?espec:player;
     const alvoAng=Math.atan2(aimPt.z-camAlvo.y,aimPt.x-camAlvo.x);
     if(running&&player.hp>0&&!espec)player.ang=alvoAng;
@@ -3513,10 +3660,8 @@ function mochilaAtual(){
 }
 function trocarMochila(dir){
   const n=contaAtual();
-  const atual=mochilaAtual();
-  let i=MOCHILAS.findIndex(x=>x.id===atual);
-  i=(i+dir+MOCHILAS.length)%MOCHILAS.length;
-  const novo=MOCHILAS[i].id;
+  const novo=proxItemFavorito(MOCHILAS,mochilaAtual(),dir,'mochila',favFiltroLigado());
+  if(!novo)return;
   if(n){
     const contas=contasCarregar();
     if(contas[n]){contas[n].mochila=novo;contasSalvar(contas);}
@@ -3535,10 +3680,8 @@ function boneAtual(){
 }
 function trocarOculos(dir){
   const n=contaAtual();
-  const atual=oculosAtual();
-  let i=OCULOS.findIndex(x=>x.id===atual);
-  i=(i+dir+OCULOS.length)%OCULOS.length;
-  const novo=OCULOS[i].id;
+  const novo=proxItemFavorito(OCULOS,oculosAtual(),dir,'oculos',favFiltroLigado());
+  if(!novo)return;
   if(n){
     const contas=contasCarregar();
     if(contas[n]){contas[n].oculos=novo;contasSalvar(contas);}
@@ -3548,10 +3691,8 @@ function trocarOculos(dir){
 }
 function trocarBone(dir){
   const n=contaAtual();
-  const atual=boneAtual();
-  let i=BONES.findIndex(x=>x.id===atual);
-  i=(i+dir+BONES.length)%BONES.length;
-  const novo=BONES[i].id;
+  const novo=proxItemFavorito(BONES,boneAtual(),dir,'bone',favFiltroLigado());
+  if(!novo)return;
   if(n){
     const contas=contasCarregar();
     if(contas[n]){contas[n].bone=novo;contasSalvar(contas);}
@@ -3570,10 +3711,8 @@ function roupaAtual(){
 }
 function trocarCabelo(dir){
   const n=contaAtual();
-  const atual=cabeloAtual();
-  let i=CABELOS.findIndex(x=>x.id===atual);
-  i=(i+dir+CABELOS.length)%CABELOS.length;
-  const novo=CABELOS[i].id;
+  const novo=proxItemFavorito(CABELOS,cabeloAtual(),dir,'cabelo',favFiltroLigado());
+  if(!novo)return;
   if(n){
     const contas=contasCarregar();
     if(contas[n]){contas[n].cabelo=novo;contasSalvar(contas);}
@@ -3583,10 +3722,8 @@ function trocarCabelo(dir){
 }
 function trocarRoupa(dir){
   const n=contaAtual();
-  const atual=roupaAtual();
-  let i=ROUPAS.findIndex(x=>x.id===atual);
-  i=(i+dir+ROUPAS.length)%ROUPAS.length;
-  const novo=ROUPAS[i].id;
+  const novo=proxItemFavorito(ROUPAS,roupaAtual(),dir,'roupa',favFiltroLigado());
+  if(!novo)return;
   if(n){
     const contas=contasCarregar();
     if(contas[n]){contas[n].roupa=novo;contasSalvar(contas);}
@@ -3620,6 +3757,7 @@ function atualizarVestiarioUI(){
     const m=MOCHILAS.find(x=>x.id===mochilaAtual())||MOCHILAS[0];
     bm.textContent='🎒 '+m.nome;
   }
+  atualizarFavoritosUI();
 }
 
 function skinAtual(){
@@ -3667,12 +3805,81 @@ function atualizarSkinUI(){
   document.getElementById('skinNome').textContent=s.nome+(dono?'':' 🔒');
   montarCharPrev();
 }
+// ===== FAVORITOS DO VESTIÁRIO =====
+// Tudo mora dentro do objeto de preferências (uma chave só no localStorage), por categoria.
+function favLista(chave){
+  const f=PREFS.get('favoritos');
+  const l=f&&f[chave];
+  return Array.isArray(l)?l:[];
+}
+function favTem(chave,item){return !!item&&favLista(chave).indexOf(item)>=0}
+function favAlternar(chave,item){
+  if(!item)return false;
+  const f=Object.assign({},PREFS.get('favoritos')||{});
+  const l=(Array.isArray(f[chave])?f[chave]:[]).slice();
+  const i=l.indexOf(item);
+  if(i>=0)l.splice(i,1);else l.push(item);
+  f[chave]=l;
+  PREFS.set('favoritos',f);
+  return i<0;
+}
+function favFiltroLigado(){return !!PREFS.get('favFiltro')}
+// Puro: devolve o próximo id na direção pedida. Com o filtro ligado, só anda entre favoritos
+// (se o item atual não é favorito, pula para o primeiro marcado). Sem favorito nenhum, não anda.
+function proxItemFavorito(lista,atualId,dir,chave,filtro){
+  if(!lista||!lista.length)return null;
+  const idx=lista.findIndex(x=>x.id===atualId);
+  if(!filtro)return lista[((idx<0?0:idx)+dir+lista.length*2)%lista.length].id;
+  const favs=favLista(chave);
+  const marcados=lista.filter(x=>favs.indexOf(x.id)>=0);
+  if(!marcados.length)return null;
+  const pos=marcados.findIndex(x=>x.id===atualId);
+  if(pos<0)return marcados[0].id;
+  return marcados[((pos+dir)%marcados.length+marcados.length)%marcados.length].id;
+}
+function favAtual(chave){
+  if(chave==='skin'){const n=contaAtual();const c=n&&contasCarregar()[n];return (c&&(c.skinPrev||c.skin))||((SKINS[0]||{}).nome)}
+  if(chave==='genero')return (typeof generoAtual==='function')?generoAtual():null;
+  if(chave==='cabelo')return cabeloAtual();
+  if(chave==='roupa')return roupaAtual();
+  if(chave==='oculos')return oculosAtual();
+  if(chave==='bone')return boneAtual();
+  if(chave==='mochila')return mochilaAtual();
+  return null;
+}
+function favAlternarUI(chave){
+  const item=favAtual(chave);
+  const virou=favAlternar(chave,item);
+  atualizarFavoritosUI();
+  flash(virou?'⭐ Favoritado':'☆ Removido dos favoritos');
+  return virou;
+}
+function favFiltrarUI(){
+  PREFS.set('favFiltro',favFiltroLigado()?0:1);
+  atualizarFavoritosUI();
+  if(!favFiltroLigado())return false;
+  const mapa={skin:SKINS,cabelo:CABELOS,roupa:ROUPAS,oculos:OCULOS,bone:BONES,mochila:MOCHILAS};
+  if(Object.keys(mapa).every(k=>favLista(k).length===0))flash('⭐ Marque itens com a estrela para usar o filtro');
+  return true;
+}
+// Reflete estrelas e botão do filtro sem tocar no resto do vestiário.
+function atualizarFavoritosUI(){
+  const botoes=document.querySelectorAll?document.querySelectorAll('[data-fav]'):[];
+  for(const b of botoes){
+    const chave=b.getAttribute('data-fav');
+    const marcado=favTem(chave,favAtual(chave));
+    b.textContent=marcado?'★':'☆';
+    b.classList.toggle('on',marcado);
+  }
+  const f=document.getElementById('favFiltroBtn');
+  if(f)f.classList.toggle('on',favFiltroLigado());
+}
 function trocarSkin(dir){
   const n=contaAtual();if(!n)return;
   const contas=contasCarregar();const c=contas[n];
-  let i=SKINS.findIndex(s=>s.nome===(c.skinPrev||c.skin));
-  i=(i+dir+SKINS.length)%SKINS.length;
-  const s=SKINS[i];
+  const nome=proxItemFavorito(SKINS.map(x=>({id:x.nome})),(c.skinPrev||c.skin),dir,'skin',favFiltroLigado());
+  if(!nome)return;
+  const s=SKINS.find(x=>x.nome===nome)||SKINS[0];
   c.skinPrev=s.nome;
   if((c.skins||[]).includes(s.nome))c.skin=s.nome;
   contasSalvar(contas);
@@ -4055,6 +4262,72 @@ function renderMissoes(){
     el.appendChild(d);
   }
 }
+// ===== NOVIDADES =====
+// A lista vem de novidades.json em runtime; o fallback embutido cobre o EXE (que empacota só o
+// game.html), file:// e qualquer fetch que falhe. Nada aqui pode lançar.
+const NOVIDADES_PADRAO=[
+  {id:4,data:'2026-12-14',titulo:'Jogo no celular',texto:'Controles de toque completos: analógico à esquerda, mirar arrastando à direita, tiro, agachar e barra rápida com granada, flash, parede, habilidade e drone. O layout respeita notch e barra de gestos, e o aparelho escolhe sozinho o nível gráfico — iPhone e Android recentes rodam com sombra 2048.'},
+  {id:3,data:'2026-12-14',titulo:'Trilha de rock',texto:'A música virou um loop de rock em Mi menor a 146 BPM, com guitarra distorcida, baixo e bateria. E não para mais no fim da primeira volta.'},
+  {id:2,data:'2026-12-14',titulo:'Mapas e personagens mais realistas',texto:'Sombras no mapa inteiro, materiais PBR, chão com textura própria e personagem com proporções novas no modo 3D.'},
+  {id:1,data:'2026-12-14',titulo:'Agachar, passos e cabeçalho do lobby',texto:'Agachar com C (ou o chip no celular), som de passos com posição e a barra de chips do lobby sem cortar botão nenhum.'}
+];
+const NOVIDADES_LIMITE=12;
+let NOVIDADES=NOVIDADES_PADRAO.slice();
+// Puro e tolerante: JSON inválido, lista vazia ou campo faltando caem no fallback embutido.
+function novidadesParsear(txt,padrao){
+  const seguro=Array.isArray(padrao)?padrao.slice():[];
+  let l=null;
+  try{l=JSON.parse(txt)}catch(e){return seguro}
+  if(!Array.isArray(l))return seguro;
+  const ok=l.filter(n=>n&&n.titulo).map(n=>({id:+n.id||0,titulo:String(n.titulo),data:String(n.data||''),texto:String(n.texto||'')}))
+    .sort((a,b)=>b.id-a.id).slice(0,NOVIDADES_LIMITE);
+  return ok.length?ok:seguro;
+}
+function novidadesNaoLidas(lista,lidas){
+  const maior=+lidas||0;
+  return (lista||[]).filter(n=>+n.id>maior).length;
+}
+function novidadesAtualizarDot(){
+  const d=novidadesNaoLidas(NOVIDADES,PREFS.get('novidadesLidas'));
+  const el=document.getElementById('novDot');
+  if(!el)return d;
+  el.textContent=d>9?'9+':String(d);
+  el.style.display=d?'block':'none';
+  return d;
+}
+function escNov(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function renderNovidades(){
+  const box=document.getElementById('novLista');
+  if(!box)return;
+  const lidas=+PREFS.get('novidadesLidas')||0;
+  box.innerHTML=NOVIDADES.map(n=>'<div class="novItem'+(+n.id>lidas?' nova':'')+'">'
+    +'<div class="novTop"><b>'+escNov(n.titulo)+'</b><span>'+escNov(n.data)+'</span></div>'
+    +'<p>'+escNov(n.texto)+'</p></div>').join('');
+}
+function abrirNovidades(){
+  renderNovidades();
+  const m=document.getElementById('novidades');
+  if(m)m.style.display='flex';
+  const maior=NOVIDADES.reduce((a,n)=>Math.max(a,+n.id||0),0);
+  if(maior>(+PREFS.get('novidadesLidas')||0))PREFS.set('novidadesLidas',maior);
+  novidadesAtualizarDot();
+}
+function fecharNovidades(){const m=document.getElementById('novidades');if(m)m.style.display='none'}
+// Busca em runtime; falha silenciosa mantém o fallback embutido.
+function novidadesBuscar(){
+  try{
+    if(typeof fetch!=='function')return;
+    fetch('novidades.json',{cache:'no-store'}).then(r=>{
+      if(!r||!r.ok)throw new Error('sem novidades.json');
+      return r.text();
+    }).then(txt=>{
+      NOVIDADES=novidadesParsear(txt,NOVIDADES_PADRAO);
+      novidadesAtualizarDot();
+      const m=document.getElementById('novidades');
+      if(m&&m.style.display==='flex')renderNovidades();
+    }).catch(()=>{});
+  }catch(e){}
+}
 function abrirLoja(){document.getElementById('loja').style.display='flex';renderLoja();renderLoad()}
 function fecharLoja(){document.getElementById('loja').style.display='none'}
 function renderLoja(){
@@ -4087,6 +4360,7 @@ let prevR=null,prevScene=null,prevCam=null,prevChar=null,prevT=0;
 function mapasEnv(){return (mapaAtual&&mapaAtual._env)||MAPAS[0]._env||null}
 function abrirVestiario(){
   medirMenuTopo();
+  atualizarFavoritosUI();
   document.getElementById('vestiario').style.display='flex';
   montarPrev3D();
 }
