@@ -1,0 +1,21 @@
+{
+  "id": "./battlefielders.html",
+  "name": "BATTLEFIELDERS",
+  "short_name": "Battlefielders 2D",
+  "description": "Arena de tiro 2D vista de cima: corra, atire e sobreviva ao anel que fecha.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "./battlefielders.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0a0f1e",
+  "theme_color": "#0a0f1e",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
