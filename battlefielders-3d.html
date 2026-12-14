@@ -640,6 +640,7 @@
     <button class="lbtn" style="position:relative" onclick="abrirNovidades()">🔔<span class="lbtn-txt"> NOVIDADES</span><i class="novDot" id="novDot">0</i></button>
     <button class="lbtn" onclick="abrirLoja()">🛒<span class="lbtn-txt"> LOJA</span></button>
     <button class="lbtn" onclick="abrirMissoes()">📋<span class="lbtn-txt"> MISSÕES</span></button>
+    <button class="lbtn" onclick="iaCiclarNivel()" title="Dificuldade dos bots">🤖<span class="lbtn-txt"> IA: <b id="iaNivel">Normal</b></span></button>
     <button class="lbtn" onclick="abrirPasse()">🏆<span class="lbtn-txt"> PASSE</span></button>
     <button class="lbtn" onclick="abrirItens()">🎒<span class="lbtn-txt"> ITENS</span></button>
     <button class="lbtn" onclick="abrirClan()">🛡️<span class="lbtn-txt"> CLÃ</span></button>
@@ -1155,12 +1156,338 @@ function montarProps(mapa){
   }
   serra.instanceMatrix.needsUpdate=true;scene.add(serra);propsMeshes.push(serra);
 }
+// ===== IA DOS BOTS: navegação, percepção e máquina de estados =====
+// Tudo pensado para custar pouco: grade construída uma vez por mapa, A* em buffers
+// pré-alocados (nada de array novo por busca) com teto de expansões, percepção e repath
+// escalonados entre os bots e orçamento de buscas por tique.
+const DIFICULDADE={
+  // reacao/pausa em quadros (60 Hz), erro em graus, capa 0..1
+  facil:  {reacao:36,erro:12,rajada:4, pausa:42,alcance:360,capa:0.30,cone:1.55,vel:0.78},
+  normal: {reacao:22,erro:7, rajada:7, pausa:30,alcance:460,capa:0.60,cone:1.75,vel:1.00},
+  dificil:{reacao:10,erro:3, rajada:10,pausa:20,alcance:540,capa:0.90,cone:1.95,vel:1.15},
+};
+let IA_NIVEL=(()=>{const v=localStorage.getItem('bf_ia');return DIFICULDADE[v]?v:'normal'})();
+function iaDif(){return DIFICULDADE[IA_NIVEL]||DIFICULDADE.normal}
+function iaAtualizarBtn(){
+  const el=document.getElementById('iaNivel');
+  if(el)el.textContent=IA_NIVEL.charAt(0).toUpperCase()+IA_NIVEL.slice(1);
+}
+function iaCiclarNivel(){
+  const ordem=['facil','normal','dificil'];
+  IA_NIVEL=ordem[(ordem.indexOf(IA_NIVEL)+1)%ordem.length];
+  localStorage.setItem('bf_ia',IA_NIVEL);
+  iaAtualizarBtn();
+  if(typeof flash==='function')flash('🤖 Bots: '+IA_NIVEL);
+}
+
+const NAV_CS=3,NAV_MAX_EXP=2400,NAV_ROTA_MAX=96,NAV_RAIO=16;
+const IA_ORCAMENTO_BUSCAS=2, IA_VISAO_CADA=6;
+let NAV=null;
+let IA_BUSCAS=0, IA_EXPANDIDOS=0, IA_QUADRO=0;
+
+function navChave(){return (mapaAtual&&mapaAtual.nome?mapaAtual.nome:'mapa')+'|'+OBST.length+'|'+WORLD.w+'x'+WORLD.h}
+function navMapa(){const k=navChave();if(!NAV||NAV.chave!==k)navConstruir();return NAV}
+function navConstruir(){
+  const cs=NAV_CS,gw=Math.ceil(WORLD.w/cs),gh=Math.ceil(WORLD.h/cs),n=gw*gh;
+  const bloq=new Uint8Array(n);
+  for(const o of OBST){
+    const x0=Math.max(0,Math.floor((o[0]-NAV_RAIO)/cs)),x1=Math.min(gw-1,Math.floor((o[0]+o[2]+NAV_RAIO)/cs));
+    const y0=Math.max(0,Math.floor((o[1]-NAV_RAIO)/cs)),y1=Math.min(gh-1,Math.floor((o[1]+o[3]+NAV_RAIO)/cs));
+    for(let gy=y0;gy<=y1;gy++){const base=gy*gw;for(let gx=x0;gx<=x1;gx++)bloq[base+gx]=1}
+  }
+  let livres=0;
+  for(let i=0;i<n;i++)if(!bloq[i])livres++;
+  NAV={cs,gw,gh,n,bloq,livres,chave:navChave(),
+    g:new Float32Array(n),f:new Float32Array(n),came:new Int32Array(n),
+    selo:new Uint32Array(n),fechado:new Uint32Array(n),seloAtual:0,
+    heap:new Int32Array(Math.min(n*3+16,120000)),heapN:0,
+    rota:new Int32Array(NAV_ROTA_MAX),rotaN:0};
+  return NAV;
+}
+// heap binário mínimo sobre f[] (duplicatas preguiçosas: sem decrease-key)
+function navPush(N,i){
+  const h=N.heap;let k=N.heapN;
+  if(k>=h.length-1)return;
+  h[k]=i;
+  while(k>0){const pai=(k-1)>>1;if(N.f[h[pai]]<=N.f[h[k]])break;const t=h[pai];h[pai]=h[k];h[k]=t;k=pai}
+  N.heapN=k+1;
+}
+function navPop(N){
+  const h=N.heap;if(N.heapN<=0)return -1;
+  const top=h[0];N.heapN--;
+  if(N.heapN>0){
+    h[0]=h[N.heapN];
+    let k=0;
+    for(;;){
+      const l=k*2+1,r=l+1;let m=k;
+      if(l<N.heapN&&N.f[h[l]]<N.f[h[m]])m=l;
+      if(r<N.heapN&&N.f[h[r]]<N.f[h[m]])m=r;
+      if(m===k)break;
+      const t=h[m];h[m]=h[k];h[k]=t;k=m;
+    }
+  }
+  return top;
+}
+function navCelulaLivre(x,y){
+  const N=navMapa();
+  let cx=Math.max(0,Math.min(N.gw-1,Math.floor(x/N.cs))),cy=Math.max(0,Math.min(N.gh-1,Math.floor(y/N.cs)));
+  const i=cy*N.gw+cx;
+  if(!N.bloq[i])return i;
+  for(let r=1;r<=6;r++){
+    for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+      if(Math.abs(dx)!==r&&Math.abs(dy)!==r)continue;
+      const gx=cx+dx,gy=cy+dy;
+      if(gx<0||gy<0||gx>=N.gw||gy>=N.gh)continue;
+      const j=gy*N.gw+gx;
+      if(!N.bloq[j])return j;
+    }
+  }
+  return -1;
+}
+function navCx(i){const N=NAV||navMapa();return (i%N.gw)*N.cs+N.cs/2}
+function navCy(i){const N=NAV||navMapa();return Math.floor(i/N.gw)*N.cs+N.cs/2}
+// A*: devolve quantas células foram para N.rota (0 = sem rota). Sem alocação por busca.
+function navAchar(sx,sy,tx,ty){
+  const N=navMapa();
+  N.rotaN=0;
+  const ini=navCelulaLivre(sx,sy),fim=navCelulaLivre(tx,ty);
+  if(ini<0||fim<0)return 0;
+  if(ini===fim){N.rota[0]=fim;N.rotaN=1;return 1}
+  const gw=N.gw,gh=N.gh;
+  N.seloAtual=(N.seloAtual+1)>>>0;
+  if(N.seloAtual===0){N.selo.fill(0);N.seloAtual=1}
+  const selo=N.seloAtual;
+  N.heapN=0;
+  const gx0=fim%gw,gy0=Math.floor(fim/gw);
+  const heur=(i)=>{const dx=Math.abs((i%gw)-gx0),dy=Math.abs(Math.floor(i/gw)-gy0);const mn=Math.min(dx,dy);return (dx+dy)+(1.41421356-2)*mn};
+  N.selo[ini]=selo;N.g[ini]=0;N.f[ini]=heur(ini);N.came[ini]=-1;
+  navPush(N,ini);
+  let expandidos=0,fechados=0;
+  while(N.heapN>0){
+    const cur=navPop(N);
+    if(cur<0)break;
+    if(N.fechado[cur]===selo)continue;    // já expandido
+    N.fechado[cur]=selo;
+    if(cur===fim){fechados=1;break}
+    if(++expandidos>NAV_MAX_EXP)return 0;
+    const cx=cur%gw,cy=Math.floor(cur/gw);
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dy)continue;
+      const nx=cx+dx,ny=cy+dy;
+      if(nx<0||ny<0||nx>=gw||ny>=gh)continue;
+      const ni=ny*gw+nx;
+      if(N.bloq[ni])continue;
+      if(dx&&dy&&(N.bloq[cy*gw+nx]||N.bloq[ny*gw+cx]))continue;  // sem cortar quina
+      const custo=(dx&&dy)?1.41421356:1;
+      const g2=N.g[cur]+custo;
+      if(N.selo[ni]!==selo){N.selo[ni]=selo;N.g[ni]=g2;N.f[ni]=g2+heur(ni);N.came[ni]=cur;navPush(N,ni)}
+      else if(g2<N.g[ni]){N.g[ni]=g2;N.f[ni]=g2+heur(ni);N.came[ni]=cur;navPush(N,ni)}
+    }
+  }
+  IA_EXPANDIDOS+=expandidos;
+  if(!fechados)return 0;
+  let n=0,cur=fim;
+  while(cur>=0&&cur!==-1&&n<NAV_ROTA_MAX){N.rota[n++]=cur;cur=N.came[cur]}
+  // desfaz (veio do fim para o início) e descarta a célula de origem
+  for(let i=0;i<Math.floor(n/2);i++){const t=N.rota[i];N.rota[i]=N.rota[n-1-i];N.rota[n-1-i]=t}
+  N.rotaN=n;
+  return n;
+}
+// Célula livre perto do bot que quebra a linha de visão da ameaça (cobertura).
+function navCapa(x,y,ax,ay){
+  const N=navMapa();
+  const ci=navCelulaLivre(x,y);
+  if(ci<0)return -1;
+  const cx=ci%N.gw,cy=Math.floor(ci/N.gw);
+  let melhor=-1,melhorD=1e9,checados=0;
+  for(let r=1;r<=8&&melhor<0;r++){
+    for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+      if(Math.abs(dx)!==r&&Math.abs(dy)!==r)continue;
+      const gx=cx+dx,gy=cy+dy;
+      if(gx<0||gy<0||gx>=N.gw||gy>=N.gh)continue;
+      const j=gy*N.gw+gx;
+      if(N.bloq[j])continue;
+      if(++checados>72)return melhor;
+      const px=gx*N.cs+N.cs/2,py=gy*N.cs+N.cs/2;
+      if(temLOS(px,py,ax,ay))continue;
+      const d=dist(x,y,px,py);
+      if(d<melhorD&&d>NAV_CS){melhorD=d;melhor=j}
+    }
+    if(melhor>=0)break;
+  }
+  return melhor;
+}
+function iaRotaPara(b,tx,ty){
+  const dif=b.ia.dif;
+  if(IA_BUSCAS>=IA_ORCAMENTO_BUSCAS){b.ia.repath=8;return false}
+  IA_BUSCAS++;
+  const n=navAchar(b.x,b.y,tx,ty);
+  b.ia.repath=Math.round((30+(b.id%5)*5)/dif.vel);   // 0,5–0,8 s, escalonado por bot
+  if(!n){b.ia.rotaN=0;return false}
+  b.ia.rotaN=Math.min(n,b.ia.rota.length);
+  for(let i=0;i<b.ia.rotaN;i++)b.ia.rota[i]=NAV.rota[i];
+  b.ia.rotaI=0;
+  return true;
+}
+function iaPontoAleatorio(b){
+  const N=navMapa();
+  for(let t=0;t<12;t++){
+    const a=Math.random()*6.283,rr=Math.random()*zone.r*0.75;
+    const x=Math.max(20,Math.min(WORLD.w-20,zone.x+Math.cos(a)*rr));
+    const y=Math.max(20,Math.min(WORLD.h-20,zone.y+Math.sin(a)*rr));
+    const i=navCelulaLivre(x,y);
+    if(i>=0)return {x,y};
+  }
+  return {x:zone.x,y:zone.y};
+}
+function iaSeguir(b,vel){
+  const ia=b.ia;
+  if(ia.rotaN<=0)return null;
+  const N=navMapa();
+  if(ia.rotaI>=ia.rotaN){ia.rotaN=0;return null}
+  const i=ia.rota[ia.rotaI];
+  const px=(i%N.gw)*N.cs+N.cs/2,py=Math.floor(i/N.gw)*N.cs+N.cs/2;
+  const dx=px-b.x,dy=py-b.y,d=Math.hypot(dx,dy);
+  if(d<NAV_CS*0.9){ia.rotaI++;return ia.rotaI<ia.rotaN?iaSeguir(b,vel):(ia.rotaN=0,null)}
+  const ang=Math.atan2(dy,dx);
+  return {mx:Math.cos(ang)*vel,my:Math.sin(ang)*vel,tx:px,ty:py};
+}
+// Cone de visão + LOS. Retorna {e,d,ang} ou null.
+// Ângulo do tiro com o erro da dificuldade (função pura: o harness mede a mira pelo número,
+// não pelo barulho de uma partida inteira). Quanto mais longe, maior o erro.
+function iaAnguloTiro(b){
+  const dif=b.ia.dif;
+  const frac=Math.max(0,Math.min(1,((b.ia.dist==null?dif.alcance:b.ia.dist))/dif.alcance));
+  const espalha=(dif.erro*Math.PI/180)*(0.5+0.5*frac);
+  return b.ang+(Math.random()-.5)*espalha;
+}
+function iaAvistar(b){
+  const dif=b.ia.dif;
+  let melhor=null,menor=1e9,mang=0;
+  for(const e of ents){
+    if(e===b||e.hp<=0||e.team===b.team||e.derrubado)continue;
+    const d=dist(b.x,b.y,e.x,e.y);
+    if(d>dif.alcance)continue;
+    const ang=Math.atan2(e.y-b.y,e.x-b.x);
+    const da=Math.abs(Math.atan2(Math.sin(ang-b.ang),Math.cos(ang-b.ang)));
+    if(d>140&&da>dif.cone)continue;
+    if(!temLOS(b.x,b.y,e.x,e.y))continue;
+    if(d<menor){menor=d;melhor=e;mang=ang}
+  }
+  return melhor?{e:melhor,d:menor,ang:mang}:null;
+}
+function iaTick(){
+  IA_QUADRO=(IA_QUADRO+1)%1000000;
+  IA_BUSCAS=0;
+  IA_EXPANDIDOS=0;
+  const difGlobal=iaDif();
+  for(const b of ents){
+    if(b.isPlayer||b.hp<=0||b.remoto)continue;
+    if(!b.ia){
+      b.ia={est:'spawn',espera:12+(b.id%6)*4,rota:new Int32Array(NAV_ROTA_MAX),rotaN:0,rotaI:0,
+        alvoX:0,alvoY:0,memT:0,repath:0,tiro:0,pausa:0,reacao:0,semProg:0,px:b.x,py:b.y,
+        segurar:0,dif:difGlobal,alvoId:null};
+    }
+    const ia=b.ia;
+    b.hurt=Math.max(0,b.hurt-1);
+    if(b.cd>0)b.cd--;
+    if(b.cegT>0){b.cegT--;continue}
+    if(ia.repath>0)ia.repath--;
+    if(ia.reacao>0)ia.reacao--;
+    if(ia.pausa>0)ia.pausa--;
+    // percepção escalonada: cada bot olha a cada 6 quadros, em fases diferentes
+    let visto=null;
+    if((IA_QUADRO+b.id*3)%IA_VISAO_CADA===0){
+      visto=iaAvistar(b);
+      if(visto){
+        const alvoNovo=ia.memT<=0||ia.alvoId!==visto.e.id;
+        ia.alvoX=visto.e.x;ia.alvoY=visto.e.y;ia.alvoId=visto.e.id;
+        ia.memT=180;ia.dist=visto.d;
+        if(alvoNovo)ia.reacao=ia.dif.reacao;   // atraso de reação só na aquisição
+      }
+    }
+    if(ia.memT>0)ia.memT--;
+    let mx=0,my=0,vel=BOT_SPD*ia.dif.vel;
+    const perto=ia.memT>0?dist(b.x,b.y,ia.alvoX,ia.alvoY):1e9;
+    // estado
+    if(ia.est==='spawn'){
+      if(ia.espera>0)ia.espera--;
+      else{ia.est='patrol';ia.rotaN=0}
+    }else if(ia.est==='patrol'){
+      const alvoVisto=visto||(ia.memT>90?{d:perto,ang:Math.atan2(ia.alvoY-b.y,ia.alvoX-b.x)}:null);
+      if(alvoVisto&&perto<ia.dif.alcance)ia.est='engage';
+      else if(ia.rotaN<=0){
+        if(ia.repath<=0){
+          const p=iaPontoAleatorio(b);
+          ia.alvoX=p.x;ia.alvoY=p.y;
+          iaRotaPara(b,p.x,p.y);
+        }
+      }
+      const seg=iaSeguir(b,vel*0.85);
+      if(seg){mx=seg.mx;my=seg.my}
+      else if(ia.repath<=0){ia.rotaN=0;}
+    }else if(ia.est==='engage'){
+      const alvo=ia.memT>0?{x:ia.alvoX,y:ia.alvoY,d:perto}:null;
+      if(!alvo){ia.est='patrol';ia.rotaN=0}
+      else{
+        b.ang=Math.atan2(alvo.y-b.y,alvo.x-b.x);
+        const av=b.ang+Math.PI/2*b.strafe;
+        const avanco=alvo.d>320?0.7:(alvo.d<170?-0.7:0);
+        mx=Math.cos(b.ang)*vel*avanco+Math.cos(av)*vel*0.55;
+        my=Math.sin(b.ang)*vel*avanco+Math.sin(av)*vel*0.55;
+        if(b.hp<38||(b.hurt>0&&b.hp<68)){ia.est='cover';ia.rotaN=0;ia.segurar=0}
+        else if(b.cd<=0&&ia.pausa<=0&&ia.reacao<=0&&ia.dist<ia.dif.alcance){
+          disparar(b,iaAnguloTiro(b));
+          ia.tiro++;
+          if(ia.tiro>=ia.dif.rajada){ia.tiro=0;ia.pausa=ia.dif.pausa}
+        }
+      }
+    }else if(ia.est==='cover'){
+      if(ia.rotaN<=0){
+        if(ia.repath<=0){
+          const c=navCapa(b.x,b.y,ia.alvoX,ia.alvoY);
+          if(c>=0){
+            const N=navMapa();
+            iaRotaPara(b,(c%N.gw)*N.cs+N.cs/2,Math.floor(c/N.gw)*N.cs+N.cs/2);
+          }else{ia.est='patrol';ia.rotaN=0}
+        }
+      }
+      const seg=iaSeguir(b,vel);
+      if(seg){mx=seg.mx;my=seg.my}
+      else{
+        ia.segurar++;
+        if(ia.segurar>90||Math.random()<ia.dif.capa*0.02){ia.est=ia.memT>60?'engage':'patrol';ia.rotaN=0;ia.segurar=0}
+      }
+      if(b.hp>72&&ia.memT<=0){ia.est='patrol';ia.rotaN=0}
+    }
+    // fuga simples da zona
+    const dc=dist(b.x,b.y,zone.x,zone.y);
+    if(dc>zone.r*0.72){
+      const a=Math.atan2(zone.y-b.y,zone.x-b.x);
+      mx+=Math.cos(a)*vel;my+=Math.sin(a)*vel;
+    }
+    // movimento com colisão
+    const nbx=b.x+mx,nby=b.y+my;
+    if(mx&&!colideTudo(nbx,b.y,14))b.x=Math.max(14,Math.min(WORLD.w-14,nbx));
+    if(my&&!colideTudo(b.x,nby,14))b.y=Math.max(14,Math.min(WORLD.h-14,nby));
+    // sem progresso => repath forçado (nada de travar para sempre)
+    if(dist(b.x,b.y,ia.px,ia.py)<0.35){
+      if(++ia.semProg>90){ia.semProg=0;ia.rotaN=0;ia.repath=0;
+        if(ia.est==='patrol'||ia.est==='cover'){const p=iaPontoAleatorio(b);ia.alvoX=p.x;ia.alvoY=p.y}
+        ia.strafe=-ia.strafe;
+      }
+    }else{ia.semProg=0;ia.px=b.x;ia.py=b.y}
+    if(dist(b.x,b.y,zone.x,zone.y)>zone.r){b.hp-=0.08*(1+escZona()*4);atualizarBarra(b);if(b.hp<=0&&!b.derrubado)dropar(b)}
+  }
+}
+
 function montarObstaculos(mapa){
   for(const m of obstMeshes)scene.remove(m);
   for(const t of telhados)scene.remove(t);
   obstMeshes=[];telhados=[];
   gerarEstruturas(mapa);
   OBST=mapa.obst.concat(ESTRUTURAS);
+  NAV=null;   // mapa novo => grade nova
   obstMat.color.set(mapa.obstC);
   mapa.obst.forEach((o,idx)=>{
     const h=26+(idx%3)*13;
@@ -2822,6 +3149,7 @@ function novoJogo(m){
     while(colideObst(sp.x,sp.y,16)&&t<80){sp.x=Math.max(20,Math.min(WORLD.w-20,sp.x+(Math.random()-.5)*160));sp.y=Math.max(20,Math.min(WORLD.h-20,sp.y+(Math.random()-.5)*160));t++}
     spawnSel=null;
   }
+  navMapa();   // constrói a grade uma vez por partida (não no meio de um tique)
   ents.push(criarEnt(sp.x,sp.y,0,true));
   for(let a=0;a<cfg.aliados;a++){const p=posLivre(16);ents.push(criarEnt(p.x,p.y,0,false))}
   if(m!=='x1')for(let g=0;g<enemyTeams;g++){
@@ -3244,43 +3572,7 @@ function update(){
     else flash('👀 Espectando '+espec.nick);
   }
 
-  for(const b of ents){
-    if(b.isPlayer||b.hp<=0||b.remoto)continue;
-    b.hurt=Math.max(0,b.hurt-1);
-    if(b.cd>0)b.cd--;
-    if(b.cegT>0){b.cegT--;continue}
-    const inimigos=alvosDe(b);
-    let alvo=null,menor=1e9;
-    for(const e of inimigos){const d=dist(b.x,b.y,e.x,e.y);if(d<menor){menor=d;alvo=e}}
-    let mx=0,my=0;
-    if(alvo&&menor<520&&temLOS(b.x,b.y,alvo.x,alvo.y)){
-      b.ang=Math.atan2(alvo.y-b.y,alvo.x-b.x);
-      const dir=menor>320?1:(menor<160?-1:0);
-      const av=b.ang+Math.PI/2*b.strafe;
-      mx=Math.cos(b.ang)*BOT_SPD*dir+Math.cos(av)*BOT_SPD*0.6;
-      my=Math.sin(b.ang)*BOT_SPD*dir+Math.sin(av)*BOT_SPD*0.6;
-      if(b.cd<=0)disparar(b,b.ang+(Math.random()-.5)*0.25);
-    }else{
-      const caido=ents.find(x=>x.team===b.team&&x!==b&&x.derrubado);
-      if(caido){b.ang=Math.atan2(caido.y-b.y,caido.x-b.x);mx=Math.cos(b.ang)*BOT_SPD;my=Math.sin(b.ang)*BOT_SPD}
-      else{
-      b.wt--;
-      const dc=dist(b.x,b.y,zone.x,zone.y);
-      if(b.wt<=0||dist(b.x,b.y,b.wx,b.wy)<30){
-        b.wt=120+Math.random()*180;
-        const a=Math.random()*6.28,rr=Math.random()*zone.r*0.6;
-        b.wx=zone.x+Math.cos(a)*rr;b.wy=zone.y+Math.sin(a)*rr;
-      }
-      if(dc>zone.r*0.6){b.wx=zone.x;b.wy=zone.y}
-      b.ang=Math.atan2(b.wy-b.y,b.wx-b.x);
-      mx=Math.cos(b.ang)*BOT_SPD*0.8;my=Math.sin(b.ang)*BOT_SPD*0.8;
-      }
-    }
-    const nbx=b.x+mx,nby=b.y+my;
-    if(!colideTudo(nbx,b.y,14))b.x=Math.max(14,Math.min(WORLD.w-14,nbx));
-    if(!colideTudo(b.x,nby,14))b.y=Math.max(14,Math.min(WORLD.h-14,nby));
-    if(dist(b.x,b.y,zone.x,zone.y)>zone.r){b.hp-=0.08*(1+escZona()*4);atualizarBarra(b);if(b.hp<=0&&!b.derrubado)dropar(b)}
-  }
+  iaTick();
 
   if(!net.online){
     zone.timer--;
@@ -5935,6 +6227,7 @@ aimPt.set(WORLD.w/2+100,16,WORLD.h/2);
 // Novidades DEPOIS de todas as declarações: chamar isto no meio do script lia `let NOVIDADES`
 // antes da inicialização (TDZ), o erro derrubava o resto do boot e o mundo ficava preto.
 novidadesBuscar();novidadesAtualizarDot();
+iaAtualizarBtn();
 contaPreencherCampos();
 contaAvisoServidor();
 contaAutoLogin();
