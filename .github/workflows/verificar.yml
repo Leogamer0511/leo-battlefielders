@@ -1,0 +1,33 @@
+name: Verificar jogo
+
+# Sem npm install: as checagens só usam módulos internos do Node (vm, fs, path).
+# Nenhuma etapa precisa de rede, GPU ou browser, então o job roda em segundos na main e em cada PR.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verificar-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: boot, sintaxe e declarações
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Checagens (boot smoke, sintaxe/estrutura, declaração duplicada)
+        run: node verificar/verificar.js
