@@ -462,10 +462,15 @@
   <div class="conta-card">
     <h1 style="font-size:32px;margin:0">👤 SUA CONTA</h1>
     <p class="slogan" style="margin:0">Sem e-mail — só nick e senha! ✨<br><small style="color:#7a89a8">A conta fica salva neste dispositivo</small></p>
-    <input id="contaNick" maxlength="14" placeholder="Nick (ex: ProGamerBR)" spellcheck="false" autocomplete="off" onkeydown="if(event.key==='Enter')entrarConta()">
-    <input id="contaSenha" type="password" maxlength="20" placeholder="Senha (opcional)" onkeydown="if(event.key==='Enter')entrarConta()">
+    <input id="contaNick" maxlength="14" placeholder="Nick (ex: ProGamerBR)" spellcheck="false" autocomplete="off" onkeydown="if(event.key==='Enter')entrarContaOuServidor()">
+    <input id="contaSenha" type="password" maxlength="32" placeholder="Senha (4 a 32 caracteres)" onkeydown="if(event.key==='Enter')entrarContaOuServidor()">
+    <input id="contaServidor" placeholder="Servidor (ex: ws://localhost:8080)" spellcheck="false" autocomplete="off" onkeydown="if(event.key==='Enter')entrarContaOuServidor()">
     <div id="contaMsg" class="conta-msg"></div>
-    <button class="jogar" onclick="entrarConta()">▶ ENTRAR / CRIAR CONTA</button>
+    <div style="display:flex;gap:10px;width:100%">
+      <button class="jogar" style="flex:2;min-width:0" onclick="entrarServidor()">☁️ ENTRAR / CRIAR</button>
+      <button class="como" style="flex:1;min-width:0" onclick="entrarConta()">🎮 JOGAR LOCAL</button>
+    </div>
+    <div id="contaSelo" style="font-size:11px;letter-spacing:1px;color:#7a89a8">💾 PROGRESSO LOCAL</div>
   </div>
 </div>
 <div id="menu" class="overlay lobby">
@@ -1562,6 +1567,8 @@ function conqConferir(c,id,ok){
   if(a){c.moedas=(c.moedas||0)+80;setTimeout(()=>toastLobby('🏆 Conquista: '+a.nome+'! +80 🪙'),600)}
 }
 function registrarStats(venceu){
+  // conta no servidor: moeda/passe/conquistas de partida passam a vir do servidor (F2)
+  if(contaNet.ativo()){atualizarTop();return}
   const s=statsCarregar();s.p++;s.a+=kills;if(venceu)s.v++;statsSalvar(s);
   const n=contaAtual();
   if(n){
@@ -2657,10 +2664,330 @@ function loop(){
   mobTick();
   update();draw();desenharPrev();requestAnimationFrame(loop)
 }
+// ===== CONTA NO SERVIDOR (F1.2) =====
+// A economia é decidida no servidor (server.js); aqui só pedimos e mostramos a resposta dele.
+// Sem servidor configurado — ou sem token — tudo continua funcionando no modo local de sempre.
+const MODO_CLIENTE='2d';
+const CONTA_NICK_RE=/^[A-Za-z0-9_.-]{2,14}$/;
+const CONTA_NICK_DICA='nick: 2 a 14 caracteres — use letras sem acento, números, ponto, hífen ou _';
+const CONTA_SENHA_MIN=4, CONTA_SENHA_MAX=32;
+const CONTA_ERROS={
+  NICK_INVALIDO:CONTA_NICK_DICA,
+  NICK_OCUPADO:'esse nick já está em uso no servidor',
+  SENHA_CURTA:'a senha precisa de pelo menos '+CONTA_SENHA_MIN+' caracteres',
+  SENHA_INVALIDA:'a senha pode ter no máximo '+CONTA_SENHA_MAX+' caracteres',
+  CREDENCIAIS:'nick ou senha incorretos',
+  SESSAO_INVALIDA:'a sessão expirou — entre de novo',
+  SEM_SESSAO:'entre na conta do servidor primeiro',
+  SEM_SERVIDOR:'não consegui falar com o servidor (endereço ou rede)',
+  SEM_RESPOSTA:'o servidor não respondeu',
+  MOEDAS_INSUFICIENTES:'moedas insuficientes',
+  ITEM_DESCONHECIDO:'esse item não está no catálogo',
+  JA_TEM:'você já tem esse item',
+  LIMITE_LOADOUT:'limite por item atingido',
+  PASSE_BLOQUEADO:'esse nível do passe ainda está bloqueado',
+  SEQ_ANTIGO:'pedido repetido — se insistir, recarregue a página',
+  RATE_LIMITE:'muitas tentativas — espere alguns minutos',
+  MIGRACAO_USADA:'esta conta já importou o progresso local antes',
+  MIGRACAO_TARDIA:'a importação só vale nas primeiras 24 h e antes de 3 partidas'
+};
+function erroContaTexto(codigo){return CONTA_ERROS[codigo]||('erro do servidor: '+codigo)}
+const contaNet={
+  modo:'local', servidor:localStorage.getItem('bf_servidor')||'', token:localStorage.getItem('bf_token')||'',
+  perfil:null, conteudo:null, seq:0, ws:null, aberto:false, espera:null, ultimoErro:null,
+  ativo(){return this.modo==='servidor'&&!!this.perfil},
+  url(){const s=String(this.servidor||'').trim();if(!s)return '';return /^wss?:\/\//i.test(s)?s:'ws://'+s},
+  conectar(){
+    if(this.aberto&&this.ws)return Promise.resolve(this);
+    const url=this.url();
+    if(!url)return Promise.reject(new Error('SEM_SERVIDOR'));
+    return new Promise((res,rej)=>{
+      let ws,pronto=false;
+      const fim=()=>{if(pronto)return false;pronto=true;clearTimeout(t);return true};
+      const t=setTimeout(()=>{if(fim()){try{ws.close()}catch(e){}rej(new Error('SEM_SERVIDOR'))}},8000);
+      try{ws=new WebSocket(url)}catch(e){clearTimeout(t);rej(new Error('SEM_SERVIDOR'));return}
+      ws.onopen=()=>{if(!fim())return;this.ws=ws;this.aberto=true;this.envia({t:'ola',v:2,cliente:typeof MODO_CLIENTE==='string'?MODO_CLIENTE:'2d'});res(this)};
+      ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}this.trata(m)};
+      ws.onclose=()=>{this.aberto=false;this.ws=null;if(this.modo==='servidor'&&this.perfil)toastLobby('🔌 Conexão com o servidor caiu — progresso em modo local')};
+      ws.onerror=()=>{};
+    });
+  },
+  envia(m){if(this.ws&&this.aberto){try{this.ws.send(JSON.stringify(m))}catch(e){}}},
+  // pedido econômico: o seq é por conta e crescente — replay não credita duas vezes
+  pedir(msg){
+    if(!this.ativo())return false;
+    this.seq+=1;
+    this.envia(Object.assign({},msg,{seq:this.seq}));
+    return true;
+  },
+  auth(msg){
+    return this.conectar().then(()=>new Promise((res)=>{
+      const t=setTimeout(()=>{this.espera=null;res({t:'erro',codigo:'SEM_RESPOSTA'})},15000);
+      this.espera=m=>{clearTimeout(t);this.espera=null;res(m)};
+      this.envia(msg);
+    })).catch(()=>{
+      this.ultimoErro='SEM_SERVIDOR';
+      return {t:'erro',codigo:'SEM_SERVIDOR'};
+    });
+  },
+  trata(m){
+    if(m.t==='ola'||m.t==='contaSaiu')return;
+    if(m.t==='contaOk'){
+      if(m.token){this.token=m.token;localStorage.setItem('bf_token',m.token)}
+      this.aplicar(m);
+      if(this.espera){const f=this.espera;this.espera=null;f(m)}
+      return;
+    }
+    if(m.t==='perfil'){this.aplicar(m);return}
+    if(m.t==='erro'){
+      this.ultimoErro=m.codigo;
+      if(this.espera){const f=this.espera;this.espera=null;f(m);return}
+      toastLobby('❌ '+erroContaTexto(m.codigo));
+    }
+  },
+  aplicar(r){
+    // contaOk manda {token, perfil, conteudo}; a resposta de perfil vem "achatada" no topo da mensagem
+    let p=r.perfil||null;
+    if(!p&&r.id&&r.moedas!==undefined){p=Object.assign({},r);delete p.t}
+    if(p)this.perfil=p;
+    if(r.conteudo)this.conteudo=r.conteudo;
+    if(!this.perfil)return;
+    if(typeof this.perfil.seq==='number'&&this.perfil.seq>this.seq)this.seq=this.perfil.seq;
+    this.modo='servidor';
+    localStorage.setItem('bf_conta',this.perfil.nick);
+    localStorage.setItem('bf_nick',this.perfil.nick);
+    if(typeof contaRefletirPerfil==='function')contaRefletirPerfil();
+  },
+  esquecer(){
+    this.token='';this.perfil=null;this.modo='local';
+    localStorage.removeItem('bf_token');
+  }
+};
+// perfil canônico da conta aberta: o do servidor quando logado, senão o local de sempre
+function perfilAtual(){
+  const n=contaAtual();
+  if(!n)return null;
+  if(contaNet.ativo()&&contaNet.perfil&&contaNet.perfil.nick===n)return contaNet.perfil;
+  const c=contasCarregar()[n];
+  return c||null;
+}
+// o que veio do servidor manda na tela toda
+function contaRefletirPerfil(){
+  if(!contaNet.ativo())return;
+  const p=contaNet.perfil;
+  const av=document.getElementById('avatar');if(av)av.textContent=p.nick[0].toUpperCase();
+  const nt=document.getElementById('nickTxt');if(nt)nt.textContent=p.nick;
+  atualizarTop();
+  if(typeof atualizarSkinUI==='function')atualizarSkinUI();
+  if(typeof atualizarLobby==='function')atualizarLobby();
+  if(document.getElementById('loja')&&document.getElementById('loja').style.display!=='none'){renderLoja();renderLoad()}
+  if(document.getElementById('itens')&&document.getElementById('itens').style.display!=='none'){renderItens();renderCofre()}
+  if(document.getElementById('passe')&&document.getElementById('passe').style.display!=='none')renderPasse();
+  if(document.getElementById('missoes')&&document.getElementById('missoes').style.display!=='none')renderMissoes();
+  if(typeof montarCharPrev==='function')montarCharPrev();
+  contaAvisoServidor();
+}
+function contaAvisoServidor(){
+  const el=document.getElementById('contaSelo');if(!el)return;
+  if(contaNet.ativo()){el.textContent='☁️ CONTA NO SERVIDOR';el.style.color='#3ddc63';el.title='moedas, skins e loadout vêm do servidor'}
+  else{el.textContent='💾 PROGRESSO LOCAL';el.style.color='#7a89a8';el.title='sem servidor: o progresso fica neste navegador'}
+}
+function contaMsgErro(txt){const m=document.getElementById('contaMsg');if(m){m.textContent='❌ '+txt;m.style.color='#ff5b68'}}
+function contaMsgOk(txt){const m=document.getElementById('contaMsg');if(m){m.textContent='✅ '+txt;m.style.color='#3ddc63'}}
+function contaPreencherCampos(){
+  const s=document.getElementById('contaServidor');
+  if(s&&!s.value)s.value=localStorage.getItem('bf_servidor')||'';
+}
+// entrar/criar no servidor: tenta criar (nick novo) e cai no login quando o nick já existe
+async function entrarServidor(){
+  const nick=(document.getElementById('contaNick').value||'').trim();
+  const senha=document.getElementById('contaSenha').value||'';
+  const srv=(document.getElementById('contaServidor').value||'').trim();
+  if(!CONTA_NICK_RE.test(nick)){contaMsgErro(CONTA_NICK_DICA);return}
+  if(senha.length<CONTA_SENHA_MIN||senha.length>CONTA_SENHA_MAX){contaMsgErro('a senha precisa ter de '+CONTA_SENHA_MIN+' a '+CONTA_SENHA_MAX+' caracteres');return}
+  if(!srv){contaMsgErro('informe o endereço do servidor (ex: ws://localhost:8080)');return}
+  localStorage.setItem('bf_servidor',srv);contaNet.servidor=srv;
+  contaMsgOk('conectando…');
+  let r=await contaNet.auth({t:'criar',nick,senha});
+  if(r.codigo==='NICK_OCUPADO'){
+    r=await contaNet.auth({t:'entrar',nick,senha});
+    if(r.t==='contaOk')contaMsgOk('bem-vindo de volta, '+contaNet.perfil.nick+'!');
+  }else if(r.t==='contaOk')contaMsgOk('conta criada no servidor! Bora jogar, '+contaNet.perfil.nick+'!');
+  if(r.t!=='contaOk'){contaMsgErro(erroContaTexto(r.codigo));return}
+  if(typeof iniciarMusica==='function')iniciarMusica();
+  setTimeout(()=>{document.getElementById('conta').style.display='none';aplicarConta(contaNet.perfil.nick);contaTalvezMigrar()},350);
+}
+// tenta reusar o token salvo no boot; se o servidor não responder, segue no modo local
+function contaAutoLogin(){
+  if(!contaNet.token||!contaNet.servidor)return;
+  contaMsgOk('entrando com a sessão salva…');
+  contaNet.auth({t:'sessao',token:contaNet.token}).then(r=>{
+    if(r.t==='contaOk'){
+      if(typeof iniciarMusica==='function')iniciarMusica();
+      document.getElementById('conta').style.display='none';
+      aplicarConta(contaNet.perfil.nick);
+      contaTalvezMigrar();
+    }else{
+      if(r.codigo==='SESSAO_INVALIDA')contaNet.esquecer();
+      contaMsgErro(erroContaTexto(r.codigo)+' — dá para jogar local');
+      contaAvisoServidor();
+    }
+  });
+}
+function sairContaServidor(){
+  if(typeof running!=='undefined'&&running)return;
+  contaNet.envia({t:'sair'});
+  contaNet.esquecer();
+  sairConta();
+}
+// ----- migração do progresso local (uma vez por conta) -----
+function migracaoLocalDe(nick){
+  // sempre o espelho local cru: em modo servidor contasCarregar() já devolveria o perfil do servidor
+  const contas=contasLocais();
+  const alvo=Object.keys(contas).find(k=>k.toLowerCase()===String(nick).toLowerCase());
+  const c=alvo?contas[alvo]:null;
+  if(!c)return null;
+  const moedas=Number(c.moedas)||0, stats=c.stats||{}, skins=Array.isArray(c.skins)?c.skins:[];
+  const loadout=c.loadout&&typeof c.loadout==='object'?c.loadout:{};
+  const passPts=Number(c.passPts)||0;
+  const temProgresso=moedas>100||(Number(stats.p)||0)>0||(Number(stats.a)||0)>0||passPts>0||skins.length>2||Object.keys(loadout).length>0;
+  if(!temProgresso)return null;
+  return {conta:c,moedas,stats,skins,loadout,passPts,conq:Array.isArray(c.conq)?c.conq:[],hsT:Number(c.hsT)||0,bausT:Number(c.bausT)||0,foto:c.foto||null};
+}
+function contaTalvezMigrar(){
+  const p=contaNet.perfil;
+  if(!p||!p.migracao||p.migracao.local)return;
+  if(localStorage.getItem('bf_mig_pular_'+(p.nick||'').toLowerCase()))return;
+  const local=migracaoLocalDe(p.nick);
+  if(!local)return;
+  contaLimparCartao();
+  const ov=document.createElement('div');
+  ov.id='cartaoMigracao';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(6,10,18,.86);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px';
+  const contas=local.stats&&local.stats.p?('</b><br><small style="color:#93a3c4">'+local.stats.p+' partidas · '+(local.stats.v||0)+' vitórias · '+(local.stats.a||0)+' abates · passe nível '+local.passPts+'</small>'):'</b>';
+  ov.innerHTML='<div style="max-width:420px;background:#111a28;border:2px solid #ffd23f;border-radius:16px;padding:20px;color:#fff;font-family:inherit;text-align:center">'+
+    '<h2 style="margin:0 0 8px">📦 Progresso local encontrado</h2>'+
+    '<p style="margin:0 0 6px;color:#93a3c4">Achamos progresso de <b>'+escaparHtml(p.nick)+'</b> neste navegador: <b>'+local.moedas+' 🪙'+contas+'</p>'+
+    '<p style="margin:0 0 14px;font-size:12px;color:#7a89a8">A importação vale <b>uma vez</b> por conta: teto de 50.000 🪙, cosméticos do catálogo e <b>RP zerado</b> (o ranqueado começa limpo).</p>'+
+    '<div style="display:flex;gap:10px;justify-content:center">'+
+    '<button id="migSim" style="flex:1;padding:12px;border-radius:10px;border:0;background:#3ddc63;color:#06121f;font-weight:bold;cursor:pointer">📥 Importar</button>'+
+    '<button id="migNao" style="flex:1;padding:12px;border-radius:10px;border:1px solid #40506b;background:transparent;color:#93a3c4;cursor:pointer">Começar do zero</button>'+
+    '</div></div>';
+  document.body.appendChild(ov);
+  document.getElementById('migSim').onclick=()=>contaImportarLocal();
+  document.getElementById('migNao').onclick=()=>{localStorage.setItem('bf_mig_pular_'+(p.nick||'').toLowerCase(),'1');contaLimparCartao()};
+}
+function escaparHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function contaLimparCartao(){const e=document.getElementById('cartaoMigracao');if(e)e.remove()}
+async function contaImportarLocal(){
+  const p=contaNet.perfil;
+  const local=migracaoLocalDe(p.nick);
+  contaLimparCartao();
+  if(!local){toastLobby('nada para importar');return}
+  const dados={moedas:local.moedas,skins:local.skins,skin:(local.conta&&local.conta.skin)||null,
+    loadout:local.loadout,stats:local.stats,passPts:local.passPts,conq:local.conq,hsT:local.hsT,bausT:local.bausT,foto:local.foto};
+  const r=await new Promise(res=>{
+    const t=setTimeout(()=>{contaNet.espera=null;res({t:'erro',codigo:'SEM_RESPOSTA'})},15000);
+    contaNet.espera=m=>{clearTimeout(t);contaNet.espera=null;res(m)};
+    contaNet.envia({t:'migrar',dados});
+  });
+  if(r.t==='perfil'||r.t==='contaOk'){
+    localStorage.setItem('bf_mig_pular_'+(p.nick||'').toLowerCase(),'1');
+    toastLobby('📦 Progresso importado! +'+r.moedas+' 🪙 (RP zerado)');
+  }else toastLobby('❌ importação recusada: '+erroContaTexto(r.codigo));
+}
+// ----- escritas: servidor quando logado, local quando não -----
+function lojaComprar(nome){
+  if(contaNet.ativo())return contaNet.pedir({t:'loja',acao:'comprar',id:nome});
+  const contas=contasCarregar();const c=contas[contaAtual()];if(!c)return false;
+  const s=SKINS.find(x=>x.nome===nome);if(!s||(c.skins||[]).includes(nome))return false;
+  if((c.moedas||0)<s.preco)return false;
+  c.moedas-=s.preco;c.skins=[...(c.skins||[]),nome];c.skin=nome;contasSalvar(contas);
+  renderLoja();atualizarSkinUI();toastLobby('🎉 Skin '+nome+' comprada!');return true;
+}
+function lojaEquipar(nome){
+  if(contaNet.ativo())return contaNet.pedir({t:'loja',acao:'equipar',id:nome});
+  const contas=contasCarregar();const c=contas[contaAtual()];if(!c)return false;
+  if(!(c.skins||[]).includes(nome))return false;
+  c.skin=nome;contasSalvar(contas);renderLoja();atualizarSkinUI();return true;
+}
+function loadoutComprar(item){
+  if(contaNet.ativo())return contaNet.pedir({t:'loadout',acao:'comprar',item});
+  const contas=contasCarregar();const c=contas[contaAtual()];if(!c)return false;
+  const it=LO.find(x=>x[0]===item);if(!it)return false;
+  const tem=(c.loadout||{})[item]||0;
+  if(tem>=20||(c.moedas||0)<it[2])return false;
+  c.moedas-=it[2];c.loadout={...(c.loadout||{}),[item]:tem+1};contasSalvar(contas);
+  renderLoad();atualizarTop();toastLobby('🛒 '+it[1]+' comprado!');return true;
+}
+function passeEquiparServidor(t){
+  if(contaNet.ativo())return contaNet.pedir({t:'passe',acao:'equipar',tier:t.tier});
+  return false;
+}
+function visualServidor(campo,valor){
+  if(contaNet.ativo())return contaNet.pedir({t:'visual',campo,valor});
+  return false;
+}
+// Enter nos campos: usa o servidor quando há endereço, senão o login local de sempre
+function entrarContaOuServidor(){
+  const srv=(document.getElementById('contaServidor')&&document.getElementById('contaServidor').value||'').trim();
+  if(srv)return entrarServidor();
+  return entrarConta();
+}
+// inventário que o servidor montou no join (conta logada); a munição é convertida aqui com a tabela WEAPONS
+function aplicarInventarioConta(m){
+  if(!m||m.convidado!==false||!m.inv||typeof player==='undefined'||!player)return;
+  const partes=[];
+  const mapa=[['k','kits','kit'],['p','paredes','parede'],['g','granadas','granada'],['f','flashes','flash'],['d','drone','drone']];
+  for(const [k,prop,nome] of mapa){
+    const q=m.inv[k]|0;
+    if(!q)continue;
+    player[prop]=(player[prop]||0)+q;partes.push(nome+' x'+q);
+  }
+  if(m.municao&&m.municao.caixas){
+    const arma=m.municao.arma||player.weapons[player.wslot||0];
+    const w=WEAPONS[arma];
+    if(w){
+      player.ammo[arma]=w.mag;
+      player.mun=player.mun||{};
+      player.mun[arma]=Math.min(w.reserva,(player.mun[arma]||0)+Math.ceil(w.reserva/2)*m.municao.caixas);
+      partes.push('munição ×'+m.municao.caixas);
+    }
+  }
+  if(partes.length)flash('☁️ Conta: '+partes.join(' • '));
+}
+
 // ===== CONTA (sem e-mail) =====
 function hashSenha(s){let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(16)}
-function contasCarregar(){try{return JSON.parse(localStorage.getItem('bf_contas'))||{}}catch(e){return{}}}
-function contasSalvar(c){localStorage.setItem('bf_contas',JSON.stringify(c))}
+function contasLocais(){try{return JSON.parse(localStorage.getItem('bf_contas'))||{}}catch(e){return{}}}
+// Com conta no servidor, o perfil canônico entra por cima do espelho local: toda a UI que já lia
+// contasCarregar()[nick] passa a ler moedas/skins/loadout/visual do servidor sem mudar de lugar.
+const CAMPOS_SERVIDOR=['moedas','skins','skin','wskin','loadout','visual','roupa','modelo','cabelo','genero','oculos','bone','mochila','foto','stats','rk','lk','passPts','conq','hsT','bausT','missoes','migracao','seq'];
+function contasCarregar(){
+  const contas=contasLocais();
+  if(contaNet.ativo()){
+    const p=contaNet.perfil,v=p.visual||{};
+    contas[p.nick]=Object.assign({},contas[p.nick]||{},{
+      moedas:p.moedas,skins:p.skins,skin:p.skin,wskin:p.wskin,loadout:p.loadout||{},
+      visual:v,cores:v.cores,
+      roupa:v.cores,modelo:v.modelo,cabelo:v.cabelo,genero:v.genero,
+      oculos:v.oculos,bone:v.bone,mochila:v.mochila,foto:v.foto,
+      stats:p.stats,rk:p.rk,passPts:p.passPts,conq:p.conq,hsT:p.hsT,bausT:p.bausT,
+      missoes:p.missoes,cla:p.cla,migracao:p.migracao,servidor:true
+    });
+  }
+  return contas;
+}
+// no modo servidor o espelho local não guarda o que é do servidor (senão a moeda "voltaria" no modo local)
+function contasSalvar(c){
+  let saida=c;
+  if(contaNet.ativo()&&contaNet.perfil&&c&&c[contaNet.perfil.nick]){
+    saida={};for(const k in c)saida[k]=c[k];
+    saida[contaNet.perfil.nick]=Object.assign({},c[contaNet.perfil.nick]);
+    for(const k of CAMPOS_SERVIDOR)delete saida[contaNet.perfil.nick][k];
+  }
+  localStorage.setItem('bf_contas',JSON.stringify(saida));
+}
 function contaAtual(){return localStorage.getItem('bf_conta')}
 function entrarConta(){
   const nick=document.getElementById('contaNick').value.trim();
@@ -2681,6 +3008,7 @@ function entrarConta(){
 }
 function sairConta(){
   if(running)return;
+  if(contaNet.token){contaNet.envia({t:'sair'});contaNet.esquecer()}
   localStorage.removeItem('bf_conta');
   document.getElementById('contaSenha').value='';
   document.getElementById('contaMsg').textContent='';
@@ -2758,6 +3086,15 @@ function atualizarSkinUI(){
 }
 function trocarSkin(dir){
   const n=contaAtual();if(!n)return;
+  if(contaNet.ativo()){
+    const p=perfilAtual()||{},contas=contasCarregar(),c=contas[n]||{};
+    let j=SKINS.findIndex(s=>s.nome===(c.skinPrev||p.skin));
+    j=(j+dir+SKINS.length)%SKINS.length;
+    const alvo=SKINS[j];
+    contas[n]=Object.assign({},c,{skinPrev:alvo.nome});contasSalvar(contas);
+    if((p.skins||[]).includes(alvo.nome))contaNet.pedir({t:'loja',acao:'equipar',id:alvo.nome});
+    atualizarSkinUI();return;
+  }
   const contas=contasCarregar();const c=contas[n];
   let i=SKINS.findIndex(s=>s.nome===(c.skinPrev||c.skin));
   i=(i+dir+SKINS.length)%SKINS.length;
@@ -2923,6 +3260,11 @@ function pintarCores(id,tipo,sel){
 }
 function roupaSetar(tipo,cor){
   const n=contaAtual();if(!n)return;
+  if(contaNet.ativo()){
+    const p=perfilAtual()||{},atuais=(p.visual&&p.visual.cores)||{c1:skinAtual().c1,c2:skinAtual().c2};
+    visualServidor('cores',{c1:tipo==='c1'?cor:atuais.c1,c2:tipo==='c2'?cor:atuais.c2});
+    avatarRender();if(typeof montarCharPrev==='function')montarCharPrev();return;
+  }
   const contas=contasCarregar();
   contas[n].roupa=contas[n].roupa||{};
   contas[n].roupa[tipo]=cor;
@@ -3015,6 +3357,7 @@ function renderItens(){
 }
 function equiparPasse(t,ok){
   if(!ok){toastLobby('🔒 Complete o nível '+t.tier+' do passe ('+t.pts+' pts) — jogue partidas e faça abates!');return}
+  if(contaNet.ativo()){contaNet.pedir({t:'passe',acao:'equipar',tier:t.tier});return}
   const n=contaAtual();if(!n)return;
   const contas=contasCarregar();
   if(t.tipo==='roupa')contas[n].roupa={c1:t.c1,c2:t.c2};
@@ -3037,6 +3380,7 @@ function hashStr(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCode
 function hojeStr(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function missoesConta(){
   const n=contaAtual();if(!n)return null;
+  if(contaNet.ativo()){const p=perfilAtual();return p&&p.missoes?p.missoes:null}
   const contas=contasCarregar();const c=contas[n];if(!c)return null;
   const hoje=hojeStr();
   if(!c.missoes||c.missoes.data!==hoje){
@@ -3049,6 +3393,7 @@ function missoesConta(){
 }
 function missaoProg(id,q){
   const n=contaAtual();if(!n)return;
+  if(contaNet.ativo())return;
   missoesConta();
   const contas=contasCarregar();const c=contas[n];if(!c)return;
   const p=MISSAO_POOL.find(x=>x.id===id);if(!p)return;
@@ -3084,7 +3429,7 @@ function abrirLoja(){document.getElementById('loja').style.display='flex';render
 function fecharLoja(){document.getElementById('loja').style.display='none'}
 function renderLoja(){
   const n=contaAtual();if(!n)return;
-  const contas=contasCarregar();const c=contas[n];
+  const contas=contasCarregar();const c=contas[n];if(!c)return;
   document.getElementById('lojaMoedas').textContent='🪙 '+c.moedas;
   const grid=document.getElementById('lojaGrid');
   grid.innerHTML='';
@@ -3102,8 +3447,8 @@ function renderLoja(){
     card.appendChild(st);
     const b=document.createElement('button');
     if(eq){b.textContent='USANDO';b.disabled=true}
-    else if(dono){b.textContent='EQUIPAR';b.onclick=()=>{c.skin=s.nome;contasSalvar(contas);renderLoja();atualizarSkinUI()}}
-    else{b.textContent='COMPRAR';b.disabled=(c.moedas||0)<s.preco;b.onclick=()=>{c.moedas-=s.preco;c.skins=[...(c.skins||[]),s.nome];c.skin=s.nome;contasSalvar(contas);renderLoja();atualizarSkinUI();toastLobby('🎉 Skin '+s.nome+' comprada!')}}
+    else if(dono){b.textContent='EQUIPAR';b.onclick=()=>lojaEquipar(s.nome)}
+    else{b.textContent='COMPRAR';b.disabled=(c.moedas||0)<s.preco;b.onclick=()=>lojaComprar(s.nome)}
     card.appendChild(b);
     grid.appendChild(card);
   }
@@ -3244,7 +3589,10 @@ async function conectarOnline(){
   let ws;
   try{ws=new WebSocket(url)}catch(e){lo.style.display='none';document.getElementById('menu').style.display='flex';flash('❌ Endereço inválido');return}
   net={ws,id:null,online:false,wid:1,assassino:null,mandouMorre:false,netTick:0,agEnviado:null,invEnviado:'',arEnviado:''};
-  ws.onopen=()=>ws.send(JSON.stringify({t:'join',nick:localStorage.getItem('bf_nick')||'Jogador'}));
+  ws.onopen=()=>{
+    if(contaNet.token&&contaNet.servidor)ws.send(JSON.stringify({t:'sessao',token:contaNet.token}));
+    ws.send(JSON.stringify({t:'join',nick:localStorage.getItem('bf_nick')||'Jogador'}));
+  };
   ws.onmessage=ev=>{try{netMsg(JSON.parse(ev.data))}catch(e){}};
   ws.onclose=()=>{
     if(net.online)encerrarOnline('🔌 Conexão perdida');
@@ -3270,6 +3618,7 @@ const LOADOUT_PROP={kit:'kits',parede:'paredes',granada:'granadas',flash:'flashe
 // Retorna {aplicado,sobra}: o que entrou e o que ficou esperando a próxima partida.
 function aplicarLoadout(p){
   if(!p)return null;
+  if(contaNet.ativo())return null; // o servidor montou e consumiu o loadout no join (bemvindo.inv)
   const n=contaAtual();if(!n)return null;
   const contas=contasCarregar();const c=contas[n];
   if(!c||!c.loadout)return null;
@@ -3307,14 +3656,7 @@ function renderLoad(){
     const st=document.createElement('span');st.textContent='No loadout: '+(c.loadout[key]||0);card.appendChild(st);
     const b=document.createElement('button');
     b.textContent='COMPRAR 🪙 '+preco;b.disabled=(c.moedas||0)<preco;
-    b.onclick=()=>{
-      const contas=contasCarregar();const cc=contas[n];
-      if(!cc||(cc.moedas||0)<preco)return;
-      cc.moedas-=preco;if(!cc.loadout)cc.loadout={};
-      cc.loadout[key]=(cc.loadout[key]||0)+1;
-      contasSalvar(contas);atualizarTop();renderLoad();
-      toastLobby('✅ '+nome+' adicionado ao loadout!');
-    };
+    b.onclick=()=>loadoutComprar(key);
     card.appendChild(b);grid.appendChild(card);
   }
 }
@@ -3522,6 +3864,7 @@ function novoJogoOnline(m){
   lootNet(m.loot);
   const entregue=aplicarLoadout(player);
   if(entregue)flash('🎒 Loadout aplicado: '+Object.keys(entregue).map(k=>k+' x'+entregue[k]).join(' • '));
+  aplicarInventarioConta(m);
   netEnviarRetrato();
 }
 function netMsg(m){
@@ -3602,6 +3945,9 @@ function morrerOnline(){
   if(net.ws.readyState===1)net.ws.send(JSON.stringify({t:'morri',assassino:net.assassino,arma:armaUsada(player)}));
 }
 zone={x:W/2,y:H/2,r:Math.max(W,H)*0.75,r0:Math.max(W,H)*0.75,timer:10*60,shrinking:false};
+contaPreencherCampos();
+contaAvisoServidor();
+contaAutoLogin();
 loop();
 </script>
 </body>

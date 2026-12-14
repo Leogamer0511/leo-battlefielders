@@ -47,7 +47,15 @@ function lerTabelas(html) {
     passe: valor('PASSE', 'const PASSE=['),
     conquistas: valor('ACHS', 'const ACHS=['),
     tiers: valor('TIERS', 'const TIERS=['),
-    missoes: valor('MISSAO_POOL', 'const MISSAO_POOL=[')
+    missoes: valor('MISSAO_POOL', 'const MISSAO_POOL=['),
+    // catálogos de vestuário: só existem na versão 3D
+    ...(html.includes('3d') ? {
+      roupas: valor('ROUPAS', 'const ROUPAS=['),
+      cabelos: valor('CABELOS', 'const CABELOS=['),
+      oculos: valor('OCULOS', 'const OCULOS=['),
+      bones: valor('BONES', 'const BONES=['),
+      mochilas: valor('MOCHILAS', 'const MOCHILAS=[')
+    } : {})
   };
 }
 
@@ -82,6 +90,18 @@ for (const html of ['battlefielders.html', 'battlefielders-3d.html']) {
   const misServidor = CONTEUDO.missoes.map(m => [m.id, m.meta]);
   const misCliente = t.missoes.map(m => [m.id, m.meta]);
   checar('MISSAO_POOL (id e meta) igual', iguais(misServidor, misCliente), { servidor: misServidor, cliente: misCliente });
+
+  if (t.roupas) {
+    const visual = [
+      ['modelo', t.roupas], ['cabelo', t.cabelos], ['oculos', t.oculos],
+      ['bone', t.bones], ['mochila', t.mochilas]
+    ];
+    for (const [campo, cliente] of visual) {
+      const ids = cliente.map(x => x.id);
+      checar('visual.' + campo + ' (catálogo do vestiário) igual',
+        iguais(CONTEUDO.visual[campo], ids), { servidor: CONTEUDO.visual[campo], cliente: ids });
+    }
+  }
 }
 
 console.log('\n' + ok.length + ' ok / ' + falhou.length + ' falhas');

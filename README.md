@@ -174,9 +174,20 @@ O servidor continua sendo Node puro, sem dependências. Toda mensagem é JSON co
 
 > Como o jogo é estático, o servidor precisa rodar na sua máquina/VM (localhost, rede local ou qualquer host Node). Não dá para hospedar o servidor no GitHub Pages — só os arquivos do jogo.
 
-## Contas e progresso no servidor (F1.1)
+## Contas e progresso no servidor
 
-O `server.js` agora guarda contas de jogador num arquivo, sem nenhuma dependência nova. Esta primeira fase é **só servidor**: os clientes (`battlefielders.html` e `battlefielders-3d.html`) continuam iguais e quem abre o jogo hoje entra como sempre — como **visitante**, sem progresso. Quem manda o protocolo de conta é a F1.2.
+O `server.js` guarda contas de jogador num arquivo, sem nenhuma dependência nova, e as duas versões do jogo já falam com ele. O servidor é a fonte da verdade de **moeda, skins, loadout, passe e visual** — quem edita o `localStorage` não ganha nada.
+
+**Como usar na tela de conta:**
+
+1. Suba o servidor (`node server.js`) e abra o jogo.
+2. Preencha **Nick**, **Senha** (4 a 32 caracteres) e o endereço do servidor (`ws://localhost:8080`, ou `ws://IP:porta` na rede local) e clique em **☁️ ENTRAR / CRIAR**. O mesmo botão cria a conta se o nick estiver livre e entra se já existir.
+3. **🎮 JOGAR LOCAL** continua sendo o caminho sem servidor: tudo (moeda, skins, loadout) fica neste navegador, como sempre foi.
+4. O token da sessão fica em `localStorage.bf_token` e o endereço em `bf_servidor`: nas próximas vezes o jogo entra sozinho. Se o servidor não responder, dá para jogar local com aviso.
+5. Na primeira entrada com conta, se houver progresso local daquele nick, aparece um cartão **📦 Progresso local encontrado** com **Importar** e **Começar do zero**. A importação vale **uma vez** por conta: teto de 50.000 🪙, cosméticos do catálogo, **RP zerado** e o ranqueado só volta depois de partidas online.
+6. Nick com acento, espaço ou caractere fora de `A-Z a-z 0-9 _ . -` é recusado com a dica na própria tela.
+
+Com conta logada, o `join` da partida online vai com a sessão: o servidor manda o inventário montado do loadout (e as caixas de munição viram pente + reserva no cliente, pela tabela `WEAPONS` de `armas.js`). Sem conta, o online continua como visitante — nick livre, sem progresso — exatamente como antes.
 
 ```bash
 node server.js                    # cria/usa ./dados/estado.json ao lado do server.js
@@ -205,6 +216,8 @@ PORT=3000 node server.js          # porta diferente
 | cliente → servidor | `{t:'passe', acao:'equipar', tier, seq}` | `{t:'perfil', ...}` |
 | cliente → servidor | `{t:'migrar', dados:{moedas, skins, loadout, stats, passPts, conq, hsT, bausT, foto}}` | `{t:'perfil', ...}` (uma vez por conta) |
 
+O `bemvindo` de quem entra com sessão ganhou `convidado:false`, `inv` (kits/paredes/granadas/flashes/drone já montados do loadout) e `municao:{caixas, arma}`; `visual` aceita `modelo`, `cabelo`, `genero`, `oculos`, `bone` e `mochila` só com ids do catálogo do vestiário (o mesmo de `armas.js`/`ROUPAS` da versão 3D, conferido por `testes/tabelas.js`).
+
 - `nick`: 2 a 14 caracteres, `A-Z a-z 0-9 _ . -`; único ignorando caixa e acento. `senha`: 4 a 32 caracteres.
 - `seq` é um contador por conta e crescente: reenviar o mesmo `seq` devolve `SEQ_ANTIGO` sem efeito nenhum (é o que impede duplicar moeda com replay).
 - `join` com sessão aberta usa o nick e o loadout da conta: o servidor monta o inventário a partir de `loadout` (kit 5, parede 3, granada 4, flash 3, drone 1), desconta o que aplicou da conta e devolve o excedente. Durante a partida o `inv` dessa conexão só pode diminuir. `join` sem sessão é visitante, exatamente como antes.
@@ -215,7 +228,7 @@ PORT=3000 node server.js          # porta diferente
 
 ```bash
 node testes/contas.js    # cadastro, login, sessão, economia, migração, restart, arquivo corrompido, rate limit e cliente antigo
-node testes/tabelas.js   # garante que preços/pontos do servidor não divergem dos HTMLs
+node testes/tabelas.js   # preços, pontos e catálogos do vestuário do servidor não divergem dos HTMLs
 ```
 
 Os dois rodam em Node puro (sem dependências), sobem um servidor de verdade em porta livre com uma pasta de dados temporária e limpam tudo no fim.

@@ -80,7 +80,16 @@ const CONTEUDO = {
     { id:'partidas', meta:3 }, { id:'abates', meta:5 }, { id:'vitoria', meta:1 },
     { id:'revives', meta:1 }, { id:'baus', meta:2 }, { id:'headshots', meta:2 }
   ],
-  limites: { kit:5, parede:3, granada:4, flash:3, drone:1 }
+  limites: { kit:5, parede:3, granada:4, flash:3, drone:1 },
+  // vesuário replicado do cliente 3D (ids das tabelas ROUPAS/CABELOS/OCULOS/BONES/MOCHILAS)
+  visual: {
+    modelo: ['padrao','camisa','jaqueta','moletom','colete','regata','neon','ouro'],
+    cabelo: ['curto','medio','longo','rabo','moicano','espigao','careca','franja'],
+    genero: ['m','f'],
+    oculos: ['nenhum','redondo','quadrado','aviador','escuro','nerd'],
+    bone: ['nenhum','bone','bone_invertido','bucket','boina','bandana'],
+    mochila: ['nenhuma','pequena','media','grande','tatica','escolar']
+  }
 };
 
 const DADOS = process.env.DADOS ? path.resolve(process.env.DADOS) : path.join(__dirname, 'dados');
@@ -153,6 +162,10 @@ function contaPadrao(nick, id) {
   };
 }
 
+function NoCATALOGO(campo, valor, padrao) {
+  return CONTEUDO.visual[campo].includes(valor) ? valor : padrao;
+}
+
 function sanearFoto(foto) {
   if (typeof foto !== 'string' || !RE_FOTO.test(foto)) return null;
   const b64 = foto.slice(foto.indexOf(',') + 1);
@@ -184,12 +197,12 @@ function sanearConta(c) {
   c.visual = {
     cores: { c1: RE_HEX.test(cores.c1) ? cores.c1 : base.visual.cores.c1,
              c2: RE_HEX.test(cores.c2) ? cores.c2 : base.visual.cores.c2 },
-    modelo: RE_VISUAL.test(vis.modelo) ? vis.modelo : base.visual.modelo,
-    cabelo: RE_VISUAL.test(vis.cabelo) ? vis.cabelo : base.visual.cabelo,
-    genero: RE_VISUAL.test(vis.genero) ? vis.genero : base.visual.genero,
-    oculos: RE_VISUAL.test(vis.oculos) ? vis.oculos : base.visual.oculos,
-    bone: RE_VISUAL.test(vis.bone) ? vis.bone : base.visual.bone,
-    mochila: RE_VISUAL.test(vis.mochila) ? vis.mochila : base.visual.mochila,
+    modelo: NoCATALOGO('modelo', vis.modelo, base.visual.modelo),
+    cabelo: NoCATALOGO('cabelo', vis.cabelo, base.visual.cabelo),
+    genero: NoCATALOGO('genero', vis.genero, base.visual.genero),
+    oculos: NoCATALOGO('oculos', vis.oculos, base.visual.oculos),
+    bone: NoCATALOGO('bone', vis.bone, base.visual.bone),
+    mochila: NoCATALOGO('mochila', vis.mochila, base.visual.mochila),
     foto: sanearFoto(vis.foto)
   };
   const st = c.stats && typeof c.stats === 'object' ? c.stats : {};
@@ -417,7 +430,7 @@ function registrarFalha(mapa, chave, janela) {
 
 function perfilDe(c) {
   return {
-    id: c.id, nick: c.nick, moedas: c.moedas, skins: c.skins, skin: c.skin, wskin: c.wskin,
+    id: c.id, nick: c.nick, seq: c.seq, moedas: c.moedas, skins: c.skins, skin: c.skin, wskin: c.wskin,
     loadout: c.loadout, visual: c.visual, stats: c.stats, rk: c.rk, passPts: c.passPts,
     conq: c.conq, hsT: c.hsT, bausT: c.bausT, missoes: c.missoes, cla: c.cla,
     temporada: c.temporada, migracao: c.migracao, criado: c.criado
@@ -472,8 +485,13 @@ function aplicarLoadoutDaConta(conta) {
     conta.loadout[item] = tem - usa;
     if (!conta.loadout[item]) delete conta.loadout[item];
   }
-  const municao = conta.loadout.municao || 0;
-  if (municao) delete conta.loadout.municao;
+  let municao = null;
+  const caixas = conta.loadout.municao || 0;
+  if (caixas) {
+    delete conta.loadout.municao;
+    // a conversão em munição é do cliente, com a tabela WEAPONS (nenhum número duplicado aqui)
+    municao = { caixas, arma: 'pistola' };
+  }
   if (municao || Object.keys(lo).length) agendarSalvar();
   return { inv, lo, municao };
 }
@@ -491,7 +509,10 @@ function validarVisual(campo, valor) {
     const foto = sanearFoto(valor);
     return foto ? { ok: true, valor: foto } : { ok: false };
   }
-  if (typeof valor !== 'string' || !RE_VISUAL.test(valor)) return { ok: false };
+  // modelo/cabelo/genero/oculos/bone/mochila vêm do catálogo replicado do cliente 3D
+  const catalogo = CONTEUDO.visual[campo];
+  if (!Array.isArray(catalogo)) return { ok: false };
+  if (typeof valor !== 'string' || !catalogo.includes(valor)) return { ok: false };
   return { ok: true, valor };
 }
 
@@ -778,7 +799,7 @@ function processarJoin(m, sock, ctx) {
   const p = spawnLivre();
   // Com sessão: nick, arsenal e inventário vêm da conta (§6.3). Sem sessão: visitante, como hoje.
   const conta = contaDaCtx(ctx);
-  let nick, lo, armas, inv, municao = 0;
+  let nick, lo, armas, inv, municao = null;
   if (conta) {
     nick = conta.nick;
     const aplicado = aplicarLoadoutDaConta(conta);

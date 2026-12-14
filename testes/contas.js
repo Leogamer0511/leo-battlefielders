@@ -318,6 +318,19 @@ function portaVaga() {
     b.envia({ t: 'visual', campo: 'cores', valor: { c1: 'javascript:', c2: '#654321' }, seq: 11 });
     e = await b.espera(m => m.t === 'erro', 4000, 'erro visual inválido');
     checar('visual recusa valor fora da allowlist', e.codigo === 'ITEM_DESCONHECIDO', e);
+    b.envia({ t: 'visual', campo: 'modelo', valor: 'jaqueta', seq: 12 });
+    const visOk = await b.espera(m => m.t === 'perfil' || m.t === 'erro', 4000, 'perfil visual catálogo');
+    checar('visual aceita modelo do catálogo do vestiário', visOk.visual && visOk.visual.modelo === 'jaqueta', visOk.codigo);
+    b.envia({ t: 'visual', campo: 'modelo', valor: 'modeloInventado', seq: 13 });
+    e = await b.espera(m => m.t === 'erro', 4000, 'erro modelo fora do catálogo');
+    checar('visual recusa modelo fora do catálogo', e.codigo === 'ITEM_DESCONHECIDO', e);
+    b.envia({ t: 'visual', campo: 'genero', valor: 'x', seq: 14 });
+    e = await b.espera(m => m.t === 'erro', 4000, 'erro genero fora do catálogo');
+    checar('visual recusa gênero fora do catálogo', e.codigo === 'ITEM_DESCONHECIDO', e);
+    b.envia({ t: 'loadout', acao: 'comprar', item: 'municao', seq: 15 });
+    const munBox = await b.espera(m => m.t === 'perfil' || m.t === 'erro', 4000, 'perfil municao');
+    checar('compra de caixa de munição entra no loadout', munBox.loadout && munBox.loadout.municao === 1, munBox.loadout);
+    checar('perfil devolve o seq para o cliente continuar', typeof munBox.seq === 'number' && munBox.seq === 15, munBox.seq);
 
     console.log('\n[6] join com conta: o servidor monta e consome o loadout');
     b.envia({ t: 'join' });
@@ -329,6 +342,9 @@ function portaVaga() {
     b.envia({ t: 'perfil' });
     const depois = await b.espera(m => m.t === 'perfil', 4000, 'perfil pós-join');
     checar('loadout aplicado foi consumido da conta', !depois.loadout.kit && !depois.loadout.parede, depois.loadout);
+    checar('caixa de munição é consumida e vem como {caixas, arma}',
+      bem.municao && bem.municao.caixas === 1 && bem.municao.arma === 'pistola', bem.municao);
+    checar('municao consumida também sai do loadout', !depois.loadout.municao, depois.loadout);
 
     const convidado = await Cliente.abrir(porta);
     convidado.envia({ t: 'join', nick: 'Velho' });
@@ -386,7 +402,7 @@ function portaVaga() {
     checar('token continua valendo depois do restart',
       sessaoRestart.t === 'contaOk' && sessaoRestart.perfil.id === idA, sessaoRestart.codigo);
     checar('saldo e skin sobrevivem ao restart',
-      sessaoRestart.perfil.moedas === 875 && sessaoRestart.perfil.skin === 'TÓXICA',
+      sessaoRestart.perfil.moedas === 835 && sessaoRestart.perfil.skin === 'TÓXICA',
       { moedas: sessaoRestart.perfil.moedas, skin: sessaoRestart.perfil.skin });
     depoisRestart.envia({ t: 'entrar', nick: 'ProGamerBR', senha: 'segredo1' });
     const relogin = await depoisRestart.espera(m => m.t === 'contaOk' || m.t === 'erro', 6000, 'login pós-restart');
