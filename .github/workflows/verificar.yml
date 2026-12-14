@@ -1,6 +1,6 @@
 name: Verificar jogo
 
-# Sem npm install: as checagens só usam módulos internos do Node (vm, fs, path).
+# Sem npm install: as checagens só usam módulos internos do Node (vm, fs, path, zlib).
 # Nenhuma etapa precisa de rede, GPU ou browser, então o job roda em segundos na main e em cada PR.
 
 on:
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   verificar:
-    name: boot, sintaxe e declarações
+    name: boot, sintaxe, declarações e PWA
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -32,5 +32,5 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Checagens (boot smoke, sintaxe/estrutura, declaração duplicada)
+      - name: Checagens (boot smoke, sintaxe/estrutura, declaração duplicada, PWA)
         run: node verificar/verificar.js

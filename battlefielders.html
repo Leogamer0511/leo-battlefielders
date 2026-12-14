@@ -4,6 +4,32 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>BATTLEFIELDERS</title>
+<!-- ===== app instalável (PWA): só vale em https; o EXE abre em file:// e ignora tudo isto ===== -->
+<link rel="manifest" href="manifest-2d.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/icone-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icones/icone-180.png">
+<meta name="theme-color" content="#0a0f1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Battlefielders 2D">
+<script>
+// Registro do service worker para abrir offline e instalar na tela inicial.
+// Fica fora do boot do jogo de propósito: nada aqui pode derrubar a partida.
+// - file:// (EXE): pula, o pacote só tem o game.html e não existe servidor.
+// - navegador sem serviceWorker: pula.
+// - registro falhou (http, permissão, rede): segue o jogo, só um debug no console.
+(function(){
+  try{
+    if(typeof navigator==='undefined'||!navigator.serviceWorker||!navigator.serviceWorker.register)return;
+    if(location.protocol!=='https:'&&location.protocol!=='http:')return;
+    var registro=navigator.serviceWorker.register('sw.js');
+    if(registro&&registro.catch)registro.catch(function(e){if(typeof console!=='undefined'&&console.debug)console.debug('[pwa] service worker não registrou:',e)});
+  }catch(e){
+    try{if(typeof console!=='undefined'&&console.debug)console.debug('[pwa] service worker indisponível:',e)}catch(_){}
+  }
+})();
+</script>
 <style>
   html,body{margin:0;padding:0;overflow:hidden;background:#0a0f1e;font-family:Arial,sans-serif}
   canvas{display:block;cursor:crosshair}
