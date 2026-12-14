@@ -39,6 +39,7 @@ Extraia o zip e execute `Battlefielders-2D.exe` (ou `Battlefielders-3D.exe`).
 | `Q` ou `E` | Usar kit médico |
 | `F` | Implantar parede de gel |
 | `Enter` | Abrir chat (Enter envia, Esc fecha) |
+| `Ctrl` (segure) ou `C` | Agachar (mais precisão, mais lento, alvo menor) |
 
 ## Prévia da partida
 

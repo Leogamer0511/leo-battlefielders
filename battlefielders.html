@@ -8,6 +8,10 @@
   canvas{display:block;cursor:crosshair}
   #c{cursor:none}
   #hud{position:fixed;top:10px;left:10px;color:#fff;font-size:16px;text-shadow:1px 1px 2px #000;pointer-events:none}
+  .agacharBtn{position:fixed;left:18px;bottom:18px;z-index:9;display:none;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;font-size:26px;line-height:1;cursor:pointer;touch-action:none}
+  .agacharBtn.ativo{background:#ffd23f;border-color:#ffd23f;color:#3a2200}
+  .agacharBtn.off{display:none}
+  @media (hover:none) and (pointer:coarse){.agacharBtn{display:block}}
   #zone{position:fixed;top:10px;right:10px;color:#9fd0ff;font-size:16px;text-align:right;text-shadow:1px 1px 2px #000;pointer-events:none}
   #toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);color:#ffd23f;font-size:18px;text-shadow:1px 1px 2px #000;pointer-events:none;display:none}
   #hab{position:fixed;bottom:112px;left:50%;transform:translateX(-50%);color:#ffd23f;font-size:15px;font-weight:bold;background:rgba(0,0,0,.5);border:1px solid rgba(255,210,63,.4);border-radius:12px;padding:7px 16px;text-shadow:1px 1px 2px #000;pointer-events:none;display:none;z-index:4}
@@ -191,6 +195,7 @@
 </div>
 <canvas id="c"></canvas>
 <div id="hud">❤️ <span id="hp">100</span> &nbsp;|&nbsp; 🔫 <span id="arma">Pistola</span> <span id="ammo" style="color:#9fdcff"></span> &nbsp;|&nbsp; 💣 <span id="granadas">0</span> ⚡ <span id="flashes">0</span> &nbsp;|&nbsp; 🩹 <span id="kits">1</span> (Q) &nbsp;|&nbsp; 💀 <span id="kills">0</span> &nbsp;|&nbsp; 👥 <span id="alive">21</span> &nbsp;|&nbsp; 🧊 <span id="paredes">2</span> (F) &nbsp;|&nbsp; 🛡️ <span id="armadura">0</span> &nbsp;|&nbsp; 🌐 <span id="ping">23</span>ms</div>
+<button id="agacharBtn" class="agacharBtn off" aria-label="Agachar">🪖</button>
 <div id="zone">ZONA fecha em <span id="zt">10</span>s</div>
 <div id="killBanner"><span class="kbSkull">💀</span><span id="kbTxt">ABATE!</span></div>
 <div id="x1hud"></div>
@@ -409,7 +414,7 @@
     <tr><td>H</td><td>Jogar flashbang ⚡ (cega inimigos)</td></tr>
     <tr><td>J</td><td>Ativar drone de reconhecimento 🛸 (revela inimigos no minimapa)</td></tr>
     <tr><td>B</td><td>Abrir emotes 💃</td></tr>
-    <tr><td>Ctrl</td><td>Agachar (mais precisão, mais lento)</td></tr>
+    <tr><td>Ctrl ou C</td><td>Agachar (segure: mais precisão, mais lento, alvo menor)</td></tr>
     <tr><td>V</td><td>Entrar / sair do buggy 🚙 (e atropelar inimigos!)</td></tr>
     <tr><td>Botão direito</td><td>Zoom da luneta (só com a M82)</td></tr>
     <tr><td>🏅 RANQUEADO</td><td>Ligue no lobby: inimigos mais fortes e RP em dobro (morreu cedo, perde RP!)</td></tr>
@@ -462,6 +467,10 @@ const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W,H; function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight} resize(); onresize=resize;
 
 const KEY={},MOUSE={x:W/2,y:H/2,down:false};
+let agachoTouch=false;
+function agachado(e){return !!(e&&e.isPlayer&&e.hp>0&&!e.derrubado&&!e.veic&&(KEY['control']||KEY['c']||agachoTouch))}
+function velAndar(p){const base=p.derrubado?PLR_SPD*0.4:PLR_SPD*(habDur>0&&abilAtual().nome==='Corrida'?1.7:1);return agachado(p)?base*0.5:base}
+function raioAlvo(e){return e.r*(agachado(e)?0.75:1)}
 let running=false,player=null,ents=[],bullets=[],loot=[],walls=[],zone=null;
 function escZona(){return zone&&zone.r0?Math.max(0,Math.min(1,1-zone.r/zone.r0)):0}
 let flutuantes=[],spawnSel=null;
@@ -499,6 +508,15 @@ onkeydown=e=>{
   }
 };
 onkeyup=e=>KEY[e.key.toLowerCase()]=false;
+const agacharBtn=document.getElementById('agacharBtn');
+function btnAgachar(on){agachoTouch=on;agacharBtn.classList.toggle('ativo',on)}
+if(agacharBtn){
+  agacharBtn.addEventListener('pointerdown',e=>{e.preventDefault();btnAgachar(true)});
+  agacharBtn.addEventListener('pointerup',()=>btnAgachar(false));
+  agacharBtn.addEventListener('pointercancel',()=>btnAgachar(false));
+  agacharBtn.addEventListener('pointerleave',()=>btnAgachar(false));
+  addEventListener('pointerup',()=>btnAgachar(false));
+}
 
 // ===== CHAT =====
 let chatAberto=false,chatTimer=800;
@@ -1041,7 +1059,7 @@ function disparar(ent,ang){
     ent.ammo[k]--;
   }
   let sp=w.spread;
-  if(ent.isPlayer){if(KEY['control'])sp*=0.6;if(zoomT&&w.zoom)sp*=0.12}
+  if(ent.isPlayer){if(agachado(ent))sp*=0.6;if(zoomT&&w.zoom)sp*=0.12}
   ent.cd=w.cd;
   for(let i=0;i<w.pellets;i++){
     const a=ang+(Math.random()-.5)*sp*2;
@@ -1125,7 +1143,6 @@ function update(){
   }
   // jogador
   if(p.hp>0||p.derrubado){
-    const agx=KEY['control']&&!p.derrubado;
     if(p.veic){dirigir(p.veic,p)}
     else if(zride){
       zride.t++;
@@ -1135,7 +1152,7 @@ function update(){
     }else{
       let dx=(KEY['d']?1:0)-(KEY['a']?1:0), dy=(KEY['s']?1:0)-(KEY['w']?1:0);
       if(dx&&dy){dx*=0.707;dy*=0.707}
-      const vel=(p.derrubado?PLR_SPD*0.4:(PLR_SPD*(habDur>0&&abilAtual().nome==='Corrida'?1.7:1)))*(agx?0.55:1);
+      const vel=velAndar(p);
       const nx=p.x+dx*vel,ny=p.y+dy*vel;
       if(pulo>0||!colideTudo(nx,p.y,14))p.x=nx;
       if(pulo>0||!colideTudo(p.x,ny,14))p.y=ny;
@@ -1275,8 +1292,8 @@ function update(){
       let atingiu=false;
       for(const e of ents){
         const inimigo=net.online?(e!==b.dono):(e.team!==b.dono.team);
-        if(e.hp>0&&inimigo&&dist(b.x,b.y,e.x,e.y)<e.r+4){
-          const hs=dist(b.x,b.y,e.x,e.y)<e.r*0.5;
+        if(e.hp>0&&inimigo&&dist(b.x,b.y,e.x,e.y)<raioAlvo(e)+4){
+          const hs=dist(b.x,b.y,e.x,e.y)<raioAlvo(e)*0.5;
           if(!net.online||e.isPlayer)dano(e,hs?b.dmg*2:b.dmg,b.dono,hs);
           b.vida=0;atingiu=true;break;
         }
@@ -1591,10 +1608,11 @@ function desenharMinimapa(){
 function desenharLutador(p,cor,corCabeca){
   const alt=(p.isPlayer&&pulo>0)?Math.sin((1-pulo/32)*Math.PI):0;
   if(alt>0){ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(p.x,p.y+p.r*0.6,p.r*(1+alt*0.3),p.r*0.5*(1+alt*0.3),0,0,6.29);ctx.fill()}
+  const pr=p.r*(agachado(p)?0.72:1);
   ctx.save();ctx.translate(p.x,p.y-alt*16);ctx.rotate(p.ang);ctx.scale(1+alt*0.18,1+alt*0.18);
-  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.arc(2,3,p.r,0,6.29);ctx.fill();
-  ctx.fillStyle=p.hurt>0?'#fff':cor;ctx.beginPath();ctx.arc(0,0,p.r,0,6.29);ctx.fill();
-  if(corCabeca){ctx.fillStyle=p.hurt>0?'#fff':corCabeca;ctx.beginPath();ctx.arc(0,0,p.r*0.45,0,6.29);ctx.fill()}
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.arc(2,3,pr,0,6.29);ctx.fill();
+  ctx.fillStyle=p.hurt>0?'#fff':cor;ctx.beginPath();ctx.arc(0,0,pr,0,6.29);ctx.fill();
+  if(corCabeca){ctx.fillStyle=p.hurt>0?'#fff':corCabeca;ctx.beginPath();ctx.arc(0,0,pr*0.45,0,6.29);ctx.fill()}
   const w=WEAPONS[p.weapons[p.wslot]];
   ctx.fillStyle=p.isPlayer?wskinCor():'#333';
   const comp=p.weapons[p.wslot]==='sniper'?22:16;
@@ -1610,7 +1628,10 @@ function desenharLutador(p,cor,corCabeca){
   }
 }
 
-function loop(){update();draw();desenharPrev();requestAnimationFrame(loop)}
+function loop(){
+  agacharBtn.classList.toggle('off',!(running&&player&&player.hp>0&&!player.derrubado&&!player.veic));
+  update();draw();desenharPrev();requestAnimationFrame(loop)
+}
 // ===== CONTA (sem e-mail) =====
 function hashSenha(s){let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(16)}
 function contasCarregar(){try{return JSON.parse(localStorage.getItem('bf_contas'))||{}}catch(e){return{}}}
