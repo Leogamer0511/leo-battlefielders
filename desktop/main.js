@@ -10,7 +10,7 @@ function criarJanela() {
     height: 720,
     minWidth: 960,
     minHeight: 600,
-    title,
+    title: titulo,
     backgroundColor: '#050a19',
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true }
