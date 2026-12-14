@@ -280,6 +280,31 @@ npm run build
 
 Os executáveis saem na pasta `dist/` (`Battlefielders-2D-win32-x64/Battlefielders-2D.exe` e `Battlefielders-3D-win32-x64/Battlefielders-3D.exe`). O build roda em qualquer sistema (Linux, macOS ou Windows) e gera o `.exe` para Windows 64 bits. O script remove automaticamente os 55 idiomas do Electron (deixando português e inglês) para deixar o pacote menor.
 
+## Instalar no celular (PWA)
+
+As duas páginas são instaláveis como app: abrem em tela cheia (sem barra do navegador), com ícone próprio (a coroa âmbar), e continuam abrindo **offline** depois do primeiro acesso.
+
+**Como instalar** (precisa de **https** — o GitHub Pages serve assim, `file://` do `.exe` não tem service worker):
+
+1. Abra a página do jogo no celular: `https://leogamer0511.github.io/leo-battlefielders/battlefielders-3d.html` (ou `.../battlefielders.html` no 2D).
+2. **Android/Chrome:** menu ⋮ → **“Adicionar à tela inicial”** (ou “Instalar aplicativo”).
+3. **iPhone/Safari:** botão **Compartilhar** → **“Adicionar à Tela de Início”**.
+
+| peça | arquivo | o que faz |
+|---|---|---|
+| manifesto 3D | `manifest.webmanifest` | `display: standalone`, `orientation: landscape`, `start_url: ./battlefielders-3d.html` |
+| manifesto 2D | `manifest-2d.webmanifest` | idem, `start_url: ./battlefielders.html` |
+| service worker | `sw.js` | precache das duas páginas, manifestos e ícones; HTML e `novidades.json` em **rede primeiro** (deploy novo entra no próximo carregamento) e cache só como reserva offline |
+| ícones | `icones/*.png` | 32, 180 (iPhone), 192 e 512, mais variante **maskable** |
+| gerador | `ferramentas/gerar-icones.js` | redesenha os PNGs do zero (codificador PNG com o `zlib` do Node, sem dependência e sem asset externo) |
+
+```bash
+node ferramentas/gerar-icones.js   # regrava icones/*.png (saída determinística)
+node verificar/pwa.js              # manifestos, PNGs, ciclo do service worker e registro
+```
+
+Os caminhos do manifesto e do `sw.js` são **relativos** (`./battlefielders-3d.html`, `scope: "./"`), então funcionam na subpasta `/leo-battlefielders/` do Pages e também em qualquer outra base. O `novidades.json` nunca fica preso no cache: enquanto houver rede, a resposta da rede é a que aparece.
+
 ## Tela principal (lobby estilo Free Fire)
 
 As duas versões abrem com um lobby estilo Free Fire, com o **personagem no centro**:
