@@ -686,6 +686,38 @@ function agachado(e){return !!(e&&e.isPlayer&&e.hp>0&&!e.derrubado&&!e.veic&&(KE
 function velAndar(p){const base=p.derrubado?PLR_SPD*0.4:PLR_SPD*(habDur>0&&abilAtual().nome==='Corrida'?1.7:1);return agachado(p)?base*0.5:base}
 function alturaTiro(e){return agachado(e)?10:16}
 function raioAlvo(e){return e.r*(agachado(e)?0.75:1)}
+const PASSO_RAIO=320,PASSO_STRIDE=64;
+function raioPasso(e){return agachado(e)?PASSO_RAIO*0.4:PASSO_RAIO}
+function ganhoPasso(e,dx,dy){
+  if(!e||!(e.hp>0)||e.derrubado||e.veic)return 0;
+  const d=Math.hypot(dx,dy),r=raioPasso(e);
+  if(d>=r)return 0;
+  return (1-d/r)*(agachado(e)?0.35:1);
+}
+function panPasso(e,o){
+  if(!e||!o)return 0;
+  return Math.max(-1,Math.min(1,Math.sin(Math.atan2(e.y-o.y,e.x-o.x)-(o.ang||0))));
+}
+function passoMover(e,movido){
+  if(!e||!(e.hp>0)||e.derrubado||e.veic||(e.isPlayer&&pulo>0)||!(movido>0.01)){if(e)e.passoAcum=0;return false}
+  e.passoAcum=(e.passoAcum||0)+movido;
+  if(e.passoAcum<PASSO_STRIDE)return false;
+  e.passoAcum=0;
+  return true;
+}
+function passosTick(){
+  for(const e of ents){
+    const ax=e.pxP||e.x,ay=e.pyP||e.y;
+    const mov=dist(e.x,e.y,ax,ay);
+    e.pxP=e.x;e.pyP=e.y;
+    if(!passoMover(e,mov))continue;
+    if(e.isPlayer){somPasso(1,0);continue}
+    if(!player)continue;
+    const g=ganhoPasso(e,e.x-player.x,e.y-player.y);
+    if(g>0)somPasso(g,panPasso(e,player));
+  }
+}
+
 const raycaster=new THREE.Raycaster(),planeAim=new THREE.Plane(new THREE.Vector3(0,1,0),-16),aimPt=new THREE.Vector3();
 let running=false,player=null,ents=[],bullets=[],loot=[],walls=[],zone=null;
 function escZona(){return zone&&zone.r0?Math.max(0,Math.min(1,1-zone.r/zone.r0)):0}
@@ -1002,6 +1034,19 @@ function somTiro(k){
 function somHit(){toneSfx(1300,700,0.06,'triangle',0.1)}
 function somExplosao(){noiseSfx(0.5,500,0.5);toneSfx(90,35,0.5,'sine',0.3)}
 function somPickup(){toneSfx(520,880,0.12,'triangle',0.12)}
+function somPasso(vol,pan){
+  if(!somOn||!actx||!noiseBuf||!(vol>0))return;
+  const t=actx.currentTime,src=actx.createBufferSource();src.buffer=noiseBuf;
+  src.playbackRate.value=0.9+Math.random()*0.35;
+  const f=actx.createBiquadFilter();f.type='lowpass';f.frequency.value=320+Math.random()*260;
+  const g=actx.createGain();
+  g.gain.setValueAtTime(0.18*vol,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+0.08);
+  src.connect(f);f.connect(g);
+  if(actx.createStereoPanner){const p=actx.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan||0));g.connect(p);p.connect(actx.destination)}
+  else g.connect(actx.destination);
+  src.start(t);src.stop(t+0.1);
+}
 function somVitoria(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>toneSfx(f,f,0.25,'triangle',0.15),i*180))}
 function toggleSom(){
   somOn=!somOn;localStorage.setItem('bf_som',somOn?'1':'0');
@@ -1941,6 +1986,7 @@ function update(){
   document.getElementById('ammo').textContent=(player.ammo&&player.ammo[player.weapons[player.wslot]]!=null)?('('+player.ammo[player.weapons[player.wslot]]+')'):'';
   document.getElementById('granadas').textContent=player.granadas||0;
   document.getElementById('flashes').textContent=player.flashes||0;
+  passosTick();
 }
 
 function fim(venceu){
