@@ -1,0 +1,26 @@
+[
+  {
+    "id": 4,
+    "data": "2026-12-14",
+    "titulo": "Jogo no celular",
+    "texto": "Controles de toque completos: analógico à esquerda, mirar arrastando à direita, tiro, agachar e barra rápida com granada, flash, parede, habilidade e drone. O layout respeita notch e barra de gestos, e o aparelho escolhe sozinho o nível gráfico — iPhone e Android recentes rodam com sombra 2048."
+  },
+  {
+    "id": 3,
+    "data": "2026-12-14",
+    "titulo": "Trilha de rock",
+    "texto": "A música virou um loop de rock em Mi menor a 146 BPM, com guitarra distorcida, baixo e bateria. E não para mais no fim da primeira volta."
+  },
+  {
+    "id": 2,
+    "data": "2026-12-14",
+    "titulo": "Mapas e personagens mais realistas",
+    "texto": "Sombras no mapa inteiro, materiais PBR, chão com textura própria e personagem com proporções novas no modo 3D."
+  },
+  {
+    "id": 1,
+    "data": "2026-12-14",
+    "titulo": "Agachar, passos e cabeçalho do lobby",
+    "texto": "Agachar com C (ou o chip no celular), som de passos com posição e a barra de chips do lobby sem cortar botão nenhum."
+  }
+]
