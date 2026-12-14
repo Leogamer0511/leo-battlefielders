@@ -100,6 +100,7 @@ As duas versões abrem com um lobby estilo Free Fire, com o **personagem no cent
 - **Convites de clã**: convide amigos para o seu clã e aceite ou recuse convites recebidos; como as contas são locais, isso funciona entre perfis salvos no mesmo navegador/dispositivo
 - Botão **INICIAR PARTIDA** e painel **COMO JOGAR** com os controles
 - **Moedas e skins ficam salvos** junto com a conta (por dispositivo)
+- **Passos audíveis**: andar perto do inimigo faz barulho — atenuado pela distância e com som à esquerda/direita; agachado é bem mais silencioso
 
 > A conta fica salva no dispositivo/navegador (localStorage, senha protegida por hash) — não há servidor de contas; no modo 🌐 ONLINE seu nick da conta é usado automaticamente.
 
