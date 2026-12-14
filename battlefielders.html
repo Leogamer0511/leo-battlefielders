@@ -88,6 +88,7 @@
   .jogador{display:flex;align-items:center;gap:10px;min-width:0;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);padding:6px 14px 6px 6px;border-radius:30px}
   .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ffd23f,#f5a623);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;color:#3a2200}
   .nickTxt{color:#fff;font-weight:bold;font-size:15px;text-shadow:1px 1px 2px #000;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nickTxt.comBanner{display:inline-block;max-width:34vw;padding:4px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);vertical-align:middle}
   .sair{cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;margin-left:6px}
   .sair:hover{background:rgba(255,255,255,.15)}
   .conta-card{display:flex;flex-direction:column;gap:12px;align-items:center;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:34px 40px;backdrop-filter:blur(6px)}
@@ -105,6 +106,10 @@
   .corLinha{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
   .corSw{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid rgba(255,255,255,.2)}
   .corSw.sel{border-color:#ffd23f}
+  .bannerProgWrap{width:100%;max-width:240px;height:7px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden;margin:2px 0 0}
+  .bannerProgBar{height:100%;background:linear-gradient(90deg,#ffd23f,#f5a623);width:0%}
+  .bannerProgTxt{font-size:11px;color:#8fa0bf;margin:3px 0 0}
+  .bannerProgTxt b{color:#ffd23f}
   .lobby-corpo{display:flex;gap:14px;align-items:center;justify-content:center;width:min(1000px,100%);z-index:2;position:relative;flex:1}
   .menu-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 6px;width:100%;padding:4px 0;margin:8px 0 0;flex:0 0 auto;z-index:2;position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
   .menu-topo::-webkit-scrollbar{display:none}
@@ -399,6 +404,12 @@
     <div class="corLinha" id="avC1"></div>
     <div class="amigosSec" style="margin:0">CALÇA</div>
     <div class="corLinha" id="avC2"></div>
+    <div class="amigosSec" style="margin:0">BANNER DO NOME</div>
+    <div class="skinBar">
+      <button onclick="trocarBanner(-1)">&#9664;</button>
+      <span id="btnBanner">Chamas</span>
+      <button onclick="trocarBanner(1)">&#9654;</button>
+    </div>
     <button class="como" onclick="roupaReset()">↩ Roupa padrão da skin</button>
     <button class="jogar" style="min-width:260px" onclick="fecharAvatar()">✔ SALVAR / VOLTAR</button>
   </div>
@@ -3045,6 +3056,103 @@ function aplicarConta(nick){
   atualizarSkinUI();
   atualizarLobby();
 }
+// ===== BANNERS (cosmético da barrinha de nome) =====
+// Tudo gerado em código: gradiente + emblema. O texto vai por cima, com scrim quando o tom mais
+// claro do gradiente não segura 4,5:1 com a cor do texto (números no harness).
+const BANNERS=[
+  {id:'chamas',nome:'Chamas',emoji:'🔥',stops:['#3b0d05','#b3341a','#f5a623'],cor:'#fff',scrim:0.38},
+  {id:'gelo',nome:'Gelo',emoji:'❄️',stops:['#0b2b45','#1f6fa8','#9fe0ff'],cor:'#fff',scrim:0.48},
+  {id:'neon',nome:'Neon',emoji:'💜',stops:['#12002b','#6a1b9a','#ff2fd0'],cor:'#fff',scrim:0.21},
+  {id:'selva',nome:'Selva',emoji:'🌿',stops:['#0d2b12','#1f6b2a','#7ddc6a'],cor:'#fff',scrim:0.44},
+  {id:'ouro',nome:'Ouro',emoji:'🏆',stops:['#3a2400','#8a6a12','#ffd23f'],cor:'#fff',scrim:0.48},
+  {id:'sangue',nome:'Sangue',emoji:'🩸',stops:['#2a0308','#8a0f1e','#ff5b68'],cor:'#fff',scrim:0.23},
+  {id:'oceano',nome:'Oceano',emoji:'🌊',stops:['#04202b','#0b5568','#38d6d6'],cor:'#fff',scrim:0.42},
+  {id:'por_do_sol',nome:'Pôr do sol',emoji:'🌅',stops:['#33132b','#b5384a','#ff9a3f'],cor:'#fff',scrim:0.37},
+  {id:'asfalto',nome:'Asfalto',emoji:'🏁',stops:['#111318','#2a2f3a','#5a6272'],cor:'#fff',scrim:0.02},
+  {id:'camuflado',nome:'Camuflado',emoji:'🎖️',stops:['#1d2417','#3f4a2e','#7d8a5c'],cor:'#fff',scrim:0.14},
+];
+const BANNER_PADRAO='chamas';
+function bannerDef(id){
+  return BANNERS.find(x=>x.id===id)||BANNERS.find(x=>x.id===BANNER_PADRAO)||BANNERS[0];
+}
+function bannerAtual(){
+  const n=contaAtual();
+  const c=n&&contasCarregar()[n];
+  const id=(c&&c.banner)||BANNER_PADRAO;
+  return bannerDef(id).id;
+}
+function bannerEstilo(el,id){
+  if(!el)return;
+  const b=bannerDef(id);
+  el.style.backgroundImage='linear-gradient(135deg,'+b.stops.join(',')+')';
+  el.style.backgroundColor=b.stops[0];
+  el.style.boxShadow='inset 0 0 0 100px rgba(0,0,0,'+(b.scrim||0)+')';
+  el.style.color=b.cor;
+  el.style.textShadow=b.cor==='#fff'?'0 1px 2px rgba(0,0,0,.85)':'0 1px 1px rgba(255,255,255,.35)';
+}
+function bannerAplicar(){
+  const id=bannerAtual();
+  const el=document.getElementById('nickTxt');
+  if(el){
+    bannerEstilo(el,id);
+    el.classList.add('comBanner');
+    const b=bannerDef(id);
+    el.dataset.banner=b.nome;
+    el.setAttribute('title','Banner: '+b.nome);
+  }
+  return id;
+}
+function trocarBanner(dir){
+  const n=contaAtual();if(!n)return;
+  const lista=BANNERS;
+  const novo=proxItemFavorito(lista,bannerAtual(),dir,'banner',favFiltroLigado());
+  if(!novo)return;
+  const contas=contasCarregar();
+  if(contas[n]){contas[n].banner=novo;contasSalvar(contas);}
+  bannerAplicar();atualizarVestiarioUI();
+  const b=bannerDef(novo);flash(b.emoji+' Banner: '+b.nome);
+}
+function bannerCanvas(ctx,x,y,w,h,id,raio){
+  const b=bannerDef(id);
+  const g=ctx.createLinearGradient(x,y,x+w,y+h);
+  b.stops.forEach((c,i)=>g.addColorStop(b.stops.length===1?0:i/(b.stops.length-1),c));
+  const r=raio==null?h/2:raio;
+  ctx.beginPath();
+  if(ctx.roundRect){ctx.roundRect(x,y,w,h,r);}
+  else{
+    ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+    ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+  }
+  ctx.save();ctx.fillStyle=g;ctx.fill();
+  if(b.scrim){ctx.fillStyle='rgba(0,0,0,'+b.scrim+')';ctx.fill();}
+  ctx.restore();
+  return b;
+}
+// ===== apoios que só existem no cliente 3D =====
+function favFiltroLigado(){return false}
+function proxItemFavorito(lista,atual,dir){
+  if(!lista||!lista.length)return null;
+  const n=lista.length;
+  let i=-1;
+  for(let k=0;k<n;k++){if(lista[k].id===atual){i=k;break}}
+  if(i<0)i=dir<0?0:-1;
+  return lista[((i+dir)%n+n)%n].id;
+}
+function atualizarVestiarioUI(){
+  const span=document.getElementById('btnBanner');
+  if(span){
+    const b=bannerDef(bannerAtual());
+    span.textContent=b.emoji+' '+b.nome;
+  }
+  const p=document.getElementById('btnBannerPct');
+  if(p){
+    const pr=bannerProgresso();
+    p.textContent=bannerDesbloqueado(BANNER_EXCLUSIVO)?'liberado':pr.abates+'/'+pr.meta;
+  }
+  if(typeof bannerProgressoUI==='function')bannerProgressoUI();
+}
 const SKINS=[
   {nome:'RAIO',c1:'#4cc9f0',c2:'#123a4a',preco:0},
   {nome:'FÚRIA',c1:'#ff5b68',c2:'#4a1218',preco:0},
@@ -3260,6 +3368,7 @@ function avatarRender(){
   if(c&&c.foto){im.src=c.foto;im.style.display='block'}else{im.removeAttribute('src');im.style.display='none'}
   const r=(c&&c.roupa)||{};
   pintarCores('avC1','c1',r.c1);pintarCores('avC2','c2',r.c2);
+  if(typeof atualizarVestiarioUI==='function')atualizarVestiarioUI();
 }
 function pintarCores(id,tipo,sel){
   const el=document.getElementById(id);el.innerHTML='';
@@ -3271,6 +3380,7 @@ function pintarCores(id,tipo,sel){
     el.appendChild(d);
   }
 }
+
 function roupaSetar(tipo,cor){
   const n=contaAtual();if(!n)return;
   if(contaNet.ativo()){
@@ -3972,6 +4082,7 @@ zone={x:W/2,y:H/2,r:Math.max(W,H)*0.75,r0:Math.max(W,H)*0.75,timer:10*60,shrinki
 contaPreencherCampos();
 contaAvisoServidor();
 contaAutoLogin();
+bannerAplicar();
 loop();
 </script>
 </body>
