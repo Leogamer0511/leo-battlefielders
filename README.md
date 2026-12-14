@@ -39,7 +39,12 @@ Extraia o zip e execute `Battlefielders-2D.exe` (ou `Battlefielders-3D.exe`).
 | `Q` ou `E` | Usar kit médico |
 | `F` | Implantar parede de gel |
 | `Enter` | Abrir chat (Enter envia, Esc fecha) |
+| `R` | Recarregar a arma (sai munição da reserva) |
+| `T` | Habilidade do personagem (muda com a skin) |
+| `P` | Configurações: volume, sensibilidade da mira e gráficos |
 | `Ctrl` (segure) ou `C` | Agachar (mais precisão, mais lento, alvo menor) |
+
+**Mira com mouse travado:** no desktop, ao clicar durante a partida o ponteiro fica travado (pointer lock) e a mira anda pelos movimentos do mouse — é o que dá sentido ao slider de **sensibilidade**. `Esc` solta o ponteiro e volta a mirar pela posição do cursor.
 
 ### Controles no celular (HUD de toque)
 
@@ -53,6 +58,45 @@ Em celular ou tablet o jogo monta um HUD de toque próprio (nada aparece no tecl
 | Botão 🪖 | Agachar (segure) |
 | Botão 🩹 | Usar kit médico (mostra quantos restam) |
 | Botão 🎒 | Abre o inventário/loadout: trocar de arma, kit, parede, granada, flash, drone, habilidade e pulo |
+
+## ⚙️ Configurações (som, mira e gráficos)
+
+O botão **⚙️ CONFIG** do lobby (ou `P` durante a partida) abre a tela de configurações. Tudo o que é preferência fica salvo numa **chave única** do `localStorage` (`bf_prefs`) e é carregado no boot — os valores antigos (`bf_som`, `bf_mapa`, `bf_modo`, `bf_ranked`) são migrados na primeira abertura.
+
+- **Volume geral** e **volume dos efeitos**: sliders separados, com efeito imediato (o geral é o master, o de efeitos controla tiros, passos e explosões).
+- **Sensibilidade da mira**: 0,2x a 3x; vale para o mouse travado e para o arraste de mira no toque.
+- **Qualidade gráfica**: presets **Baixo / Médio / Alto** e **Automático**. O automático mede o FPS de verdade (1 amostra por segundo) e desce um nível depois de 2 segundos abaixo de 45 fps, sobe depois de 3 segundos acima de 56 fps e **não troca de novo por 6 s** (histerese + cooldown, para não ficar oscilando). A 3D mexe na resolução de render (`pixelRatio`) e as duas versões mexem no orçamento de efeitos e na taxa do minimapa.
+
+## 🔊 Áudio posicional
+
+Tiros e explosões usam **WebAudio com `PannerNode`**: a atenuação vem da distância até o jogador e a direção relativa da câmera (esquerda/direita e frente/trás). Na 3D o ouvinte é a própria câmera; na 2D é a posição do jogador com a direção da mira.
+
+O custo é fixo: existe um **pool de 8 cadeias** (`entrada → panner → ganho de efeitos`) criado uma vez e reaproveitado em rodízio — nenhum panner nasce por bala. Há um teto de 14 vozes posicionais a cada 100 ms e, com o volume de efeitos em zero, o som nem é montado.
+
+## 🎯 Balanceamento: tabela única de armas
+
+Todos os números de arma vivem em **`armas.js`** (fonte da verdade), usado pelas duas versões e pelo `server.js` (que valida o nome da arma e saneia o `tiro` recebido). Como cada jogo é um arquivo só, a tabela é copiada para dentro dos dois HTMLs num bloco marcado — quem mantém isso sincronizado é o script:
+
+```bash
+node ferramentas/sincronizar-armas.js          # reescreve os blocos nos dois jogos
+node ferramentas/sincronizar-armas.js --check  # falha se algum bloco ficou diferente
+node testes/tabela-armas.js                    # teste: tabela, curva de queda e sincronia
+```
+
+| Arma | Dano | Pellets | Cadência | Recarga | Pente / reserva | Alcance | Queda (cheio até → mínimo em) |
+|---|---|---|---|---|---|---|---|
+| Pistola | 14 | 1 | 300 rpm | 1,1 s | 12 / 48 | 700 | 240 → 620 px (55%) |
+| Rifle | 16 | 1 | 400 rpm | 1,6 s | 25 / 100 | 1200 | 380 → 900 px (60%) |
+| SMG | 9 | 1 | 720 rpm | 1,4 s | 30 / 120 | 620 | 160 → 520 px (45%) |
+| Escopeta | 10 ×6 | 6 | 95 rpm | 2,2 s | 8 / 32 | 420 | 120 → 340 px (25%) |
+| Escopeta Dupla | 11 ×8 | 8 | 150 rpm | 2,4 s | 2 / 24 | 380 | 110 → 300 px (20%) |
+| Sniper | 70 | 1 | 52 rpm | 2,6 s | 5 / 20 | 2200 | 900 → 1600 px (75%) |
+| M82 | 95 | 1 | 38 rpm | 3,2 s | 4 / 16 | 2600 | 1400 → 2200 px (80%) |
+| Minigun | 11 | 1 | 1200 rpm | 3,0 s | 60 / 180 | 1000 | 300 → 800 px (50%) |
+
+**Queda de dano:** dano cheio até `perto`, queda **linear** até uma fração mínima em `longe`, e piso nessa fração daí em diante (`fatorQueda` em `armas.js`). Headshot continua dobrando o dano já atenuado. SMG e escopetas caem rápido, sniper e M82 seguram quase tudo no longe.
+
+**Munição e recarga:** cada arma tem pente e reserva. `R` recarrega (o HUD mostra `pente/reserva` e 🔄 durante a recarga); com o pente vazio, tentar atirar **recarrega sozinho** em vez de travar. Arma repetida no chão reabastece pente e reserva; pegar uma arma nova dá pente cheio e metade da reserva; a caixa de munição da loja enche o pente e reforça a reserva da arma na mão.
 
 ## Prévia da partida
 
@@ -209,7 +253,7 @@ As duas versões abrem com um lobby estilo Free Fire, com o **personagem no cent
 - **Lobby de espera**: sala de partida estilo matchmaking — os slots preenchem com os jogadores entrando (contador X/N), e quando a sala enche a partida começa
 - **Escolha de spawn**: antes de entrar, aparece o mapa para você clicar e escolher onde cair (ou use 🎲 PONTO ALEATÓRIO)
 - **Headshot**: acertou o centro do inimigo? Dano **em dobro** com número de dano vermelho 🎯 e aviso de HEADSHOT no abate
-- **6 armas** com características próprias: Pistola, Rifle, SMG, Escopeta (6 balas por tiro), Sniper e Minigun
+- **8 armas** com características próprias: Pistola, Rifle, SMG, Escopeta (6 balas por tiro), Escopeta Dupla (8), Sniper, M82 e Minigun — todas com queda de dano por distância, pente/reserva e tempo de recarga próprios (tabela acima)
 - **Baús lendários**: 5 baús dourados brilhando pelo mapa — abrem uma arma lendária (Sniper ou Minigun)!
 - **Modo espectador**: se você morrer em Duplas/Squads, continua na partida assistindo seus aliados (a câmera segue cada um); o time inteiro caindo é game over
 - **Chat com emojis**: converse com o time — no online as mensagens vão pelo servidor (relay para todos) e no offline os bots respondem e papoam sozinhos; tem frases rápidas (🛡️ Zona!, 🧪 Kit!, ⚔️ Atacar!, 🙏 Valeu!) e botões de emoji (🔥💀😂👍❤️)
@@ -223,6 +267,17 @@ As duas versões abrem com um lobby estilo Free Fire, com o **personagem no cent
 - Obstáculos que bloqueiam movimento e balas (IA usa linha de visão para atirar)
 - HUD com vida, arma, kits, abates e jogadores vivos
 - Tela de fim de jogo com abates e colocação (#X de Y equipes)
+
+## Testes
+
+Sem dependências, direto no Node:
+
+```bash
+node testes/tabela-armas.js                    # tabela de armas, curva de queda e sincronia dos blocos
+node ferramentas/sincronizar-armas.js --check   # só a sincronia dos blocos
+```
+
+Os testes de navegador (CDP + Edge headless, solo/online/HUD de toque nas duas versões) ficam no harness da crew.
 
 ## Tecnologias
 

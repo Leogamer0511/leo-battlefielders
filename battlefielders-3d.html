@@ -248,6 +248,29 @@
   #over{display:none}
   #over h1{font-size:52px}
   .botoes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  /* tela de configurações */
+  #config{background:rgba(5,10,25,.94)}
+  .cfgBox{width:min(620px,94vw);max-height:84vh;overflow:auto;background:rgba(10,16,32,.96);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:16px 20px}
+  .cfgLinha{display:flex;align-items:center;gap:12px;margin:12px 0;font-size:14px;color:#e8eefc}
+  .cfgLinha>span{flex:0 0 190px}
+  .cfgLinha input[type=range]{flex:1;accent-color:#ffd23f;min-width:120px}
+  .cfgLinha>b{flex:0 0 54px;text-align:right;color:#ffd23f}
+  .cfgNiveis{display:flex;gap:8px;flex-wrap:wrap}
+  #config .cfgNiveis button{min-width:0;margin:0;padding:9px 16px;font-size:13px;border-radius:9px;background:rgba(255,255,255,.08);color:#e8eefc;border:1px solid rgba(255,255,255,.22)}
+  #config .cfgNiveis button.ativo{background:linear-gradient(180deg,#ffd23f,#f5a623);color:#3a2200;border-color:#ffd23f}
+  .cfgNota{font-size:12px;color:#8fa0bf;margin:4px 0 10px;text-align:left;max-width:100%}
+  .cfgSec{font-size:12px;letter-spacing:1px;color:#8fa0bf;margin:16px 0 2px;text-transform:uppercase}
+  @media(max-width:560px){
+    #config h1{font-size:26px}
+    .cfgBox{width:94vw;padding:14px 14px 10px}
+    .cfgLinha{flex-wrap:wrap;gap:6px;margin:10px 0}
+    .cfgLinha>span{flex:1 1 100%;font-size:13px}
+    .cfgLinha input[type=range]{flex:1 1 auto;min-width:0}
+    .cfgLinha>b{flex:0 0 48px;font-size:13px}
+    .cfgNiveis{flex:1 1 100%}
+    #config .cfgNiveis button{padding:9px 10px;flex:1 1 40%}
+    .cfgNota{font-size:11.5px}
+  }
 </style>
 </head>
 <body>
@@ -495,6 +518,7 @@
       <button class="online" onclick="conectarOnline()">🌐 JOGAR ONLINE</button>
       <button class="como" onclick="abrirLideres()">🏆 RANKING</button>
       <button class="como" id="somBtn" onclick="toggleSom()">🔊 SOM: LIGADO</button>
+      <button class="como" onclick="abrirConfig()">⚙️ CONFIG</button>
       <button class="como" onclick="mostrarAjuda()">❔ COMO JOGAR</button>
     </div>
     </div>
@@ -539,6 +563,26 @@
     <button class="como" onclick="fecharVestiario()">VOLTAR</button>
   </div>
 </div>
+<div id="config" class="overlay">
+  <h1 style="font-size:34px;margin-top:0">⚙️ CONFIGURAÇÕES</h1>
+  <div class="cfgBox">
+    <div class="cfgSec">Som</div>
+    <label class="cfgLinha"><span>🔊 Volume geral</span><input type="range" id="cfgVolGeral" min="0" max="100" step="1" oninput="configMudou('volGeral',this.value)"><b id="cfgVolGeralV">80%</b></label>
+    <label class="cfgLinha"><span>💥 Volume dos efeitos</span><input type="range" id="cfgVolEfeitos" min="0" max="100" step="1" oninput="configMudou('volEfeitos',this.value)"><b id="cfgVolEfeitosV">90%</b></label>
+    <div class="cfgSec">Controles</div>
+    <label class="cfgLinha"><span>🎯 Sensibilidade da mira</span><input type="range" id="cfgSens" min="0.2" max="3" step="0.05" oninput="configMudou('sensMira',this.value)"><b id="cfgSensV">1.00x</b></label>
+    <p class="cfgNota">Vale para a mira com o mouse travado durante a partida (clique para travar, Esc solta) e para o arraste de mira no toque.</p>
+    <div class="cfgSec">Gráficos</div>
+    <div class="cfgLinha"><span>Qualidade</span><div class="cfgNiveis">
+      <button data-q="baixo" onclick="configMudou('qualidade','baixo')">Baixo</button>
+      <button data-q="medio" onclick="configMudou('qualidade','medio')">Médio</button>
+      <button data-q="alto" onclick="configMudou('qualidade','alto')">Alto</button>
+      <button data-q="auto" onclick="configMudou('qualidade','auto')">Automático</button>
+    </div></div>
+    <p class="cfgNota" id="cfgQualAtual">Automático</p>
+  </div>
+  <button class="como" onclick="fecharConfig()">VOLTAR</button>
+</div>
 <div id="ajuda" class="overlay">
   <h1 style="font-size:38px">COMO JOGAR</h1>
   <table class="controles">
@@ -549,7 +593,9 @@
     <tr><td>Q ou E</td><td>Usar kit médico</td></tr>
     <tr><td>F</td><td>Implantar parede de gel</td></tr>
     <tr><td>Espaço</td><td>Pular por cima de obstáculos</td></tr>
-    <tr><td>R</td><td>Habilidade do personagem (muda com a skin)</td></tr>
+    <tr><td>T</td><td>Habilidade do personagem (muda com a skin)</td></tr>
+    <tr><td>R</td><td>Recarregar a arma (sai munição da reserva)</td></tr>
+    <tr><td>P</td><td>Configurações: som, sensibilidade da mira e gráficos</td></tr>
     <tr><td>Enter</td><td>Abrir chat (Enter envia, Esc fecha)</td></tr>
     <tr><td>G</td><td>Jogar granada 💣</td></tr>
     <tr><td>H</td><td>Jogar flashbang ⚡ (cega inimigos)</td></tr>
@@ -989,10 +1035,117 @@ let kills=0,shake=0,healing=0,mode='solo',teamSize=1,enemyTeams=20,toastTimer=0,
 let droneT=0,flashT=0,matchHs=0,zoomT=false,zride=null,zrideCd=0,emoteBotT=700;
 const flashFxEl=document.getElementById('flashFx'),zoomFxEl=document.getElementById('zoomFx');
 
-onmousemove=e=>{MOUSE.x=e.clientX;MOUSE.y=e.clientY;const m=document.getElementById('mira');if(m)m.style.transform='translate('+(MOUSE.x-17)+'px,'+(MOUSE.y-17)+'px) scale('+(1+miraKick/14)+')'};
-onmousedown=e=>{if(e.target.closest('#chat'))return;if(e.button===2){if(running&&player&&WEAPONS[player.weapons[player.wslot]].zoom)zoomT=true;return}MOUSE.down=true};
+onmousemove=e=>{
+  if(MIRA.travada&&running&&player){miraAplicarMouse(e.movementX||0,e.movementY||0);return}
+  MOUSE.x=e.clientX;MOUSE.y=e.clientY;
+  if(player){MIRA.offX=MOUSE.x-player.x;MIRA.offY=MOUSE.y-player.y}
+  miraAposMover();
+};
+onmousedown=e=>{if(e.target.closest('#chat'))return;if(e.button===2){if(running&&player&&WEAPONS[player.weapons[player.wslot]].zoom)zoomT=true;return}MOUSE.down=true;if(running&&player&&e.target.tagName==='CANVAS')miraTravar()};
 onmouseup=e=>{if(e.button===2)zoomT=false;else MOUSE.down=false};
 oncontextmenu=e=>{if(running&&player)e.preventDefault()};
+// ===== PREFERÊNCIAS (uma chave só no localStorage) =====
+// Toda preferência do jogador mora neste objeto e é gravada numa única chave
+// (bf_prefs). Quando contas e progressão forem para o servidor (LEO-3), é este
+// bloco que migra — nenhuma outra parte do jogo lê o localStorage para isso.
+const PREFS_CHAVE='bf_prefs';
+const PREFS_PADRAO={som:1,musica:1,volGeral:80,volEfeitos:90,sensMira:1,qualidade:'auto',mapa:'aleatorio',modo:'solo',ranked:0,teclas:{}};
+const PREFS=(function(){
+  let d=Object.assign({},PREFS_PADRAO,{teclas:{}});
+  let bruto=null;
+  try{bruto=JSON.parse(localStorage.getItem(PREFS_CHAVE)||'null')}catch(e){bruto=null}
+  if(bruto&&typeof bruto==='object'){
+    d=Object.assign({},d,bruto);
+    d.teclas=Object.assign({},bruto.teclas||{});
+  }else{
+    // migração das chaves soltas que existiam antes da tela de configurações
+    const somAntigo=localStorage.getItem('bf_som');
+    if(somAntigo!=null)d.som=somAntigo==='0'?0:1;
+    const musicaAntiga=localStorage.getItem('bf_musica');
+    if(musicaAntiga!=null)d.musica=musicaAntiga==='0'?0:1;
+    const mapaAntigo=localStorage.getItem('bf_mapa');if(mapaAntigo!=null)d.mapa=mapaAntigo;
+    const modoAntigo=localStorage.getItem('bf_modo');if(modoAntigo!=null)d.modo=modoAntigo;
+    const rankedAntigo=localStorage.getItem('bf_ranked');if(rankedAntigo!=null)d.ranked=rankedAntigo==='1'?1:0;
+    ['bf_som','bf_musica','bf_mapa','bf_modo','bf_ranked'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  }
+  function numero(v,min,max,padrao){const n=Number(v);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):padrao}
+  function salvar(){try{localStorage.setItem(PREFS_CHAVE,JSON.stringify(d))}catch(e){}}
+  salvar();
+  return {
+    get:k=>d[k],
+    todas:()=>Object.assign({},d,{teclas:Object.assign({},d.teclas)}),
+    set(k,v){
+      if(k==='volGeral'||k==='volEfeitos')v=Math.round(numero(v,0,100,PREFS_PADRAO[k]));
+      else if(k==='sensMira')v=numero(v,0.2,3,PREFS_PADRAO.sensMira);
+      d[k]=v;salvar();
+      if(typeof aoMudarPref==='function')aoMudarPref(k,v);
+      return v;
+    },
+    salvar,
+    limpar(){d=Object.assign({},PREFS_PADRAO,{teclas:{}});salvar();if(typeof aoMudarPref==='function')aoMudarPref('*',null)},
+  };
+})();
+
+// ===== QUALIDADE GRÁFICA (presets + automático com histerese) =====
+const QUAL_NIVEIS=['baixo','medio','alto'];
+const QUAL_ROTULO={baixo:'Baixo',medio:'Médio',alto:'Alto'};
+// O preset diz quanto de efeito o jogo tem direito de gastar por quadro.
+const QUAL_PERFIL={
+  baixo:{efeitos:0.45,pixelRatio:1,minimapaMs:130},
+  medio:{efeitos:1,pixelRatio:1.25,minimapaMs:70},
+  alto:{efeitos:1.4,pixelRatio:2,minimapaMs:33},
+};
+const QUAL={definido:'auto',nivel:'alto',efeitos:1,pixelRatio:1,minimapaMs:33,
+  ultimaTroca:0,baixas:0,altas:0,frames:0,inicioAmostra:0,fps:60};
+function qualidadeAplicar(){
+  if(QUAL_NIVEIS.indexOf(QUAL.nivel)<0)QUAL.nivel='alto';
+  const p=QUAL_PERFIL[QUAL.nivel];
+  QUAL.efeitos=p.efeitos;
+  QUAL.minimapaMs=p.minimapaMs;
+  QUAL.pixelRatio=Math.min(p.pixelRatio,window.devicePixelRatio||1);
+  if(typeof aplicarQualidadeRender==='function')aplicarQualidadeRender();
+}
+function qualidadeDefinir(pref){
+  if(pref!=='auto'&&QUAL_NIVEIS.indexOf(pref)<0)pref='auto';
+  PREFS.set('qualidade',pref);
+  QUAL.definido=pref;
+  QUAL.baixas=0;QUAL.altas=0;
+  if(pref!=='auto')QUAL.nivel=pref;
+  qualidadeAplicar();
+}
+// Mede o FPS de verdade (1 amostra por segundo) e alimenta o modo automático.
+function qualidadeTick(agora){
+  if(!QUAL.inicioAmostra){QUAL.inicioAmostra=agora;QUAL.frames=0;return}
+  QUAL.frames++;
+  const dt=agora-QUAL.inicioAmostra;
+  if(dt<1000)return;
+  QUAL.fps=QUAL.frames*1000/dt;
+  QUAL.frames=0;QUAL.inicioAmostra=agora;
+  qualidadeAuto(QUAL.fps,agora);
+}
+// Regra do automático: desce com 2 segundos seguidos abaixo de 45 fps, sobe com
+// 3 segundos acima de 56 fps e nunca mexe de novo por 6 s (histerese + cooldown)
+// — assim o jogo não fica trocando de preset a cada quadro.
+function qualidadeAuto(fps,agora){
+  if(QUAL.definido!=='auto')return false;
+  if(agora-QUAL.ultimaTroca<6000)return false;
+  if(fps<45)QUAL.baixas++;else QUAL.baixas=0;
+  if(fps>56)QUAL.altas++;else QUAL.altas=0;
+  const i=QUAL_NIVEIS.indexOf(QUAL.nivel);
+  if(QUAL.baixas>=2&&i>0){
+    QUAL.nivel=QUAL_NIVEIS[i-1];QUAL.baixas=0;QUAL.altas=0;QUAL.ultimaTroca=agora;
+    qualidadeAplicar();return true;
+  }
+  if(QUAL.altas>=3&&i<QUAL_NIVEIS.length-1){
+    QUAL.nivel=QUAL_NIVEIS[i+1];QUAL.baixas=0;QUAL.altas=0;QUAL.ultimaTroca=agora;
+    qualidadeAplicar();return true;
+  }
+  return false;
+}
+QUAL.definido=PREFS.get('qualidade')||'auto';
+QUAL.nivel=QUAL.definido==='auto'?'alto':QUAL.definido;
+qualidadeAplicar();
+
 // ===== AÇÕES (usadas pelo teclado e pelo HUD de toque) =====
 function trocarArma(i){if(!running||!player||!player.weapons[i])return false;player.wslot=i;flash('🔫 '+WEAPONS[player.weapons[i]].nome);return true}
 function usarKit(){
@@ -1020,6 +1173,8 @@ function pularJogador(){
 }
 onkeydown=e=>{
   const k=e.key.toLowerCase();
+  const cfg=document.getElementById('config');
+  if(k==='escape'&&cfg&&cfg.style.display==='flex'){fecharConfig();return}
   if(chatAberto){
     if(k==='enter'){const i=document.getElementById('chatInput');if(i.value.trim())chatEnviar(i.value);fecharChat()}
     else if(k==='escape')fecharChat();
@@ -1030,7 +1185,8 @@ onkeydown=e=>{
     if(k==='1'||k==='2'||k==='3')trocarArma(+k-1);
     if(k==='q'||k==='e')usarKit();
     if(k==='f'&&!player.derrubado)soltarParede();
-    if(k==='r')habUsar();
+    if(k==='r')recarregar();
+    if(k==='t')habUsar();
     if(k===' ')pularJogador();
     if(k==='g')jogarNade('frag');
     if(k==='h')jogarNade('flash');
@@ -1041,6 +1197,7 @@ onkeydown=e=>{
       else{const v=veics.find(v=>!v.morto&&dist(v.x,v.y,player.x,player.y)<50);if(v){player.veic=v;v.piloto=player;flash('🚙 Dirigindo! (V para sair)')}}
     }
     if(k==='enter')abrirChat();
+    if(k==='p')abrirConfig();
     if(k==='escape'&&net.online)encerrarOnline('🔌 Você saiu da partida');
   }
 };
@@ -1114,9 +1271,9 @@ function atualizarLobby(){
   document.getElementById('lobbyStats').innerHTML=`🏅 <span style="color:${t.cor};font-weight:bold">${t.nome}</span> (${(c&&c.rk)||0} RP) &nbsp;•&nbsp; 🏆 ${s.v} vitórias &nbsp;•&nbsp; 💀 ${s.a} abates &nbsp;•&nbsp; 🎮 ${s.p} partidas`;
 }
 let matchRanked=false;
-let ranked=localStorage.getItem('bf_ranked')==='1';
+let ranked=!!PREFS.get('ranked');
 function toggleRanked(){
-  ranked=!ranked;localStorage.setItem('bf_ranked',ranked?'1':'0');
+  ranked=!ranked;PREFS.set('ranked',ranked?1:0);
   atualizarBtnRanked();
 }
 function atualizarBtnRanked(){
@@ -1128,14 +1285,14 @@ function rpDelta(venceu){
 }
 atualizarBtnRanked();
 function selecionarModo(m){
-  modoSel=m;localStorage.setItem('bf_modo',m);
+  modoSel=m;PREFS.set('modo',m);
   document.querySelectorAll('.modo').forEach(el=>el.classList.toggle('sel',el.dataset.modo===m));
 }
-let mapaSel=String(localStorage.getItem('bf_mapa')||'aleatorio');
+let mapaSel=String(PREFS.get('mapa')||'aleatorio');
 function trocarMapa(){
   const opts=['aleatorio','0','1','2','3'];
   mapaSel=opts[(opts.indexOf(mapaSel)+1)%opts.length];
-  localStorage.setItem('bf_mapa',mapaSel);
+  PREFS.set('mapa',mapaSel);
   atualizarBtnMapa();
 }
 function atualizarBtnMapa(){
@@ -1228,8 +1385,8 @@ function comecarLoading(){
     }
   },110);
 }
-let actx=null,gMusica=null,mPasso=0,mProx=0,mTimer=null,noiseBuf=null,curvaDrive=null,busGuitarra=null,busBaixo=null,busBateria=null;
-let musicaOn=localStorage.getItem('bf_musica')!=='0';
+let actx=null,gMusica=null,gMaster=null,gEfeitos=null,mPasso=0,mProx=0,mTimer=null,noiseBuf=null,curvaDrive=null,busGuitarra=null,busBaixo=null,busBateria=null;
+let musicaOn=PREFS.get('musica')!==0;
 let musicaArmada=false;
 // "Estrada de Ferro" — rock sintetizado em Mi menor: 146 BPM, 4/4, 8 compassos, loop de 13,15 s.
 const BPM=146,BATIDA=60/BPM,COLCHEIA=BATIDA/2,COMPASSOS=8,LOOP=BATIDA*4*COMPASSOS;
@@ -1248,8 +1405,11 @@ function garantirAudio(){
   // master: compressor suave -> volume da música -> saída
   const comp=actx.createDynamicsCompressor();
   comp.threshold.value=-14;comp.knee.value=8;comp.ratio.value=5;comp.attack.value=0.004;comp.release.value=0.18;
+  // volume geral (master) e barramento de efeitos do PR de configurações
+  gMaster=actx.createGain();gMaster.gain.value=PREFS.get('volGeral')/100;gMaster.connect(actx.destination);
+  gEfeitos=actx.createGain();gEfeitos.gain.value=(PREFS.get('volEfeitos')/100)*(somOn?1:0);gEfeitos.connect(gMaster);
   gMusica=actx.createGain();gMusica.gain.value=musicaOn?0.5:0;
-  comp.connect(gMusica);gMusica.connect(actx.destination);
+  comp.connect(gMusica);gMusica.connect(gMaster);
   // barramentos: guitarra (com drive), baixo (lowpass), bateria
   busGuitarra=actx.createGain();busGuitarra.gain.value=0.5;busGuitarra.connect(comp);
   const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=340;lp.Q.value=0.7;
@@ -1372,7 +1532,7 @@ function tocarPasso(t,bar,step){
 }
 function toggleMusica(){
   musicaOn=!musicaOn;
-  localStorage.setItem('bf_musica',musicaOn?'1':'0');
+  PREFS.set('musica',musicaOn?1:0);
   if(musicaOn){
     if(actx){mProx=actx.currentTime+0.05;mPasso=0;} // retoma do começo da volta
     iniciarMusica();
@@ -1382,35 +1542,43 @@ function toggleMusica(){
 musicaBtnAtualizar();
 
 const EMOTES=['💃','🕺','😂','👍','🔥','😎'];
-let somOn=localStorage.getItem('bf_som')!=='0';
-function toneSfx(f0,f1,dur,tipo,vol){
+let somOn=PREFS.get('som')!==0;
+function toneSfx(f0,f1,dur,tipo,vol,dest){
   if(!somOn||!actx)return;
+  const alvo=dest===undefined?gEfeitos:dest;
+  if(!alvo)return;
   const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
   o.type=tipo||'square';
   o.frequency.setValueAtTime(f0,t);
   if(f1)o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),t+dur);
   g.gain.setValueAtTime(vol||0.1,t);
   g.gain.exponentialRampToValueAtTime(0.001,t+dur);
-  o.connect(g);g.connect(actx.destination);
+  o.connect(g);g.connect(alvo);
   o.start(t);o.stop(t+dur+0.02);
 }
-function noiseSfx(dur,freq,vol){
+function noiseSfx(dur,freq,vol,dest){
   if(!somOn||!actx||!noiseBuf)return;
+  const alvo=dest===undefined?gEfeitos:dest;
+  if(!alvo)return;
   const t=actx.currentTime,src=actx.createBufferSource();src.buffer=noiseBuf;
   const f=actx.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;
   const g=actx.createGain();
   g.gain.setValueAtTime(vol,t);
   g.gain.exponentialRampToValueAtTime(0.001,t+dur);
-  src.connect(f);f.connect(g);g.connect(actx.destination);
+  src.connect(f);f.connect(g);g.connect(alvo);
   src.start(t);src.stop(t+dur+0.02);
 }
-function somTiro(k){
-  if(k==='sniper'||k==='m82'){noiseSfx(0.25,1200,0.35);toneSfx(220,60,0.25,'sawtooth',0.18)}
-  else if(k==='escopeta'||k==='escopeta2'){noiseSfx(0.18,900,0.3);toneSfx(160,70,0.15,'square',0.12)}
-  else toneSfx(950,180,0.08,'square',0.08);
+// Um tiro/explosão sem coordenadas é do próprio jogador (centro); com
+// coordenadas passa pelo panner e é atenuado pela distância até a câmera.
+function somTiro(k,x,y){
+  const d=audioDestino(x,y);if(!d)return;
+  if(k==='sniper'||k==='m82'){noiseSfx(0.25,1200,0.35,d);toneSfx(220,60,0.25,'sawtooth',0.18,d)}
+  else if(k==='escopeta'||k==='escopeta2'){noiseSfx(0.18,900,0.3,d);toneSfx(160,70,0.15,'square',0.12,d)}
+  else toneSfx(950,180,0.08,'square',0.08,d);
 }
 function somHit(){toneSfx(1300,700,0.06,'triangle',0.1)}
-function somExplosao(){noiseSfx(0.5,500,0.5);toneSfx(90,35,0.5,'sine',0.3)}
+function somExplosao(x,y){const d=audioDestino(x,y);if(!d)return;noiseSfx(0.5,500,0.5,d);toneSfx(90,35,0.5,'sine',0.3,d)}
+function somRecarga(){noiseSfx(0.07,1600,0.1);setTimeout(()=>noiseSfx(0.05,900,0.08),110)}
 function somPickup(){toneSfx(520,880,0.12,'triangle',0.12)}
 function somPasso(vol,pan){
   if(!somOn||!actx||!noiseBuf||!(vol>0))return;
@@ -1421,17 +1589,153 @@ function somPasso(vol,pan){
   g.gain.setValueAtTime(0.18*vol,t);
   g.gain.exponentialRampToValueAtTime(0.001,t+0.08);
   src.connect(f);f.connect(g);
-  if(actx.createStereoPanner){const p=actx.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan||0));g.connect(p);p.connect(actx.destination)}
-  else g.connect(actx.destination);
+  const barra=gEfeitos||actx.destination;
+  if(actx.createStereoPanner){const p=actx.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan||0));g.connect(p);p.connect(barra)}
+  else g.connect(barra);
   src.start(t);src.stop(t+0.1);
 }
 function somVitoria(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>toneSfx(f,f,0.25,'triangle',0.15),i*180))}
 function toggleSom(){
-  somOn=!somOn;localStorage.setItem('bf_som',somOn?'1':'0');
+  somOn=!somOn;PREFS.set('som',somOn?1:0);
   const b=document.getElementById('somBtn');if(b)b.textContent=somOn?'🔊 SOM: LIGADO':'🔇 SOM: DESLIGADO';
 }
 if(!somOn){const b=document.getElementById('somBtn');if(b)b.textContent='🔇 SOM: DESLIGADO'}
 setInterval(()=>{const p=document.getElementById('ping');if(p)p.textContent=18+Math.floor(Math.random()*24)},2000);
+
+// ===== ÁUDIO POSICIONAL (WebAudio + PannerNode) =====
+// O posicionamento usa um conjunto FIXO de cadeias (entrada → panner → ganho de
+// efeitos) reaproveitadas em rodízio: nenhum panner é criado por bala, senão uma
+// partida cheia derrubaria o FPS. Só a fonte (oscilador/ruído), descartável,
+// nasce por som. O ouvinte é a câmera/posição do jogador, com a direção da mira
+// como "frente" — é isso que dá esquerda/direita e frente/trás de verdade.
+const AUD={cadeias:[],prox:0,ouvinteT:0,janelaT:0,janelaN:0,janelaMax:14};
+const AUD_REF=70,AUD_MAX=1500,AUD_VOZES=8;
+function audioGarantir(){
+  if(!actx)return false;
+  if(!gEfeitos){
+    gEfeitos=actx.createGain();
+    gEfeitos.connect(gMaster||actx.destination);
+    audioAplicarVolumes();
+  }
+  return true;
+}
+function audioCadeias(){
+  if(!audioGarantir())return null;
+  if(AUD.cadeias.length)return AUD.cadeias;
+  for(let i=0;i<AUD_VOZES;i++){
+    const entrada=actx.createGain();
+    const pan=actx.createPanner();
+    pan.panningModel='equalpower';
+    pan.distanceModel='inverse';
+    pan.refDistance=AUD_REF;
+    pan.maxDistance=AUD_MAX;
+    pan.rolloffFactor=1.15;
+    entrada.connect(pan);pan.connect(gEfeitos);
+    AUD.cadeias.push({entrada,pan});
+  }
+  return AUD.cadeias;
+}
+function audioOuvinte(x,y,ang){
+  if(!actx)return;
+  const t=actx.currentTime;
+  if(t-AUD.ouvirT<0.06)return;
+  AUD.ouvirT=t;
+  const l=actx.listener,c=Math.cos(ang||0),s=Math.sin(ang||0);
+  if(l.positionX){
+    l.positionX.value=x;l.positionY.value=0;l.positionZ.value=y;
+    l.forwardX.value=c;l.forwardY.value=0;l.forwardZ.value=s;
+    l.upX.value=0;l.upY.value=1;l.upZ.value=0;
+  }else if(l.setPosition){
+    l.setPosition(x,0,y);l.setOrientation(c,0,s,0,1,0);
+  }
+}
+// Destino de um efeito: ganho de efeitos = próprio jogador (som no centro);
+// cadeia posicional = outro ponto do mapa; null = teto de vozes estourado.
+function audioDestino(x,y){
+  if(!audioGarantir())return null;
+  if(!somOn||!(Number(PREFS.get('volEfeitos'))>0))return null;   // mudo: nem monta a voz
+  if(x==null||y==null||!player)return gEfeitos;
+  if(dist(x,y,player.x,player.y)<24)return gEfeitos;
+  const agora=actx.currentTime;
+  if(agora-AUD.janelaT>0.1){AUD.janelaT=agora;AUD.janelaN=0}
+  if(++AUD.janelaN>AUD.janelaMax)return null;
+  const lista=audioCadeias();if(!lista)return null;
+  const c=lista[AUD.prox++%lista.length];
+  if(c.pan.positionX){c.pan.positionX.value=x;c.pan.positionY.value=0;c.pan.positionZ.value=y}
+  else if(c.pan.setPosition)c.pan.setPosition(x,0,y);
+  return c.entrada;
+}
+function audioAplicarVolumes(){
+  if(gMaster)gMaster.gain.value=PREFS.get('volGeral')/100;
+  if(gEfeitos)gEfeitos.gain.value=(PREFS.get('volEfeitos')/100)*(somOn?1:0);
+}
+function aoMudarPref(k){
+  if(k==='volGeral'||k==='volEfeitos'||k==='som'||k==='*')audioAplicarVolumes();
+  if(k==='qualidade'){QUAL.definido=PREFS.get('qualidade');if(QUAL.definido!=='auto'){QUAL.nivel=QUAL.definido;qualidadeAplicar()}}
+  if(k==='teclas'&&typeof teclasAplicar==='function')teclasAplicar();
+}
+
+// ===== MIRA: sensibilidade (mouse relativo + arraste no toque) =====
+// Na partida o ponteiro do mouse é travado (pointer lock) e a mira anda pelos
+// deltas multiplicados pela sensibilidade — é isso que faz uma sensibilidade
+// existir de verdade. Sem travamento (navegador sem suporte, ou depois do Esc)
+// volta a mirar pela posição absoluta do cursor, como era antes.
+const MIRA = { travada: false, offX: 0, offY: 0, RAIO: 520 };
+function miraSens() { return Math.max(0.2, Math.min(3, Number(PREFS.get('sensMira')) || 1)) }
+function miraAplicarMouse(dx, dy) {
+  if (!player) return false;
+  const s = miraSens();
+  MIRA.offX = Math.max(-MIRA.RAIO, Math.min(MIRA.RAIO, MIRA.offX + dx * s));
+  MIRA.offY = Math.max(-MIRA.RAIO, Math.min(MIRA.RAIO, MIRA.offY + dy * s));
+  MOUSE.x = player.x + MIRA.offX; MOUSE.y = player.y + MIRA.offY;
+  miraAposMover();
+  return true;
+}
+function miraTravar() {
+  if (MOB || MIRA.travada) return;
+  const alvo = document.getElementById('gl') || document.body;
+  if (alvo.requestPointerLock) { try { alvo.requestPointerLock() } catch (e) { } }
+}
+function miraDestravar() {
+  if (MIRA.travada && document.exitPointerLock) { try { document.exitPointerLock() } catch (e) { } }
+}
+document.addEventListener('pointerlockchange', () => { MIRA.travada = document.pointerLockElement != null });
+// a mira 3D é um elemento HTML que segue a posição virtual do cursor
+function miraAposMover() {
+  if (!miraEl) return;
+  miraEl.style.transform = 'translate(' + (MOUSE.x - 17) + 'px,' + (MOUSE.y - 17) + 'px) scale(' + (1 + miraKick / 14) + ')';
+}
+// Na 3D a qualidade mexe na resolução de render (pixelRatio), que é o que mais
+// pesa no celular.
+function aplicarQualidadeRender() {
+  if (typeof renderer !== 'undefined' && renderer && renderer.setPixelRatio) renderer.setPixelRatio(QUAL.pixelRatio);
+}
+// Tela de configurações: um lugar só para som, mira e qualidade.
+function abrirConfig() {
+  if (typeof fecharAjuda === 'function') fecharAjuda();
+  miraDestravar();
+  renderizarConfig();
+  document.getElementById('config').style.display = 'flex';
+}
+function fecharConfig() { document.getElementById('config').style.display = 'none' }
+function configMudou(chave, valor) {
+  if (chave === 'qualidade') qualidadeDefinir(valor);
+  else PREFS.set(chave, Number(valor));
+  renderizarConfig();
+  if (running && (chave === 'volGeral' || chave === 'volEfeitos')) somPickup();
+}
+function renderizarConfig() {
+  const d = PREFS.todas();
+  const set = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v };
+  set('cfgVolGeral', d.volGeral); set('cfgVolEfeitos', d.volEfeitos); set('cfgSens', d.sensMira);
+  const txt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v };
+  txt('cfgVolGeralV', Math.round(d.volGeral) + '%');
+  txt('cfgVolEfeitosV', Math.round(d.volEfeitos) + '%');
+  txt('cfgSensV', (+d.sensMira).toFixed(2) + 'x');
+  document.querySelectorAll('#config .cfgNiveis button').forEach(b => b.classList.toggle('ativo', b.dataset.q === d.qualidade));
+  txt('cfgQualAtual', (d.qualidade === 'auto' ? 'Automático — rodando em ' : 'Fixo em ')
+    + QUAL_ROTULO[QUAL.nivel] + ' (' + Math.round(QUAL.fps) + ' fps medidos)');
+}
 function mostrarAjuda(){document.getElementById('ajuda').style.display='flex'}
 function fecharAjuda(){document.getElementById('ajuda').style.display='none'}
 const TIERS=[[0,'Bronze','#b08d57'],[200,'Prata','#c0c8d8'],[450,'Ouro','#ffd23f'],[750,'Platina','#7ae7ff'],[1100,'Diamante','#b366ff']];
@@ -1476,16 +1780,82 @@ function registrarStats(venceu){
   }
 }
 
-const WEAPONS={
-  pistola:{nome:'Pistola',dano:14,cd:12,spd:15,spread:0.05,pellets:1,cor:0xffd23f,mag:12,rar:'comum'},
-  rifle:{nome:'Rifle',dano:16,cd:9,spd:18,spread:0.08,pellets:1,cor:0xffb347,mag:25,rar:'raro'},
-  smg:{nome:'SMG',dano:9,cd:5,spd:17,spread:0.14,pellets:1,cor:0xffe08a,mag:30,rar:'comum'},
-  escopeta:{nome:'Escopeta',dano:10,cd:38,spd:13,spread:0.30,pellets:6,cor:0xff9e6d,mag:8,rar:'raro'},
-  escopeta2:{nome:'Escopeta Dupla',dano:11,cd:24,spd:13,spread:0.34,pellets:8,cor:0xff7b54,mag:2,rar:'epico'},
-  sniper:{nome:'Sniper',dano:70,cd:70,spd:30,spread:0.004,pellets:1,cor:0x9fd0ff,mag:5,rar:'epico'},
-  m82:{nome:'M82',dano:95,cd:95,spd:34,spread:0.002,pellets:1,cor:0xc9a4ff,mag:4,rar:'lendario',zoom:true},
-  minigun:{nome:'Minigun',dano:11,cd:3,spd:19,spread:0.18,pellets:1,cor:0xff4d6d,mag:60,rar:'lendario'}
+// <TABELA-ARMAS> gerado de armas.js por ferramentas/sincronizar-armas.js — não edite à mão
+const TABELA_ARMAS = {
+  pistola: {
+    nome: 'Pistola', dano: 14, pellets: 1, rpm: 300, recarga: 1.1,
+    pente: 12, reserva: 48, alcance: 700, spd: 11, spread: 0.05,
+    cor: '#ffd23f', rar: 'comum',
+    queda: { perto: 240, longe: 620, minimo: 0.55 },
+  },
+  rifle: {
+    nome: 'Rifle', dano: 16, pellets: 1, rpm: 400, recarga: 1.6,
+    pente: 25, reserva: 100, alcance: 1200, spd: 13, spread: 0.08,
+    cor: '#ffb347', rar: 'raro',
+    queda: { perto: 380, longe: 900, minimo: 0.6 },
+  },
+  smg: {
+    nome: 'SMG', dano: 9, pellets: 1, rpm: 720, recarga: 1.4,
+    pente: 30, reserva: 120, alcance: 620, spd: 12, spread: 0.14,
+    cor: '#ffe08a', rar: 'comum',
+    queda: { perto: 160, longe: 520, minimo: 0.45 },
+  },
+  escopeta: {
+    nome: 'Escopeta', dano: 10, pellets: 6, rpm: 95, recarga: 2.2,
+    pente: 8, reserva: 32, alcance: 420, spd: 9, spread: 0.3,
+    cor: '#ff9e6d', rar: 'raro',
+    queda: { perto: 120, longe: 340, minimo: 0.25 },
+  },
+  escopeta2: {
+    nome: 'Escopeta Dupla', dano: 11, pellets: 8, rpm: 150, recarga: 2.4,
+    pente: 2, reserva: 24, alcance: 380, spd: 9, spread: 0.34,
+    cor: '#ff7b54', rar: 'epico',
+    queda: { perto: 110, longe: 300, minimo: 0.2 },
+  },
+  sniper: {
+    nome: 'Sniper', dano: 70, pellets: 1, rpm: 52, recarga: 2.6,
+    pente: 5, reserva: 20, alcance: 2200, spd: 24, spread: 0.004,
+    cor: '#9fd0ff', rar: 'epico',
+    queda: { perto: 900, longe: 1600, minimo: 0.75 },
+  },
+  m82: {
+    nome: 'M82', dano: 95, pellets: 1, rpm: 38, recarga: 3.2,
+    pente: 4, reserva: 16, alcance: 2600, spd: 28, spread: 0.002,
+    cor: '#c9a4ff', rar: 'lendario', zoom: true,
+    queda: { perto: 1400, longe: 2200, minimo: 0.8 },
+  },
+  minigun: {
+    nome: 'Minigun', dano: 11, pellets: 1, rpm: 1200, recarga: 3,
+    pente: 60, reserva: 180, alcance: 1000, spd: 14, spread: 0.18,
+    cor: '#ff4d6d', rar: 'lendario',
+    queda: { perto: 300, longe: 800, minimo: 0.5 },
+  },
 };
+
+// Fator de dano pela distância percorrida pelo projétil (px do mundo).
+function fatorQueda(arma, d) {
+  const q = arma && arma.queda;
+  if (!q || !(d > q.perto)) return 1;
+  if (d >= q.longe) return q.minimo;
+  return 1 - (1 - q.minimo) * ((d - q.perto) / (q.longe - q.perto));
+}
+
+// Converte a tabela em objetos de arma prontos para o jogo.
+// escala: o mundo 3D (2000x1200) é maior que a tela do 2D, então os projéteis
+// andam proporcionalmente mais rápido. corNum: a 3D usa cor numérica do Three.js.
+function armasDerivadas(escala,corNum){
+  const out={};
+  for(const k in TABELA_ARMAS){
+    const t=TABELA_ARMAS[k];
+    out[k]={nome:t.nome,dano:t.dano,pellets:t.pellets,cd:Math.max(1,Math.round(3600/t.rpm)),
+      rpm:t.rpm,recarga:t.recarga,mag:t.pente,reserva:t.reserva,alcance:t.alcance,
+      spd:t.spd*(escala||1),spread:t.spread,rar:t.rar,zoom:!!t.zoom,queda:t.queda,
+      cor:corNum?parseInt(t.cor.slice(1),16):t.cor};
+  }
+  return out;
+}
+const WEAPONS=armasDerivadas(1.36,true);
+// </TABELA-ARMAS>
 const WKEYS=Object.keys(WEAPONS);
 const COMUNS=['pistola','rifle','smg','escopeta','sniper','escopeta2'];
 const LENDARIAS=['sniper','minigun','m82'];
@@ -1854,7 +2224,7 @@ function criarEnt(x,y,team,isPlayer){
   scene.add(mesh);
   return {x,y,hp:100,r:14,ang:0,cd:Math.random()*40,hurt:0,team,isPlayer,nick,mesh,morto:false,agachado:false,
     weapons:['pistola'],wslot:0,kits:isPlayer?1:0,paredes:isPlayer?2:0,armadura:0,escudo:0,wt:0,wx:x,wy:y,strafe:Math.random()<0.5?1:-1,
-    granadas:0,flashes:0,drone:0,ammo:{},cegT:0,emoteT:0,emoteE:'',veic:null,trampCd:0,kb:0};
+    granadas:0,flashes:0,drone:0,ammo:{},mun:{},cegT:0,emoteT:0,emoteE:'',veic:null,trampCd:0,kb:0};
 }
 function posLivre(r){
   let x,y,t=0;
@@ -1931,7 +2301,7 @@ function novoJogo(m){
   }
   for(let i=0;i<5;i++){const b=posLivre(24);baus.push(criarBau(b.x,b.y))}
   player=ents[0];
-  player.ammo={};player.ammo[player.weapons[0]]=WEAPONS[player.weapons[0]].mag*2;
+  darArma(player,player.weapons[0]);player.mun[player.weapons[0]]=WEAPONS[player.weapons[0]].reserva;
   for(let i=0;i<2;i++){let p2=posLivre(26),t=0;do{p2=posLivre(26);t++}while(t<50&&dist(p2.x,p2.y,player.x,player.y)<200);veics.push(criarVeic(p2.x,p2.y))}
   for(let i=0;i<14;i++){const p3=posLivre(16);if(dist(p3.x,p3.y,player.x,player.y)>160)minas.push(criarMina(p3.x,p3.y))}
   for(let i=0;i<3;i++){const p4=posLivre(18);tramps.push(criarTramp(p4.x,p4.y))}
@@ -1963,7 +2333,7 @@ function x1Rodada(){
   const k=X1_POOL[Math.floor(Math.random()*X1_POOL.length)];
   for(const e of ents){
     e.hp=100;e.derrubado=false;e.derrubaT=0;e.hurt=0;e.cegT=0;e.emoteT=0;e.armadura=0;e.escudo=0;e.veic=null;
-    e.weapons=[k];e.wslot=0;e.ammo={};e.ammo[k]=WEAPONS[k].mag*3;
+    e.weapons=[k];e.wslot=0;e.ammo={};e.mun={};darArma(e,k);e.mun[k]=WEAPONS[k].reserva;
     e.granadas=0;e.flashes=0;e.drone=0;e.kits=e.isPlayer?1:0;e.paredes=e.isPlayer?2:0;
   }
   healing=0;habDur=0;habCd=0;atualizarHab();
@@ -2067,11 +2437,59 @@ function morteJogador(){
   else fim(false);
 }
 
+// Entrega uma arma com pente cheio e metade da reserva (chão, baú, espólio).
+function darArma(p,k){
+  if(!WEAPONS[k])return;
+  if(p.weapons.indexOf(k)<0){
+    if(p.weapons.length<3){p.weapons.push(k);p.wslot=p.weapons.length-1}
+    else p.weapons[p.wslot]=k;
+  }
+  if(!p.mun)p.mun={};
+  const w=WEAPONS[k];
+  if(p.ammo[k]==null)p.ammo[k]=w.mag;
+  if(p.mun[k]==null)p.mun[k]=Math.round(w.reserva/2);
+}
+// Arma repetida no chão = reabastecimento de pente e reserva.
+function reporMunicao(p,k){
+  const w=WEAPONS[k];if(!w)return;
+  if(!p.mun)p.mun={};
+  p.ammo[k]=Math.min(w.mag,(p.ammo[k]||0)+Math.ceil(w.mag/2));
+  p.mun[k]=Math.min(w.reserva,(p.mun[k]||0)+w.mag);
+}
+let recarregando=null;
+// Recarga manual (tecla de recarregar). A automática acontece ao tentar atirar
+// com o pente vazio: o tiro vira recarga em vez de travar o jogador.
+function recarregar(){
+  if(!running||!player||player.hp<=0||player.derrubado||recarregando||player.veic)return false;
+  const k=player.weapons[player.wslot],w=WEAPONS[k];
+  if(w.mag-(player.ammo[k]||0)<=0)return false;
+  if((player.mun[k]||0)<=0){flash('❌ Sem munição na reserva');return false}
+  recarregando={k,t:Math.max(1,Math.round(w.recarga*60))};
+  somRecarga();
+  return true;
+}
+function recargaTick(){
+  if(!recarregando)return;
+  if(--recarregando.t>0)return;
+  const k=recarregando.k;recarregando=null;
+  if(!player||player.weapons.indexOf(k)<0)return;
+  const w=WEAPONS[k];
+  const falta=Math.max(0,w.mag-(player.ammo[k]||0));
+  const tem=Math.max(0,player.mun[k]||0);
+  const n=Math.min(falta,tem);
+  if(n<=0)return;
+  player.ammo[k]=(player.ammo[k]||0)+n;
+  player.mun[k]=tem-n;
+}
 function disparar(ent,ang){
   const k=ent.weapons[ent.wslot];
   const w=WEAPONS[k];
   if(ent.isPlayer){
-    if((ent.ammo[k]||0)<=0){ent.cd=25;flash('❌ Sem munição — procure uma caixa! 🔧');return}
+    if(recarregando){ent.cd=4;return}
+    if((ent.ammo[k]||0)<=0){
+      if(!recarregar()){ent.cd=25;flash('❌ Sem munição — procure uma caixa! 🔧')}
+      return;
+    }
     ent.ammo[k]--;
   }
   let sp=w.spread;
@@ -2082,7 +2500,7 @@ function disparar(ent,ang){
     const mesh=new THREE.Mesh(new THREE.SphereGeometry(1.6,6,6),new THREE.MeshBasicMaterial({color:w.cor}));
     mesh.position.set(ent.x+Math.cos(ang)*18,alturaTiro(ent),ent.y+Math.sin(ang)*18);
     scene.add(mesh);
-    bullets.push({x:ent.x,y:ent.y,vx:Math.cos(a)*w.spd,vy:Math.sin(a)*w.spd,dono:ent,dmg:w.dano*(ent.isPlayer&&habDur>0&&abilAtual().nome==='Fúria'?2:1),vida:90,mesh});
+    bullets.push({x:ent.x,y:ent.y,x0:ent.x,y0:ent.y,vx:Math.cos(a)*w.spd,vy:Math.sin(a)*w.spd,dono:ent,dmg:w.dano*(ent.isPlayer&&habDur>0&&abilAtual().nome==='Fúria'?2:1),vida:Math.round(w.alcance/w.spd),mesh,w:k});
   }
   if(ent.isPlayer){
     shake=4;miraKick=6;somTiro(k);
@@ -2182,6 +2600,8 @@ function sincronizarMesh(e){
 
 function update(){
   if(!running)return;
+  audioOuvinte(player.x,player.y,player.ang);
+  recargaTick();
   if(mode==='x1'&&x1&&x1.wait>0){x1.wait--;if(x1.wait===0){if(x1.round>=4)fim(x1.ps>x1.bs);else x1Rodada()}}
   for(let i=dmgSprites.length-1;i>=0;i--){const d=dmgSprites[i];d.t--;d.s.position.y+=0.6;d.s.material.opacity=Math.max(0,d.t/45);if(d.t<=0){scene.remove(d.s);dmgSprites.splice(i,1)}}
   const p=player;
@@ -2346,7 +2766,8 @@ function update(){
         const inimigo=net.online?(e!==b.dono):(e.team!==b.dono.team);
         if(e.hp>0&&inimigo&&dist(b.x,b.y,e.x,e.y)<raioAlvo(e)+4){
           const hs=dist(b.x,b.y,e.x,e.y)<raioAlvo(e)*0.5;
-          if(!net.online||e.isPlayer)dano(e,hs?b.dmg*2:b.dmg,b.dono,hs);
+          const dmg=b.dmg*fatorQueda(WEAPONS[b.w],dist(b.x0,b.y0,e.x,e.y));
+          if(!net.online||e.isPlayer)dano(e,hs?dmg*2:dmg,b.dono,hs);
           morta=true;break;
         }
       }
@@ -2428,14 +2849,15 @@ function update(){
   document.getElementById('kits').textContent=player.kits;
   document.getElementById('paredes').textContent=player.paredes;
   document.getElementById('alive').textContent=ents.filter(e=>e.hp>0).length;
-  document.getElementById('ammo').textContent=(player.ammo&&player.ammo[player.weapons[player.wslot]]!=null)?('('+player.ammo[player.weapons[player.wslot]]+')'):'';
+  const armaAtual=player.weapons[player.wslot];
+  document.getElementById('ammo').textContent=(player.ammo[armaAtual]||0)+'/'+((player.mun&&player.mun[armaAtual])||0)+(recarregando&&recarregando.k===armaAtual?' 🔄':'');
   document.getElementById('granadas').textContent=player.granadas||0;
   document.getElementById('flashes').textContent=player.flashes||0;
   passosTick();
 }
 
 function fim(venceu){
-  running=false;
+  running=false;miraDestravar();
   document.getElementById('hab').style.display='none';
   miraEl.style.display='none';
   registrarStats(venceu);
@@ -2510,6 +2932,7 @@ function atualizarEquipe(){
 
 function loop(){
   requestAnimationFrame(loop);
+  qualidadeTick(performance.now());
   agacharBtn.classList.toggle('off',!(running&&player&&player.hp>0&&!player.derrubado&&!player.veic));
   mobTick();
   atualizarEquipe();
@@ -3049,7 +3472,7 @@ function responderConvite(ok){
   atualizarModoGrupo();
   toastLobby('🎮 Entrando na partida de '+c.nick+'!');
   const idx=MAPAS.findIndex(m=>m.nome===c.mapa);
-  if(idx>=0){mapaSel=String(idx);localStorage.setItem('bf_mapa',mapaSel);atualizarBtnMapa()}
+  if(idx>=0){mapaSel=String(idx);PREFS.set('mapa',mapaSel);atualizarBtnMapa()}
   iniciarPartida();
 }
 convitesIniciar();
@@ -3327,7 +3750,7 @@ function desenharPrev(){
     p.renderer.render(p.scene,p.camera);
   }
 }
-selecionarModo(localStorage.getItem('bf_modo')||'solo');
+selecionarModo(PREFS.get('modo')||'solo');
 atualizarBtnMapa();
 const contaSalva=contaAtual();
 if(contaSalva&&contasCarregar()[contaSalva]){
@@ -3474,6 +3897,7 @@ async function conectarOnline(){
   ws.onerror=()=>{};
 }
 function encerrarOnline(msg){
+  miraDestravar();
   try{net.ws.close()}catch(e){}
   net.online=false;running=false;
   document.getElementById('loading').style.display='none';
@@ -3557,7 +3981,7 @@ function explodirN(n){
   em.position.set(n.x,12,n.y);
   scene.add(em);
   explosoes.push({x:n.x,y:n.y,t:24,mesh:em});
-  somExplosao();shake=6;
+  somExplosao(n.x,n.y);shake=6;
   if(n.tipo==='flash'){
     for(const e of ents){if(e.hp>0&&dist(e.x,e.y,n.x,n.y)<180&&temLOS(n.x,n.y,e.x,e.y)){if(e.isPlayer)flashT=110;else e.cegT=170}}
     return;
@@ -3585,8 +4009,11 @@ function aplicarLoadout(p){
   }
   const muni=Math.max(0,Math.floor(Number(lo.municao)||0));
   if(muni){
-    const k2=p.weapons[p.wslot||0];
-    p.ammo[k2]=(p.ammo[k2]||0)+WEAPONS[k2].mag*2*muni;
+    // cada caixa comprada enche o pente e reforça a reserva da arma na mão
+    const k2=p.weapons[p.wslot||0],w2=WEAPONS[k2];
+    if(!p.mun)p.mun={};
+    p.ammo[k2]=w2.mag;
+    p.mun[k2]=Math.min(w2.reserva,(p.mun[k2]||0)+Math.ceil(w2.reserva/2)*muni);
     aplicado.municao=muni;
   }
   c.loadout=sobra;contasSalvar(contas);
@@ -3817,7 +4244,7 @@ function novoJogoOnline(m){
   zone={x:m.zona.x,y:m.zona.y,r:m.zona.r,r0:m.zona.r,timer:m.zona.timer,shrinking:false};
   const p=criarEnt(m.eu.x,m.eu.y,0,true);
   p.id=net.id;ents.push(p);player=p;
-  p.ammo={};p.ammo[p.weapons[0]]=WEAPONS[p.weapons[0]].mag*2;
+  darArma(p,p.weapons[0]);p.mun[p.weapons[0]]=Math.round(WEAPONS[p.weapons[0]].reserva/2);
   for(const j of m.jogadores)adicionarRemoto(j.id,j.nick,j.x,j.y,j);
   lootNet(m.loot);
   const entregue=aplicarLoadout(player);
@@ -3973,18 +4400,23 @@ function mobRenderInv(){
     stick.addEventListener('pointerup',e=>{if(e.pointerId===sid)soltarStick()});
     stick.addEventListener('pointercancel',()=>soltarStick());
   }
-  function mirar(e){
+  let mobAimUlt={x:0,y:0};
+  function mirar(e,nova){
     if(!running||!player)return;
     const tx=e.clientX,ty=e.clientY;
     mobAim.on=true;mobAim.desligado=false;
-    mobAim.ang=Math.atan2(ty-innerHeight/2,tx-innerWidth/2);
+    // toque novo aponta direto para onde o dedo encostou; arrastando, a mira
+    // gira proporcional ao deslocamento multiplicado pela sensibilidade
+    if(nova||!mobAimUlt){mobAim.ang=Math.atan2(ty-innerHeight/2,tx-innerWidth/2);mobAimUlt={x:tx,y:ty}}
+    else mobAim.ang+=(tx-mobAimUlt.x)*0.006*miraSens();
+    mobAimUlt={x:tx,y:ty};
     if(mk){mk.style.display='block';mk.style.left=tx+'px';mk.style.top=ty+'px'}
   }
   if(aim){
-    aim.addEventListener('pointerdown',e=>{e.preventDefault();aid=e.pointerId;try{aim.setPointerCapture(aid)}catch(_){}mirar(e)});
-    aim.addEventListener('pointermove',e=>{if(e.pointerId!==aid)return;e.preventDefault();mirar(e)});
-    aim.addEventListener('pointerup',e=>{if(e.pointerId===aid)aid=null});
-    aim.addEventListener('pointercancel',()=>{aid=null});
+    aim.addEventListener('pointerdown',e=>{e.preventDefault();aid=e.pointerId;try{aim.setPointerCapture(aid)}catch(_){}mirar(e,true)});
+    aim.addEventListener('pointermove',e=>{if(e.pointerId!==aid)return;e.preventDefault();mirar(e,false)});
+    aim.addEventListener('pointerup',e=>{if(e.pointerId===aid){aid=null;mobAimUlt=null}});
+    aim.addEventListener('pointercancel',()=>{aid=null;mobAimUlt=null});
   }
   if(fire){
     fire.addEventListener('pointerdown',e=>{e.preventDefault();MOUSE.down=true;fire.classList.add('ativo')});

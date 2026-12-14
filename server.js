@@ -10,7 +10,10 @@ const path = require('path');
 const PORT = process.env.PORT || 8080;
 const WORLD = { w: 2000, h: 1200 };
 const OBST = [[300,220,180,90],[1050,600,90,240],[1650,300,270,75],[600,1050,300,90],[1425,975,90,180],[225,780,90,180],[1875,750,210,90]];
-const WKEYS = ['pistola','rifle','smg','escopeta','escopeta2','sniper','m82','minigun'];
+// A tabela de armas é a mesma do cliente (armas.js): nome, cadência, pente,
+// reserva e alcance saem de lá para o servidor validar o que chega.
+const { TABELA_ARMAS } = require('./armas.js');
+const WKEYS = Object.keys(TABELA_ARMAS);
 const ITENS_LOADOUT = ['kit','parede','granada','flash','drone','municao'];
 
 // Limites por padrão iguais aos do cliente: servidor só saneia o que chega.
@@ -834,7 +837,10 @@ function processar(m, id) {
     broadcast({ t:'nade', id, tipo, x: Math.round(Number(m.x)), y: Math.round(Number(m.y)),
                 vx: +Number(m.vx || 0).toFixed(2), vy: +Number(m.vy || 0).toFixed(2) }, id);
   } else if (m.t === 'tiro') {
-    broadcast({ t:'tiro', id, x: m.x, y: m.y, ang: m.ang, arma: m.arma }, id);
+    // repassa só arma que existe na tabela, com a posição saneada
+    const arma = WKEYS.includes(m.arma) ? m.arma : j.est.arma;
+    if (!Number.isFinite(Number(m.x)) || !Number.isFinite(Number(m.y)) || !Number.isFinite(Number(m.ang))) return;
+    broadcast({ t:'tiro', id, x: Math.round(Number(m.x)), y: Math.round(Number(m.y)), ang: +Number(m.ang).toFixed(2), arma }, id);
   } else if (m.t === 'parede') {
     broadcast({ t:'parede', id, wid: m.wid, x: m.x, y: m.y, ang: m.ang }, id);
   } else if (m.t === 'paredeFim') {
