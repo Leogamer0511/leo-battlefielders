@@ -572,16 +572,18 @@ resize();onresize=resize;
 const WORLD={w:2000,h:1200};
 
 // Luz: hemisférica de preenchimento + sol que projeta sombra em todo o mapa.
-// A câmera de sombra foi ajustada numericamente ao retângulo do mundo (2000x1200, alturas até 110):
-// extensão 2332 unidades em 3072 px -> 0,76 unidade por texel (antes: 1200 de meia-largura
-// sem cobrir x>1200, ou seja o leste do mapa não tinha sombra).
+// A câmera de sombra é ajustada numericamente ao mundo (2000x1200, alturas até 110) projetando as
+// 8 pontas no espaço da luz: x -1166..1166, y -711..791, profundidade 774..2350. São 2332 unidades
+// em 3072 px -> 0,76 por texel (antes era uma caixa de ±1200 em volta da origem, que deixava o
+// leste do mapa sem sombra). Se o aparelho não suportar 3072, cai para maxTextureSize.
 const hemi=new THREE.HemisphereLight(0xc4d8ff,0x2b3324,0.75);scene.add(hemi);
 const sol=new THREE.DirectionalLight(0xfff0d6,2.35);
-sol.castShadow=true;sol.shadow.mapSize.set(3072,3072);
-sol.shadow.bias=-0.00035;sol.shadow.normalBias=0.8;
-sol.shadow.camera.left=-626;sol.shadow.camera.right=1707;
-sol.shadow.camera.top=80;sol.shadow.camera.bottom=-1422;
-sol.shadow.camera.near=700;sol.shadow.camera.far=2400;
+const SOMBRA_PX=Math.min(3072,renderer.capabilities.maxTextureSize);
+sol.castShadow=true;sol.shadow.mapSize.set(SOMBRA_PX,SOMBRA_PX);
+sol.shadow.bias=-0.00045;sol.shadow.normalBias=0.5;
+sol.shadow.camera.left=-1180;sol.shadow.camera.right=1180;
+sol.shadow.camera.top=800;sol.shadow.camera.bottom=-725;
+sol.shadow.camera.near=760;sol.shadow.camera.far=2370;
 sol.position.set(1605.5,1100.8,1590.8);
 sol.target.position.set(WORLD.w/2,0,WORLD.h/2);
 scene.add(sol);scene.add(sol.target);
@@ -771,10 +773,10 @@ function montarProps(mapa){
   for(let i=0;i<nRochas*4&&n<nRochas;i++){
     const x=70+g()*(WORLD.w-140),y=70+g()*(WORLD.h-140);
     if(colideObst(x,y,18))continue;
-    const s=2.2+g()*5.4;
-    d.position.set(x,s*0.28,y);
+    const s=2.2+g()*5.4,sy=s*(0.5+g()*0.5),sz=s*(0.75+g()*0.5),raio=Math.max(s,sy,sz);
+    d.position.set(x,raio*0.55,y);
     d.rotation.set(g()*3.14,g()*6.28,g()*3.14);
-    d.scale.set(s,s*(0.5+g()*0.5),s*(0.75+g()*0.5));
+    d.scale.set(s,sy,sz);
     d.updateMatrix();rochas.setMatrixAt(n++,d.matrix);
   }
   rochas.count=n;rochas.instanceMatrix.needsUpdate=true;scene.add(rochas);propsMeshes.push(rochas);
@@ -784,10 +786,10 @@ function montarProps(mapa){
   for(let i=0;i<nTufos*3&&n<nTufos;i++){
     const x=40+g()*(WORLD.w-80),y=40+g()*(WORLD.h-80);
     if(colideObst(x,y,5))continue;
-    const s=1.1+g()*1.5;
-    d.position.set(x,s*0.9,y);
+    const s=1.1+g()*1.5,sy=s*(1.6+g()*1.4);
+    d.position.set(x,sy*0.42,y);
     d.rotation.set((g()-0.5)*0.3,g()*6.28,(g()-0.5)*0.3);
-    d.scale.set(s,s*(1.6+g()*1.4),s);
+    d.scale.set(s,sy,s);
     d.updateMatrix();tufos.setMatrixAt(n++,d.matrix);
   }
   tufos.count=n;tufos.instanceMatrix.needsUpdate=true;scene.add(tufos);propsMeshes.push(tufos);
