@@ -1344,7 +1344,6 @@ QUAL.definido=PREFS.get('qualidade')||'auto';
 QUAL.nivel=QUAL.definido==='auto'?(MOB?NIVEL.nivel:'alto'):QUAL.definido;
 qualidadeAplicar();
 aplicarNivelAparelho(); // sombra e teto do nível, já com QUAL e o sol criados
-novidadesBuscar();novidadesAtualizarDot(); // lista de novidades + bolinha de não lidas
 
 // ===== AÇÕES (usadas pelo teclado e pelo HUD de toque) =====
 function trocarArma(i){if(!running||!player||!player.weapons[i])return false;player.wslot=i;flash('🔫 '+WEAPONS[player.weapons[i]].nome);return true}
@@ -5138,6 +5137,9 @@ function mobRenderInv(){
 
 zone={x:WORLD.w/2,y:WORLD.h/2,r:Math.max(WORLD.w,WORLD.h)*0.75,r0:Math.max(WORLD.w,WORLD.h)*0.75,timer:10*60,shrinking:false};
 aimPt.set(WORLD.w/2+100,16,WORLD.h/2);
+// Novidades DEPOIS de todas as declarações: chamar isto no meio do script lia `let NOVIDADES`
+// antes da inicialização (TDZ), o erro derrubava o resto do boot e o mundo ficava preto.
+novidadesBuscar();novidadesAtualizarDot();
 loop();
 </script>
 </body>
