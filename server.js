@@ -307,11 +307,25 @@ function carregarEstado() {
     if (r.ok) { bruto = r.obj; origem = 'estado.json.bak'; console.warn('[aviso] recuperado do backup ' + ARQ_BAK); }
     else console.error('[alerta] backup também ilegível: ' + r.erro);
   }
+  if (bruto) {
+    // diagnóstico antes de sanear: aponta o que estava errado em vez de corrigir calado
+    diagnosticos = verificarInvariantes(bruto.contas, bruto.nomes, bruto.sessoes);
+    if (diagnosticos.length) {
+      registrarErro('estado carregado com ' + diagnosticos.length + ' violação(ões) de invariante: ' +
+        diagnosticos.slice(0, 5).map(d => (d.conta || '?') + '/' + d.campo + ': ' + d.problema).join('; '));
+    }
+  }
   estado = normalizarEstado(bruto || estadoVazio());
   console.log('[conta] estado carregado (' + origem + '): ' +
     Object.keys(estado.contas).length + ' contas, ' + Object.keys(estado.sessoes).length + ' sessões');
   // primeiro boot: o arquivo nasce já com o esqueleto (§12)
   if (origem === 'novo' || origem === 'estado.json.bak') salvarEstado();
+  if (origem !== 'novo') {
+    try { ultimoFlush = fs.statSync(ARQ_ESTADO).mtimeMs; } catch (e) { ultimoFlush = agoraMs(); }
+    backupAgora('abertura do servidor');
+  }
+  // o boot saneia o que carregou: se havia violação, o arquivo é regravado já limpo
+  if (diagnosticos.length) salvarEstado();
 }
 
 function agendarSalvar() {
@@ -333,6 +347,7 @@ function salvarEstado() {
     fs.writeFileSync(ARQ_TMP, json);
     fs.renameSync(ARQ_TMP, ARQ_ESTADO);
     sujo = false;
+    ultimoFlush = agoraMs();
     return true;
   } catch (e) {
     console.error('[erro] falha ao salvar ' + ARQ_ESTADO + ': ' + e.message);
@@ -508,6 +523,7 @@ function creditarAbate(matador, vitima) {
   agendarSalvar();
   matador.abatesCreditados = (matador.abatesCreditados || 0) + 1;
   if (ganho > 0) console.log('[econ] ' + conta.id + ' abate de ' + vitima.nick + ' +' + ganho + ' 🪙 (total ' + conta.moedas + ')');
+  auditar('abate', conta, { vitima: vitima.nick, valor: ganho, moedas: conta.moedas, rp, motivo: tetado ? 'teto horário atingido' : 'abate online' });
   return { moedas: conta.moedas, passe: conta.passPts, ganho, rp, tetado, valor };
 }
 
@@ -526,6 +542,7 @@ function fecharPartida(j) {
   if (j.ranked && conta.migracao.rankedElegivel !== false && mortes >= CREDITO.mortesPenalidade && abates === 0) {
     conta.rk = limitar(conta.rk - CREDITO.rpPenalidade, 0, 100000, 0);
   }
+  auditar('partida_online', conta, { duracao, mortes, abates, valor: 0, motivo: 'saída da partida' });
   agendarSalvar();
 }
 
@@ -592,6 +609,7 @@ function creditarSolo(conta, m) {
   const passe = 1 + abates;
   conta.passPts = limitar(conta.passPts + passe, 0, 1000000, 0);
   agendarSalvar();
+  auditar('partida_solo', conta, { abates, venceu, valor: premio, bruto, motivo: premio < bruto ? 'teto diário do solo' : 'solo' });
   return {
     premio: { tipo: 'solo', moedas: premio, passe, bruto, tetoHoje: CREDITO.solo.tetoDia,
               restanteHoje: Math.max(0, CREDITO.solo.tetoDia - ab.moedasSoloDia),
@@ -599,6 +617,174 @@ function creditarSolo(conta, m) {
   };
 }
 
+
+// ===== AUDITORIA, DIAGNÓSTICO E BACKUP (F3) =====
+// Auditoria append-only: uma linha JSON por evento que mexe com economia ou progressão.
+const ARQ_AUDITORIA = path.join(DADOS, 'auditoria.log');
+const ARQ_ERROS = path.join(DADOS, 'erros.log');
+const DIR_BACKUPS = path.join(DADOS, 'backups');
+const TETO_AUDITORIA = 4 * 1024 * 1024;
+const MAX_BACKUPS = 10;
+const INTERVALO_BACKUP = 15 * 60 * 1000;
+
+const errosRecentes = [];
+let ultimoFlush = null;
+let ultimoBackup = null;
+let diagnosticos = [];
+
+function registrarErro(msg) {
+  const e = { t: agoraMs(), msg: String(msg).slice(0, 300) };
+  errosRecentes.push(e);
+  while (errosRecentes.length > 20) errosRecentes.shift();
+  try { fs.appendFileSync(ARQ_ERROS, JSON.stringify(e) + '\n'); } catch (x) {}
+  console.error('[erro] ' + e.msg);
+}
+
+// `conta` pode ser o objeto da conta ou só o id
+function auditar(tipo, conta, extra) {
+  const id = conta && typeof conta === 'object' ? conta.id : conta;
+  const nick = conta && typeof conta === 'object' ? conta.nick : undefined;
+  const linha = Object.assign({ t: agoraMs(), tipo, conta: id || null }, nick ? { nick } : {}, extra || {});
+  try {
+    fs.mkdirSync(DADOS, { recursive: true });
+    if (fs.existsSync(ARQ_AUDITORIA) && fs.statSync(ARQ_AUDITORIA).size > TETO_AUDITORIA) {
+      try { fs.renameSync(ARQ_AUDITORIA, ARQ_AUDITORIA + '.1'); } catch (e) {}
+    }
+    fs.appendFileSync(ARQ_AUDITORIA, JSON.stringify(linha) + '\n');
+  } catch (e) {
+    registrarErro('não consegui escrever a auditoria: ' + e.message);
+  }
+}
+
+function tamanho(arq) {
+  try { return fs.statSync(arq).size; } catch (e) { return 0; }
+}
+
+// ----- invariantes (§5.4): só aponta o problema, nunca corrige sozinho -----
+
+function verificarInvariantes(contas, nomes, sessoes) {
+  const achados = [];
+  const marcar = (conta, campo, problema, valor) => achados.push({
+    conta: conta && conta.id ? conta.id : null, nick: conta && conta.nick ? conta.nick : null, campo, problema, valor
+  });
+  const vistos = new Map();
+  for (const [id, c] of Object.entries(contas || {})) {
+    if (!c || typeof c !== 'object') { achados.push({ conta: id, campo: 'conta', problema: 'registro inválido' }); continue; }
+    if (typeof c.moedas !== 'number' || !Number.isFinite(c.moedas)) marcar(c, 'moedas', 'não é número', c.moedas);
+    else if (c.moedas < 0) marcar(c, 'moedas', 'saldo negativo', c.moedas);
+    else if (c.moedas > TETO_MOEDAS) marcar(c, 'moedas', 'acima do teto', c.moedas);
+    if (c.seq !== undefined && (!Number.isInteger(c.seq) || c.seq < 0)) marcar(c, 'seq', 'seq inválido', c.seq);
+    if (!Array.isArray(c.skins)) marcar(c, 'skins', 'não é lista', c.skins);
+    else {
+      for (const s of c.skins) if (!CONTEUDO.skins.some(x => x.nome === s)) marcar(c, 'skins', 'skin fora do catálogo', s);
+      if (c.skin && !c.skins.includes(c.skin)) marcar(c, 'skin', 'equipada sem possuir', c.skin);
+    }
+    if (c.loadout && typeof c.loadout === 'object') {
+      for (const [k, v] of Object.entries(c.loadout)) {
+        if (!ITENS_LOADOUT.includes(k)) marcar(c, 'loadout', 'item fora do catálogo', k);
+        else if (!Number.isInteger(v) || v < 0 || v > TETO_LOADOUT) marcar(c, 'loadout.' + k, 'quantidade fora do limite', v);
+      }
+    } else marcar(c, 'loadout', 'não é objeto', c.loadout);
+    const st = c.stats || {};
+    if (!Number.isInteger(st.p) || st.p < 0) marcar(c, 'stats.p', 'partidas inválidas', st.p);
+    if (!Number.isInteger(st.a) || st.a < 0) marcar(c, 'stats.a', 'abates inválidos', st.a);
+    if (Number(st.v) > Number(st.p)) marcar(c, 'stats.v', 'vitórias acima das partidas', { v: st.v, p: st.p });
+    if (Number(c.passPts) < 0) marcar(c, 'passPts', 'pontos negativos', c.passPts);
+    if (Number(c.rk) < 0 || Number(c.rk) > 100000) marcar(c, 'rk', 'RP fora do intervalo', c.rk);
+    if (c.nickNorm) {
+      if (vistos.has(c.nickNorm)) marcar(c, 'nickNorm', 'nick duplicado', { com: vistos.get(c.nickNorm) });
+      else vistos.set(c.nickNorm, id);
+      if (nomes && nomes[c.nickNorm] && nomes[c.nickNorm] !== id) marcar(c, 'nomes', 'índice de nick aponta para outra conta', nomes[c.nickNorm]);
+    } else marcar(c, 'nickNorm', 'sem nick normalizado');
+  }
+  for (const [norm, id] of Object.entries(nomes || {})) {
+    if (!contas || !contas[id]) achados.push({ conta: id, campo: 'nomes', problema: 'índice aponta para conta inexistente', valor: norm });
+  }
+  for (const [hash, s] of Object.entries(sessoes || {})) {
+    if (!contas || !contas[s.id]) achados.push({ conta: s.id, campo: 'sessoes', problema: 'sessão de conta inexistente', valor: hash.slice(0, 8) + '…' });
+    else if (Number(s.visto) > agoraMs() + 60000) achados.push({ conta: s.id, campo: 'sessoes', problema: 'sessão com data no futuro', valor: s.visto });
+  }
+  return achados;
+}
+
+function diagnosticarAgora() {
+  const achados = verificarInvariantes(estado.contas, estado.nomes, estado.sessoes);
+  return {
+    ok: achados.length === 0,
+    verificadasEm: agoraMs(),
+    contas: Object.keys(estado.contas).length,
+    sessoes: Object.keys(estado.sessoes).length,
+    violacoes: achados.slice(0, 200),
+    totalViolacoes: achados.length
+  };
+}
+
+// ----- backups rotativos -----
+
+function rotacionarBackups() {
+  let arqs = [];
+  try { arqs = fs.readdirSync(DIR_BACKUPS).filter(f => /^estado-.*\.json$/.test(f)).sort(); }
+  catch (e) { return; }
+  while (arqs.length > MAX_BACKUPS) {
+    const velho = arqs.shift();
+    try { fs.unlinkSync(path.join(DIR_BACKUPS, velho)); } catch (e) {}
+  }
+}
+
+function backupAgora(motivo) {
+  try {
+    fs.mkdirSync(DIR_BACKUPS, { recursive: true });
+    if (!fs.existsSync(ARQ_ESTADO)) salvarEstado();
+    if (!fs.existsSync(ARQ_ESTADO)) return null;
+    const carimbo = new Date(agoraMs()).toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const destino = path.join(DIR_BACKUPS, 'estado-' + carimbo + '.json');
+    fs.copyFileSync(ARQ_ESTADO, destino);
+    rotacionarBackups();
+    ultimoBackup = { quando: agoraMs(), arquivo: destino, motivo: motivo || 'manual' };
+    console.log('[backup] ' + destino + ' (' + motivo + ')');
+    return destino;
+  } catch (e) {
+    registrarErro('backup falhou: ' + e.message);
+    return null;
+  }
+}
+
+function listarBackups() {
+  try {
+    return fs.readdirSync(DIR_BACKUPS)
+      .filter(f => /^estado-.*\.json$/.test(f))
+      .sort()
+      .map(f => ({ arquivo: f, bytes: tamanho(path.join(DIR_BACKUPS, f)) }));
+  } catch (e) { return []; }
+}
+
+// ----- sinal de vida -----
+
+function saudeServidor() {
+  return {
+    ok: true,
+    versao: VERSAO_ESTADO,
+    contas: Object.keys(estado.contas).length,
+    sessoes: Object.keys(estado.sessoes).length,
+    online: jogadores.size,
+    tempo: Math.round((agoraMs() - inicioServidor) / 1000),
+    arquivo: { bytes: tamanho(ARQ_ESTADO), gravadoEm: ultimoFlush },
+    auditoria: { bytes: tamanho(ARQ_AUDITORIA), linhas: contarLinhas(ARQ_AUDITORIA) },
+    backups: listarBackups().length,
+    ultimoBackup,
+    errosRecentes: errosRecentes.slice(-5),
+    violacoes: diagnosticos.length
+  };
+}
+
+function contarLinhas(arq) {
+  try {
+    const txt = fs.readFileSync(arq, 'utf8');
+    let n = 0;
+    for (let i = 0; i < txt.length; i++) if (txt.charCodeAt(i) === 10) n++;
+    return n;
+  } catch (e) { return 0; }
+}
 
 // ----- perfil e respostas -----
 
@@ -733,6 +919,7 @@ function processarConta(m, ctx, sock) {
       ctx.conta = conta.id;
       ctx.hashSessao = sha256(token);
       console.log('[conta] criada ' + conta.id + ' (' + conta.nick + ')');
+      auditar('conta_criada', conta, { ip: ctx.ip });
       return contaOk(sock, conta, token);
     }
 
@@ -756,12 +943,14 @@ function processarConta(m, ctx, sock) {
         registrarFalha(falhasIp, ctx.ip, LIMITE_LOGIN_IP.janela);
         registrarFalha(falhasNick, norm, LIMITE_LOGIN_NICK.janela);
         console.log('[conta] login recusado para "' + nick + '" de ' + ctx.ip);
+        auditar('login_falhou', null, { nick, ip: ctx.ip });
         return erro(sock, 'CREDENCIAIS');
       }
       const token = criarSessao(conta, ctx.ip);
       ctx.conta = conta.id;
       ctx.hashSessao = sha256(token);
       console.log('[conta] ' + conta.nick + ' entrou de ' + ctx.ip);
+      auditar('login', conta, { ip: ctx.ip });
       return contaOk(sock, conta, token);
     }
 
@@ -803,12 +992,14 @@ function processarConta(m, ctx, sock) {
         c.skin = skin.nome;
         agendarSalvar();
         console.log('[econ] ' + c.id + ' comprou ' + skin.nome + ' ' + (c.moedas + skin.preco) + '→' + c.moedas);
+        auditar('compra_skin', c, { item: skin.nome, valor: -skin.preco, moedas: c.moedas, motivo: 'loja' });
         enviar(sock, Object.assign({ t: 'perfil' }, perfilDe(c)));
         return true;
       }
       if (m.acao === 'equipar') {
         if (!c.skins.includes(skin.nome)) return erro(sock, 'ITEM_DESCONHECIDO');
         c.skin = skin.nome;
+        auditar('equipar_skin', c, { item: skin.nome, motivo: 'loja' });
         agendarSalvar();
         enviar(sock, Object.assign({ t: 'perfil' }, perfilDe(c)));
         return true;
@@ -830,6 +1021,7 @@ function processarConta(m, ctx, sock) {
       c.loadout[item.item] = tem + 1;
       agendarSalvar();
       console.log('[econ] ' + c.id + ' comprou loadout ' + item.item + ' (' + tem + '→' + (tem + 1) + ')');
+      auditar('compra_loadout', c, { item: item.item, valor: -item.preco, quantidade: tem + 1, moedas: c.moedas });
       enviar(sock, Object.assign({ t: 'perfil' }, perfilDe(c)));
       return true;
     }
@@ -842,6 +1034,7 @@ function processarConta(m, ctx, sock) {
       const v = validarVisual(m.campo, m.valor);
       if (!v.ok) return erro(sock, 'ITEM_DESCONHECIDO', 'valor fora do catálogo');
       c.visual[m.campo] = v.valor;
+      auditar('visual', c, { campo: m.campo, valor: m.campo === 'foto' ? (v.valor ? String(v.valor).length + ' bytes' : null) : v.valor });
       agendarSalvar();
       enviar(sock, Object.assign({ t: 'perfil' }, perfilDe(c)));
       return true;
@@ -857,6 +1050,7 @@ function processarConta(m, ctx, sock) {
       if (c.passPts < tier.pts) return erro(sock, 'PASSE_BLOQUEADO', 'precisa de ' + tier.pts + ' pontos');
       if (tier.tipo === 'roupa') c.visual.cores = { c1: tier.c1, c2: tier.c2 };
       else c.wskin = c.wskin === tier.cor ? null : tier.cor;
+      auditar('passe_equipar', c, { tier: tier.tier, item: tier.nome });
       agendarSalvar();
       enviar(sock, Object.assign({ t: 'perfil' }, perfilDe(c)));
       return true;
@@ -881,6 +1075,7 @@ function processarConta(m, ctx, sock) {
       aplicarMigracao(c, m.dados);
       agendarSalvar();
       console.log('[conta] ' + c.id + ' importou progresso local (' + c.moedas + ' moedas, rk zerado)');
+      auditar('migracao', c, { valor: c.moedas, stats: c.stats, passPts: c.passPts, motivo: 'progresso local' });
       enviar(sock, Object.assign({ t: 'perfil' }, perfilDe(c)));
       return true;
     }
@@ -1085,10 +1280,16 @@ function processar(m, id) {
 
 const inicioServidor = agoraMs();
 const server = http.createServer((req, res) => {
-  if (req.method === 'GET' && req.url.split('?')[0] === '/api/saude') {
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-    res.end(JSON.stringify({ ok: true, versao: VERSAO_ESTADO, contas: Object.keys(estado.contas).length,
-                             online: jogadores.size, tempo: Math.round((agoraMs() - inicioServidor) / 1000) }));
+  const rota = req.url.split('?')[0];
+  const json = (obj, codigo) => {
+    res.writeHead(codigo || 200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+    res.end(JSON.stringify(obj));
+  };
+  if (req.method === 'GET' && rota === '/api/saude') { json(saudeServidor()); return; }
+  if (req.method === 'GET' && rota === '/api/diagnostico') { json(diagnosticarAgora()); return; }
+  if (req.method === 'GET' && rota === '/api/backup') {
+    const criado = backupAgora('pedido manual');
+    json({ ok: !!criado, arquivo: criado, backups: listarBackups() }, criado ? 200 : 500);
     return;
   }
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1156,11 +1357,22 @@ setInterval(() => {
 // flush periódico de segurança: se nada mudou, não grava
 setInterval(() => { if (sujo) salvarEstado(); }, 60000);
 
+// backup rotativo: um na abertura e outro a cada 15 min (mantém os 10 mais novos)
+const relogioBackup = setInterval(() => {
+  if (!ultimoBackup || agoraMs() - Number(ultimoBackup.quando || 0) > INTERVALO_BACKUP) backupAgora('automático');
+}, INTERVALO_BACKUP);
+if (relogioBackup.unref) relogioBackup.unref();
+
 function encerrarSalvando() {
   salvarAgora();
   console.log('💾 dados salvos em ' + ARQ_ESTADO);
   process.exit(0);
 }
+process.on('uncaughtException', (e) => {
+  registrarErro('exceção não tratada: ' + (e && e.stack ? e.stack.split('\n')[0] : e));
+  salvarAgora();
+  process.exit(1);
+});
 process.on('SIGINT', encerrarSalvando);
 process.on('SIGTERM', encerrarSalvando);
 process.on('exit', () => { if (timerSalvar) { clearTimeout(timerSalvar); timerSalvar = null; salvarEstado(); } });
