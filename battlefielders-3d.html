@@ -1391,7 +1391,7 @@ function criarBraco(ox,oy,oz,mx,my,mz,paraFora,matCorpo){
   maoM.position.copy(mao);grp.add(maoM);
   return grp;
 }
-function criarMesh(cor,corCalca,wcor,genero='m',cabeloId='curto',roupaId='padrao',oculosId='nenhum',boneId='nenhum',mochilaId='nenhuma'){
+function criarMesh(cor,corCalca,wcor,genero='m',cabeloId='curto',roupaId='padrao',oculosId='nenhum',boneId='nenhum',mochilaId='nenhuma',vitrine=false){
   const g=new THREE.Group();
   const isFem=genero==='f';
   const roupa=ROUPAS.find(r=>r.id===roupaId)||ROUPAS[0];
@@ -1457,6 +1457,7 @@ function criarMesh(cor,corCalca,wcor,genero='m',cabeloId='curto',roupaId='padrao
   const cabecaG=new THREE.Group();
   cabecaG.scale.setScalar(0.8);
   cabecaG.position.y=37.0-34*0.8;
+  if(vitrine)cabecaG.rotation.y=-0.3;
   g.add(cabecaG);
 
   const cabeca=new THREE.Mesh(new THREE.SphereGeometry(5.1,20,16),MAT_CHAR.pele);
@@ -1592,22 +1593,34 @@ function criarMesh(cor,corCalca,wcor,genero='m',cabeloId='curto',roupaId='padrao
     }
   }
 
-  // Braços: dois segmentos com cotovelo, começando no ombro e terminando na mão que segura a arma
-  const a1=criarBraco(0,OMBRO_Y-0.7,OM_MEIA+0.5,6.6,25.3,0.8,1,matCorpo);
-  const a2=criarBraco(0,OMBRO_Y-0.7,-(OM_MEIA+0.5),12.2,25.9,-0.4,-1,matCorpo);
-  g.add(a1);g.add(a2);
-  g.userData.a1=a1;g.userData.a2=a2;
-  g.userData.q1=a1.quaternion.clone();g.userData.q2=a2.quaternion.clone();
-
-  // Arma
+  // Arma (antes dos braços: na vitrine as mãos são posicionadas a partir da arma)
   const arma=new THREE.Group();
   const cArma=new THREE.Mesh(new THREE.BoxGeometry(15,3,2.6),matPreto);cArma.position.x=8;arma.add(cArma);
   const cano=new THREE.Mesh(new THREE.CylinderGeometry(0.85,0.85,11,10),MAT_CHAR.metal);cano.rotation.z=Math.PI/2;cano.position.x=18;arma.add(cano);
   const coronha=new THREE.Mesh(new THREE.BoxGeometry(5.5,3.2,2.3),matPreto);coronha.position.set(-2,-0.6,0);coronha.rotation.z=0.15;arma.add(coronha);
   const pente=new THREE.Mesh(new THREE.BoxGeometry(2.4,5,2),matPreto);pente.position.set(4.8,-2.8,0);arma.add(pente);
   const miraArma=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.6,1),MAT_CHAR.metal);miraArma.position.set(12,2.2,0);arma.add(miraArma);
-  arma.position.set(8.2,26.4,0);g.add(arma);
+  if(vitrine){
+    // pose de apresentação: fuzil atravessado no peito, cano subindo e indo embora da linha do rosto
+    arma.position.set(5.6,22.5,-1.8);arma.rotation.set(0,-0.95,0.6);
+    arma.updateMatrix();
+  }else arma.position.set(8.2,26.4,0);
+  g.add(arma);
   g.userData.arma=arma;
+
+  // Braços: dois segmentos com cotovelo, do ombro até a mão que segura a arma
+  let maoEsq=[12.2,25.9,-0.4],maoDir=[6.6,25.3,0.8];
+  if(vitrine){
+    const pTelha=new THREE.Vector3(9.5,-1.3,0).applyMatrix4(arma.matrix);   // telha / guarda-mão
+    const pEmpunhadura=new THREE.Vector3(0.6,-1.3,0).applyMatrix4(arma.matrix); // empunhadura do gatilho
+    maoEsq=[pTelha.x,pTelha.y,pTelha.z];
+    maoDir=[pEmpunhadura.x,pEmpunhadura.y,pEmpunhadura.z];
+  }
+  const a1=criarBraco(0,OMBRO_Y-0.7,OM_MEIA+0.5,maoEsq[0],maoEsq[1],maoEsq[2],1,matCorpo);
+  const a2=criarBraco(0,OMBRO_Y-0.7,-(OM_MEIA+0.5),maoDir[0],maoDir[1],maoDir[2],-1,matCorpo);
+  g.add(a1);g.add(a2);
+  g.userData.a1=a1;g.userData.a2=a2;
+  g.userData.q1=a1.quaternion.clone();g.userData.q2=a2.quaternion.clone();
 
   // Barra de vida
   const cbar=document.createElement('canvas');cbar.width=64;cbar.height=12;
@@ -2786,8 +2799,8 @@ function criarPreviewMembro(nick){
   const h=parseInt(hashSenha('grupo:'+nick),16);
   const tops=[0x4cc9f0,0xff5b68,0xb366ff,0x7dff5b,0xffd23f,0x3ddc63];
   const pants=[0x23262e,0x3d4960,0x6d3c31,0x283b31];
-  const mesh=criarMesh(tops[h%tops.length],pants[(h>>>3)%pants.length],null,h%2?'f':'m','curto','padrao','nenhum','nenhum','nenhuma');
-  mesh.scale.set(.05,.05,.05);mesh.position.y=.07;scene.add(mesh);
+  const mesh=criarMesh(tops[h%tops.length],pants[(h>>>3)%pants.length],null,h%2?'f':'m','curto','padrao','nenhum','nenhum','nenhuma',true);
+  mesh.scale.set(.05,.05,.05);mesh.position.y=.07;mesh.rotation.y=-Math.PI/2+0.3;scene.add(mesh);
   return {nick,card,renderer,scene,camera,mesh,phase:previewsLobby.length*.9};
 }
 function adicionarMembroGrupo(nick){
@@ -3128,9 +3141,10 @@ function montarCharPrev(){
   if(!prevScene)return;
   if(prevChar)prevScene.remove(prevChar);
   const cp=coresPrevJogador();
-  prevChar=criarMesh(parseInt(cp.c1.slice(1),16),parseInt(cp.c2.slice(1),16),wskinHex(),generoAtual(),cabeloAtual(),roupaAtual(),oculosAtual(),boneAtual(),mochilaAtual());
+  prevChar=criarMesh(parseInt(cp.c1.slice(1),16),parseInt(cp.c2.slice(1),16),wskinHex(),generoAtual(),cabeloAtual(),roupaAtual(),oculosAtual(),boneAtual(),mochilaAtual(),true);
   prevChar.scale.set(0.05,0.05,0.05);
   prevChar.position.y=0.07;
+  prevChar.rotation.y=-Math.PI/2+0.3;
   prevScene.add(prevChar);
 }
 function desenharPrev(){
