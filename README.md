@@ -198,6 +198,26 @@ Quem tem conta no servidor passa a ganhar moeda **jogando**, e quem decide é o 
 - **Nada duplica:** o abate só credita na primeira morte de cada vida (e o par tem janela/decaimento), e o relato do solo usa o `seq` da conta — reenviar o mesmo `seq` devolve `SEQ_ANTIGO` sem creditar, e um relato em sequência devolve `PARTIDA_RECENTE`.
 - **Join transacional:** o loadout (itens e caixas de munição) só é debitado da conta quando o cliente confirma que recebeu o `bemvindo`. Se a conexão cair antes disso, os itens continuam com o jogador.
 
+### Operação: auditoria, diagnóstico e backup (F3)
+
+O servidor passou a ser auditável sem abrir o código.
+
+- **Auditoria** (`dados/auditoria.log`): uma linha JSON por evento que mexe com economia ou progressão — `conta_criada`, `login`, `login_falhou`, `migracao`, `compra_skin`, `equipar_skin`, `compra_loadout`, `visual`, `passe_equipar`, `abate`, `partida_solo`, `partida_online`. Cada linha tem `t` (ms), `tipo`, `conta`, `nick`, `valor` (moedas que entraram/saíram) e `motivo` — o suficiente para responder "de onde vieram essas 5.000 🪙". É append-only e roda para `auditoria.log.1` ao passar de 4 MB. Senha e token nunca são gravados.
+- **Erros** (`dados/erros.log`): o que quebrar — exceção não tratada, arquivo ilegível, violação de invariante no boot — fica registrado em disco e sobrevive ao restart. As últimas 5 mensagens aparecem em `/api/saude`.
+- **Diagnóstico** (`GET /api/diagnostico`): verifica as invariantes de §5.4 — saldo não negativo e dentro do teto, `seq` válido, skins do catálogo e equipada possuída, loadout dentro do limite, `stats.v ≤ stats.p`, índice de nicks coerente, sessões apontando para contas existentes. **Aponta, não corrige**: o boot lista o que veio errado (e regrava o estado já saneado), e a rota mostra o retrato do momento. Nick duplicado é apontado e fica como está — o servidor não renomeia ninguém.
+- **Backups** (`dados/backups/`): um na abertura do servidor e outro a cada 15 min, mantendo os **10 mais recentes** (`estado-AAAA-MM-DDTHH-MM-SS.json`). `GET /api/backup` cria um na hora.
+- **Restauração** — sempre com o servidor parado:
+
+```bash
+node ferramentas/restaurar-backup.js                     # lista o estado atual e os backups (contas e 🪙 de cada um)
+node ferramentas/restaurar-backup.js --ultimo            # restaura o backup mais novo
+node ferramentas/restaurar-backup.js estado-2026-12-14T17-30-00.json
+```
+
+O script valida o backup antes de aplicar, guarda o `estado.json` atual como `estado.json.antes-de-restaurar-<timestamp>` (nada é apagado) e recusa arquivo ilegível.
+
+- **Sinal de vida** (`GET /api/saude`): `contas`, `sessoes`, `online`, `tempo` (uptime), `arquivo` (bytes e hora do último flush), `auditoria` (bytes e linhas), `backups`, `ultimoBackup`, `errosRecentes` e `violacoes` encontradas no boot.
+
 > **Segurança em rede:** a conta fala `ws://` (texto puro). Isso serve para `localhost`, `file://` e rede local confiável. Em rede aberta ou hospedagem pública use **`wss://`** atrás de um proxy com TLS — a partir de uma página `https://` o navegador bloqueia `ws://` (conteúdo misto) e senha/token viajariam à vista. TLS está fora do escopo desta fase (spec §12).
 
 Com conta logada, o `join` da partida online vai com a sessão: o servidor manda o inventário montado do loadout (e as caixas de munição viram pente + reserva no cliente, pela tabela `WEAPONS` de `armas.js`). Sem conta, o online continua como visitante — nick livre, sem progresso — exatamente como antes.
