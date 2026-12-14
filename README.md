@@ -187,6 +187,8 @@ O `server.js` guarda contas de jogador num arquivo, sem nenhuma dependência nov
 5. Na primeira entrada com conta, se houver progresso local daquele nick, aparece um cartão **📦 Progresso local encontrado** com **Importar** e **Começar do zero**. A importação vale **uma vez** por conta: teto de 50.000 🪙, cosméticos do catálogo, **RP zerado** e o ranqueado só volta depois de partidas online.
 6. Nick com acento, espaço ou caractere fora de `A-Z a-z 0-9 _ . -` é recusado com a dica na própria tela.
 
+> **Segurança em rede:** a conta fala `ws://` (texto puro). Isso serve para `localhost`, `file://` e rede local confiável. Em rede aberta ou hospedagem pública use **`wss://`** atrás de um proxy com TLS — a partir de uma página `https://` o navegador bloqueia `ws://` (conteúdo misto) e senha/token viajariam à vista. TLS está fora do escopo desta fase (spec §12).
+
 Com conta logada, o `join` da partida online vai com a sessão: o servidor manda o inventário montado do loadout (e as caixas de munição viram pente + reserva no cliente, pela tabela `WEAPONS` de `armas.js`). Sem conta, o online continua como visitante — nick livre, sem progresso — exatamente como antes.
 
 ```bash
