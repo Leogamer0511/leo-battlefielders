@@ -796,7 +796,7 @@ function processarJoin(m, sock, ctx) {
   jogadores.set(id, {
     ws: sock, nick, lo, conta: conta ? conta.id : null, invAplicado: inv,
     est: { x: p.x, y: p.y, ang: 0, hp: 100, ag: inteiro(m.ag, 1), arma: armas[0],
-           armas, slot: 0, inv }
+           armas, slot: 0, inv, abates: 0, mortes: 0 }
   });
   const eu = jogadores.get(id);
   broadcast({ t:'entrou', id, nick: eu.nick, x: p.x, y: p.y, hp: 100, ag: eu.est.ag,
@@ -856,8 +856,15 @@ function processar(m, id) {
       }, 30000);
     }
   } else if (m.t === 'morri') {
-    const nickA = (m.assassino != null && jogadores.has(m.assassino)) ? jogadores.get(m.assassino).nick : null;
-    broadcast({ t:'morri', id, nick: j.nick, nickA });
+    const matador = (m.assassino != null && jogadores.has(Number(m.assassino))) ? jogadores.get(Number(m.assassino)) : null;
+    const nickA = matador ? matador.nick : null;
+    // placar: o servidor é a autoridade dos abates/mortes no online
+    if (matador && matador !== j) matador.est.abates = (matador.est.abates || 0) + 1;
+    j.est.mortes = (j.est.mortes || 0) + 1;
+    j.est.hp = 0;
+    // a arma da morte vai junto para o kill feed; cliente antigo ignora o campo
+    const armaMorte = WKEYS.includes(m.arma) ? m.arma : null;
+    broadcast({ t:'morri', id, nick: j.nick, nickA, arma: armaMorte, hs: !!m.hs });
     setTimeout(() => {
       if (!jogadores.has(id)) return;
       const p = spawnLivre();
@@ -953,7 +960,18 @@ process.on('exit', () => { if (timerSalvar) { clearTimeout(timerSalvar); timerSa
 module.exports = { CONTEUDO, normalizarNick, sanearConta };
 
 if (require.main === module) {
-  server.listen(PORT, () => {
+  // placar da partida: 2x por segundo, para quem quiser desenhar (o cliente novo
+// usa no Tab; o antigo ignora mensagem desconhecida)
+setInterval(() => {
+  if (jogadores.size === 0) return;
+  const lista = [...jogadores].map(([id, j]) => ({
+    id, nick: j.nick, a: j.est.abates || 0, d: j.est.mortes || 0,
+    hp: Math.max(0, Math.round(Number(j.est.hp) || 0)), vivo: (Number(j.est.hp) || 0) > 0
+  }));
+  broadcast({ t:'placar', lista });
+}, 2000);
+
+server.listen(PORT, () => {
     console.log('🎮 Battlefielders — servidor online na porta ' + PORT);
     console.log('   Amigos entram pelo lobby: 🌐 JOGAR ONLINE > ws://SEU_IP:' + PORT);
     console.log('   Contas em ' + ARQ_ESTADO + ' — saúde em http://localhost:' + PORT + '/api/saude');

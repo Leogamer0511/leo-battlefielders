@@ -43,6 +43,9 @@ Extraia o zip e execute `Battlefielders-2D.exe` (ou `Battlefielders-3D.exe`).
 | `T` | Habilidade do personagem (muda com a skin) |
 | `P` | Configurações: volume, sensibilidade da mira e gráficos |
 | `Ctrl` (segure) ou `C` | Agachar (mais precisão, mais lento, alvo menor) |
+| `Tab` (segure) | Placar da partida: abates, mortes e vida de cada jogador |
+
+Essas teclas são **remapeáveis** (veja [Remapear as teclas](#️-remapear-as-teclas)); a tabela do **❔ COMO JOGAR** dentro do jogo sempre mostra as teclas atuais.
 
 **Mira com mouse travado:** no desktop, ao clicar durante a partida o ponteiro fica travado (pointer lock) e a mira anda pelos movimentos do mouse — é o que dá sentido ao slider de **sensibilidade**. `Esc` solta o ponteiro e volta a mirar pela posição do cursor.
 
@@ -66,6 +69,18 @@ O botão **⚙️ CONFIG** do lobby (ou `P` durante a partida) abre a tela de co
 - **Volume geral** e **volume dos efeitos**: sliders separados, com efeito imediato (o geral é o master, o de efeitos controla tiros, passos e explosões).
 - **Sensibilidade da mira**: 0,2x a 3x; vale para o mouse travado e para o arraste de mira no toque.
 - **Qualidade gráfica**: presets **Baixo / Médio / Alto** e **Automático**. O automático mede o FPS de verdade (1 amostra por segundo) e desce um nível depois de 2 segundos abaixo de 45 fps, sobe depois de 3 segundos acima de 56 fps e **não troca de novo por 6 s** (histerese + cooldown, para não ficar oscilando). A 3D mexe na resolução de render (`pixelRatio`) e as duas versões mexem no orçamento de efeitos e na taxa do minimapa.
+
+## 🖥️ HUD de partida
+
+- **Kill feed**: quem matou quem, com o ícone da arma (🎯 sniper/M82, 💥 escopeta, 🌀 minigun, 🔫 o resto), 🎯 marcando headshot e ☠️ quando a morte foi da zona. Suas mortes ficam com a borda dourada; as 5 últimas entram e cada linha some sozinha em 6 s. No online a arma vem do servidor (o cliente avisa com qual arma estava quando morreu).
+- **Placar no `Tab`**: lista ordenada por abates com abates, mortes e vida, e o seu nome em destaque. No solo sai dos próprios jogadores da partida; **no online vem do servidor** (ele conta abate para o matador e morte para a vítima e publica o placar 2×/s).
+- **Minimapa**: posição e **direção da mira** do próprio jogador (seta dourada), aliados em verde, oponentes em vermelho (no online inimigo só aparece perto ou durante o drone), zona segura, paredes e loot relevante (arma dourada, armadura azul). Para não pesar no celular, o mapa é desenhado num canvas escondido na cadência do preset de qualidade (`Baixo` 130 ms / `Médio` 70 ms / `Alto` 33 ms) e só copiado para a tela a cada quadro — a seta e o aro da zona continuam sendo desenhados sempre.
+
+## ⌨️ Remapear as teclas
+
+**⚙️ CONFIG → Teclas** lista as 15 ações principais (mover, kit, parede, habilidade, recarregar, granada, flash, drone, pular, agachar, chat e placar). Clique na tecla, **pressione a nova** e pronto — conflito com outra ação é barrado com aviso, e o ↺ volta ao padrão (por ação ou tudo).
+
+O remapeamento é por **código físico da tecla** (`KeyW`, `Space`, …), então funciona igual em teclado **ABNT2**: nas teclas que mudam de layout (´, ç, ;) o `e.key` vira acento ou `Dead` e o atalho quebraria se dependesse dele. O padrão é `WASD` + `Q` kit + `F` parede + `R` recarregar + `T` habilidade + `G` granada + `H` flash + `J` drone + `Espaço` pular + `C` agachar + `Enter` chat + `Tab` placar; `Ctrl` continua agachando e `1/2/3`, `B`, `V`, `P` e o mouse são fixos por serem de sistema. As teclas ficam salvas em `bf_prefs.teclas`.
 
 ## 🔊 Áudio posicional
 
@@ -241,7 +256,7 @@ As duas versões abrem com um lobby estilo Free Fire, com o **personagem no cent
 
 - **Música rock de fundo** sintetizada em tempo real (WebAudio — guitarra com distorção, baixo, bumbo, caixa e chimbal), com botão 🔊/🔇 no canto inferior esquerdo
 - **Tela de carregamento** estilo partida online: conexão ao "servidor BR #127", barra de progresso e lista de jogadores entrando
-- **Simulação de multiplayer**: bots com apelidos visíveis sobre os personagens, **kill feed** ("X eliminou Y") e batalhas entre outras duplas/squads acontecendo pelo mapa
+- **Simulação de multiplayer**: bots com apelidos visíveis sobre os personagens, **kill feed** com a arma de cada abate e batalhas entre outras duplas/squads acontecendo pelo mapa
 - Indicador de **servidor e ping** no HUD
 
 > A partida é local (um jogador contra bots) — os elementos de multiplayer são simulados para dar clima de partida online.
@@ -262,7 +277,7 @@ As duas versões abrem com um lobby estilo Free Fire, com o **personagem no cent
 - **Armaduras (loot 🛡️)**: colete pelo mapa (cristal azul) — absorve 60% do dano recebido até acabar (máx. 100); inimigos podem dropar e alguns bots já spawnam com armadura
 - **Loot pelo mapa**: armas, kits e paredes de gel espalhados; inimigos derrotados podem dropar itens
 - **Parede de gel**: implante cobertura instantânea com `F` — bloqueia balas e movimento, tem 150 de vida e racha até quebrar (carregue até 3)
-- **Minimapa** no canto inferior direito: zona, loot, aliados e inimigos
+- **Minimapa** no canto inferior direito: seta do jogador com a direção da mira, zona, loot relevante, aliados e inimigos
 - Zona segura que encolhe em ondas, com contagem regressiva
 - Obstáculos que bloqueiam movimento e balas (IA usa linha de visão para atirar)
 - HUD com vida, arma, kits, abates e jogadores vivos
