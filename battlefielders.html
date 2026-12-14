@@ -41,14 +41,14 @@
   .overlay button:hover{filter:brightness(1.1);transform:scale(1.03)}
   .overlay button.secundario{background:rgba(255,255,255,.08);color:#f2e9cf;border:1px solid rgba(255,210,63,.4)}
   .overlay button.secundario:hover{background:rgba(255,210,63,.18)}
-  .lobby{background:linear-gradient(135deg,#0e0c07 0%,#1a1408 50%,#0e0c07 100%);padding:88px 20px 20px;overflow:auto;justify-content:flex-start}
+  .lobby{background:linear-gradient(135deg,#0e0c07 0%,#1a1408 50%,#0e0c07 100%);padding:16px 20px 20px;overflow:auto;justify-content:flex-start}
   @keyframes flutuar{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.15)}}
   .lobby-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
   .glow{position:absolute;border-radius:50%;filter:blur(60px);opacity:.5}
   .g1{width:420px;height:420px;background:rgba(255,210,63,.18);top:-120px;left:-100px;animation:flutuar 9s ease-in-out infinite}
   .g2{width:520px;height:520px;background:rgba(255,210,63,.15);bottom:-160px;right:-120px;animation:flutuar 12s ease-in-out infinite reverse}
   .g3{width:380px;height:380px;background:rgba(255,255,255,.1);top:30%;left:55%;animation:flutuar 10s ease-in-out infinite}
-  .topbar{position:absolute;top:16px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+  .topbar{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;flex:0 0 auto;z-index:2}
   .versao{color:#c9b98f;font-size:13px;letter-spacing:1px}
   .jogador{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);padding:6px 14px 6px 6px;border-radius:30px}
   .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ffd23f,#f5a623);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;color:#3a2200}
@@ -71,8 +71,26 @@
   .corSw{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid rgba(255,255,255,.2)}
   .corSw.sel{border-color:#ffd23f}
   .lobby-corpo{display:flex;gap:14px;align-items:center;justify-content:center;width:min(1000px,96vw);z-index:2;position:relative;flex:1}
-  .lobby-menu{display:flex;flex-direction:column;gap:10px;position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:2}
-  .lobby-menu .lbtn{border-radius:0 12px 12px 0;border-left:none;background:rgba(0,0,0,.45);padding:12px 18px 12px 14px}
+  .menu-topo{display:flex;align-items:center;justify-content:flex-start;gap:6px;width:100%;margin:12px 0 4px;flex:0 0 auto;z-index:2;position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .menu-topo::-webkit-scrollbar{display:none}
+  .menu-topo .lbtn{flex:0 0 auto;white-space:nowrap;position:relative;border-radius:10px;background:rgba(0,0,0,.45);padding:8px 11px;font-size:13px;line-height:1.2}
+  .menu-topo .lbtn:hover{background:rgba(255,255,255,.14)}
+  .menu-topo .lbtn:focus-visible{outline:2px solid #ffd23f;outline-offset:2px}
+  @media(max-width:1032px){.menu-topo{gap:5px}.menu-topo .lbtn{padding:7px 9px;font-size:12px}}
+  @media(max-width:920px){.menu-topo{gap:4px}.menu-topo .lbtn{padding:7px 8px;font-size:11px}}
+  @media(max-width:848px){
+    .menu-topo{gap:5px}
+    .menu-topo .lbtn{padding:8px;font-size:13px}
+    .menu-topo .lbtn-txt{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  }
+  @media(max-width:420px){.menu-topo{gap:3px}.menu-topo .lbtn{padding:6px}}
+  @media(max-width:420px){
+    .topbar .moedasTop{font-size:12px;padding:6px 10px}
+    .topbar .jogador{gap:7px;padding:5px 10px 5px 5px}
+    .topbar .avatar{width:30px;height:30px;font-size:15px}
+    .topbar .nickTxt{font-size:13px}
+    .topbar .sair{font-size:11px;padding:5px 8px;margin-left:2px}
+  }
   #amigos{display:none;z-index:13}
   .amigos-card{display:flex;flex-direction:column;gap:10px;align-items:center;background:rgba(0,0,0,.55);border:1px solid rgba(255,210,63,.3);border-radius:18px;padding:26px 34px;backdrop-filter:blur(6px);width:min(480px,94vw);max-height:86vh;overflow:auto}
   .amigos-card h1{font-size:30px;margin:0 0 4px}
@@ -361,18 +379,18 @@
     </div>
     </div>
   </div>
+  <nav class="menu-topo" aria-label="Menu do lobby">
+    <button class="lbtn" onclick="abrirAmigos()">👥<span class="lbtn-txt"> AMIGOS <span style="color:#ffd23f">＋</span></span></button>
+    <button class="lbtn" onclick="abrirAvatar()">🎨<span class="lbtn-txt"> AVATAR</span></button>
+    <button class="lbtn" onclick="abrirLoja()">🛒<span class="lbtn-txt"> LOJA</span></button>
+    <button class="lbtn" onclick="abrirMissoes()">📋<span class="lbtn-txt"> MISSÕES</span></button>
+    <button class="lbtn" onclick="abrirPasse()">🏆<span class="lbtn-txt"> PASSE</span></button>
+    <button class="lbtn" onclick="abrirItens()">🎒<span class="lbtn-txt"> ITENS</span></button>
+    <button class="lbtn" onclick="abrirClan()">🛡️<span class="lbtn-txt"> CLÃ</span></button>
+    <button class="lbtn" onclick="abrirConq()">🏅<span class="lbtn-txt"> CONQUISTAS</span></button>
+  </nav>
   <p class="slogan">Monte seu esquadrão e seja o último de pé!</p>
   <div class="lobby-corpo">
-    <div class="lobby-menu">
-      <button class="lbtn" onclick="abrirAmigos()">👥 AMIGOS <span style="color:#ffd23f">＋</span></button>
-      <button class="lbtn" onclick="abrirAvatar()">🎨 AVATAR</button>
-      <button class="lbtn" onclick="abrirLoja()">🛒 LOJA</button>
-      <button class="lbtn" onclick="abrirMissoes()">📋 MISSÕES</button>
-      <button class="lbtn" onclick="abrirPasse()">🏆 PASSE</button>
-      <button class="lbtn" onclick="abrirItens()">🎒 ITENS</button>
-      <button class="lbtn" onclick="abrirClan()">🛡️ CLÃ</button>
-      <button class="lbtn" onclick="abrirConq()">🏅 CONQUISTAS</button>
-    </div>
     <div class="personagem">
       <canvas id="prevCv" width="300" height="340"></canvas>
       <div class="skinBar">
