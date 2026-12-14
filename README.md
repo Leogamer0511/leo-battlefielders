@@ -115,6 +115,52 @@ O servidor continua sendo Node puro, sem dependências. Toda mensagem é JSON co
 
 > Como o jogo é estático, o servidor precisa rodar na sua máquina/VM (localhost, rede local ou qualquer host Node). Não dá para hospedar o servidor no GitHub Pages — só os arquivos do jogo.
 
+## Contas e progresso no servidor (F1.1)
+
+O `server.js` agora guarda contas de jogador num arquivo, sem nenhuma dependência nova. Esta primeira fase é **só servidor**: os clientes (`battlefielders.html` e `battlefielders-3d.html`) continuam iguais e quem abre o jogo hoje entra como sempre — como **visitante**, sem progresso. Quem manda o protocolo de conta é a F1.2.
+
+```bash
+node server.js                    # cria/usa ./dados/estado.json ao lado do server.js
+DADOS=/caminho/minha-pasta node server.js   # dados em outro lugar (Windows: set DADOS=...)
+PORT=3000 node server.js          # porta diferente
+```
+
+- **Onde ficam os dados:** `dados/estado.json` (contas, sessões e índices), com `dados/estado.json.bak` guardando a geração anterior. A pasta `dados/` está no `.gitignore` — é dado de jogador, nunca vai para o repositório. Backup = copiar a pasta com o servidor parado; restaurar = repor o `estado.json` e subir de novo.
+- **Gravação segura:** cada mudança é escrita em `estado.json.tmp` e renomeada por cima do original (rename atômico), no máximo uma gravação a cada 400 ms, e um flush no `Ctrl+C`. Se `estado.json` estiver corrompido, o servidor **não apaga nada**: copia o arquivo ilegível para `estado.json.corrompido-<timestamp>`, recupera do `.bak` e, se o backup também estiver ilegível, sobe vazio avisando no console.
+- **Saúde do servidor:** `GET /api/saude` devolve `{"ok":true,"versao":1,"contas":N,"online":N,"tempo":s}`.
+- **Senha e sessão:** `crypto.scrypt` (N=16384, r=8, p=1) com salt por conta; o token de sessão de 32 bytes só existe em claro no cliente — no arquivo fica apenas o `sha256`. Token vale 90 dias e a conta aceita até 5 sessões simultâneas.
+
+### Protocolo novo (aditivo — o cliente antigo ignora tudo isso)
+
+| Direção | Mensagem | Resposta |
+|---|---|---|
+| cliente → servidor | `{t:'ola', v:2, cliente:'2d'\|'3d'}` | `{t:'ola', v:2, contas:true}` |
+| cliente → servidor | `{t:'criar', nick, senha}` | `{t:'contaOk', token, perfil, conteudo}` ou `{t:'erro', codigo}` |
+| cliente → servidor | `{t:'entrar', nick, senha}` | idem |
+| cliente → servidor | `{t:'sessao', token}` | idem (login automático no boot) |
+| cliente → servidor | `{t:'sair'}` | `{t:'contaSaiu'}` (revoga a sessão atual) |
+| cliente → servidor | `{t:'perfil'}` | `{t:'perfil', ...perfil canônico}` |
+| cliente → servidor | `{t:'loja', acao:'comprar'\|'equipar', id, seq}` | `{t:'perfil', ...}` |
+| cliente → servidor | `{t:'loadout', acao:'comprar', item, seq}` | `{t:'perfil', ...}` |
+| cliente → servidor | `{t:'visual', campo, valor, seq}` | `{t:'perfil', ...}` |
+| cliente → servidor | `{t:'passe', acao:'equipar', tier, seq}` | `{t:'perfil', ...}` |
+| cliente → servidor | `{t:'migrar', dados:{moedas, skins, loadout, stats, passPts, conq, hsT, bausT, foto}}` | `{t:'perfil', ...}` (uma vez por conta) |
+
+- `nick`: 2 a 14 caracteres, `A-Z a-z 0-9 _ . -`; único ignorando caixa e acento. `senha`: 4 a 32 caracteres.
+- `seq` é um contador por conta e crescente: reenviar o mesmo `seq` devolve `SEQ_ANTIGO` sem efeito nenhum (é o que impede duplicar moeda com replay).
+- `join` com sessão aberta usa o nick e o loadout da conta: o servidor monta o inventário a partir de `loadout` (kit 5, parede 3, granada 4, flash 3, drone 1), desconta o que aplicou da conta e devolve o excedente. Durante a partida o `inv` dessa conexão só pode diminuir. `join` sem sessão é visitante, exatamente como antes.
+- Erros: `{t:'erro', codigo, detalhe?}` com `NICK_INVALIDO`, `NICK_OCUPADO`, `SENHA_CURTA`, `SENHA_INVALIDA`, `CREDENCIAIS`, `SESSAO_INVALIDA`, `SEM_SESSAO`, `MOEDAS_INSUFICIENTES`, `ITEM_DESCONHECIDO`, `JA_TEM`, `LIMITE_LOADOUT`, `PASSE_BLOQUEADO`, `SEQ_ANTIGO`, `RATE_LIMITE`, `MIGRACAO_USADA`, `MIGRACAO_TARDIA`.
+- Freio de abuso: 5 tentativas de login por IP a cada 10 min, 10 por nick a cada hora, 5 cadastros por IP a cada hora.
+
+### Testes
+
+```bash
+node testes/contas.js    # cadastro, login, sessão, economia, migração, restart, arquivo corrompido, rate limit e cliente antigo
+node testes/tabelas.js   # garante que preços/pontos do servidor não divergem dos HTMLs
+```
+
+Os dois rodam em Node puro (sem dependências), sobem um servidor de verdade em porta livre com uma pasta de dados temporária e limpam tudo no fim.
+
 > No `.exe` também funciona: rode o servidor (`node server.js`) e informe o endereço na janelinha que abre ao clicar em 🌐 JOGAR ONLINE.
 
 ## Versão Windows (.exe)
