@@ -687,11 +687,19 @@
 // (pointer:coarse) é o sinal certo; o fallback cobre WebView antiga que só reporta hover:none.
 const MOB=!!(window.matchMedia&&(matchMedia('(pointer:coarse)').matches||
   (matchMedia('(hover:none)').matches&&!matchMedia('(pointer:fine)').matches&&navigator.maxTouchPoints>0)));
-// Tetos de celular: metade dos texels de sombra, DPR 1,5 e menos props instanciados.
-const MOB_LIM={pixel:1.5,sombra:1536,rochas:90,tufos:260};
+// Alvo de ajuste: Motorola Edge 50 Neo (Dimensity 7300, Mali-G615 MC2, tela 1220x2712 a 120 Hz).
+// Em paisagem o viewport CSS fica ~900x410; a DPR 1,5 isso dá 1350x615 (~0,83 MP) por quadro.
+// Sem teto seriam ~3,3 MP por quadro a DPR 3, que essa GPU não sustenta.
+// Celular com pouca CPU/memória cai para 1,25; mexer no número é mexer só aqui.
+const QUALIDADE_MOBILE=Object.freeze({
+  pixel:(MOB&&((navigator.hardwareConcurrency||4)<=4||(navigator.deviceMemory||4)<=3))?1.25:1.5,
+  sombra:1024,
+  rochas:85,
+  tufos:280,
+});
 const cv=document.getElementById('gl'),mini=document.getElementById('mini'),mctx=mini.getContext('2d');
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:!MOB,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,MOB?MOB_LIM.pixel:2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,MOB?QUALIDADE_MOBILE.pixel:2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -713,7 +721,7 @@ const WORLD={w:2000,h:1200};
 // leste do mapa sem sombra). Se o aparelho não suportar 3072, cai para maxTextureSize.
 const hemi=new THREE.HemisphereLight(0xc4d8ff,0x2b3324,0.75);scene.add(hemi);
 const sol=new THREE.DirectionalLight(0xfff0d6,2.35);
-const SOMBRA_PX=Math.min(MOB?MOB_LIM.sombra:3072,renderer.capabilities.maxTextureSize);
+const SOMBRA_PX=Math.min(MOB?QUALIDADE_MOBILE.sombra:3072,renderer.capabilities.maxTextureSize);
 sol.castShadow=true;sol.shadow.mapSize.set(SOMBRA_PX,SOMBRA_PX);
 sol.shadow.bias=-0.00045;sol.shadow.normalBias=0.5;
 sol.shadow.camera.left=-1180;sol.shadow.camera.right=1180;
@@ -901,7 +909,7 @@ function montarProps(mapa){
   MAT_MAPA.serra.color.set(mapa.ceu).multiplyScalar(0.6);
   const g=rnd(mapa.seed*7919+13);
   const d=new THREE.Object3D();
-  const nRochas=MOB?MOB_LIM.rochas:170,nTufos=MOB?MOB_LIM.tufos:560;
+  const nRochas=MOB?QUALIDADE_MOBILE.rochas:170,nTufos=MOB?QUALIDADE_MOBILE.tufos:560;
   const rochas=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),MAT_MAPA.rocha,nRochas);
   rochas.castShadow=true;rochas.receiveShadow=true;rochas.frustumCulled=false;
   let n=0;
@@ -1133,7 +1141,7 @@ const QUAL_PERFIL={
   medio:{efeitos:1,pixelRatio:1.25,minimapaMs:70},
   alto:{efeitos:1.4,pixelRatio:2,minimapaMs:33},
 };
-const QUAL={definido:'auto',nivel:'alto',efeitos:1,pixelRatio:1,minimapaMs:33,
+const QUAL={definido:'auto',nivel:MOB?'medio':'alto',efeitos:1,pixelRatio:1,minimapaMs:33,
   ultimaTroca:0,baixas:0,altas:0,frames:0,inicioAmostra:0,fps:60};
 function qualidadeAplicar(){
   if(QUAL_NIVEIS.indexOf(QUAL.nivel)<0)QUAL.nivel='alto';
@@ -1141,6 +1149,7 @@ function qualidadeAplicar(){
   QUAL.efeitos=p.efeitos;
   QUAL.minimapaMs=p.minimapaMs;
   QUAL.pixelRatio=Math.min(p.pixelRatio,window.devicePixelRatio||1);
+  if(MOB)QUAL.pixelRatio=Math.min(QUAL.pixelRatio,QUALIDADE_MOBILE.pixel); // celular nunca passa do teto
   if(typeof aplicarQualidadeRender==='function')aplicarQualidadeRender();
 }
 function qualidadeDefinir(pref){
@@ -2968,13 +2977,26 @@ function atualizarEquipe(){
   el.innerHTML=html;
 }
 
+// Simulação em passo fixo de 60 Hz: a tela de 120 Hz não acelera o jogo.
+// Cada quadro do rAF acumula tempo real e roda no máximo MAX_PASSOS atualizações; o desenho
+// continua sendo um por quadro, então 120 Hz só ganha fluidez de câmera, não velocidade.
+const PASSO_MS=1000/60,MAX_PASSOS=4;
+let msAcumulado=0,msUltimo=performance.now();
 function loop(){
   requestAnimationFrame(loop);
   qualidadeTick(performance.now());
+  // Acumulador do passo fixo: 120 Hz ganha fluidez de câmera, não velocidade de jogo.
+  const msAgora=performance.now();
+  let msBruto=msAgora-msUltimo;msUltimo=msAgora;
+  if(msBruto<0)msBruto=0;
+  if(msBruto>250)msBruto=PASSO_MS; // voltou de aba em segundo plano: não simula o buraco
+  msAcumulado+=msBruto;
+  let passos=0;
+  while(msAcumulado>=PASSO_MS&&passos<MAX_PASSOS){if(running)update();msAcumulado-=PASSO_MS;passos++}
+  if(passos>=MAX_PASSOS)msAcumulado=0; // aparelho lento: descarta a dívida em vez de acumular
   agacharBtn.classList.toggle('off',!(running&&player&&player.hp>0&&!player.derrubado&&!player.veic));
   mobTick();
   atualizarEquipe();
-  if(running)update();
   if(player){
     const camAlvo=(espec&&espec.hp>0)?espec:player;
     const alvoAng=Math.atan2(aimPt.z-camAlvo.y,aimPt.x-camAlvo.x);
@@ -3747,7 +3769,7 @@ function montarPrev3D(){
   if(prevR)return;
   const cv=document.getElementById('prevCv');
   prevR=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
-  prevR.setPixelRatio(Math.min(devicePixelRatio,MOB?MOB_LIM.pixel:2));
+  prevR.setPixelRatio(Math.min(devicePixelRatio,MOB?QUALIDADE_MOBILE.pixel:2));
   prevR.outputColorSpace=THREE.SRGBColorSpace;
   prevR.toneMapping=THREE.ACESFilmicToneMapping;
   prevR.toneMappingExposure=1.25;
