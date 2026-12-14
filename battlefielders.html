@@ -111,8 +111,12 @@
   .corNome{margin:6px 0 0;font-size:11.5px;color:#8fa0bf;min-height:14px;text-align:center}
   .corNome b{color:#ffd23f}
   .estRow{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:2px 0 4px}
-  .estBtn{border:2px solid rgba(255,255,255,.22);background:rgba(0,0,0,.35);color:#dfe8ff;border-radius:10px;padding:6px 9px;font-size:11.5px;cursor:pointer;min-height:32px}
-  .estBtn.sel{border-color:#ffd23f;color:#ffd23f}
+  .estRow .estTile{position:relative;width:clamp(44px,16%,56px);aspect-ratio:1/1;min-width:44px;min-height:44px;margin:0;padding:0;border-radius:12px;border:2px solid rgba(255,255,255,.22);background:#111;background-size:cover;background-position:center;box-sizing:border-box;cursor:pointer}
+  .estRow .estTile:hover{border-color:rgba(255,255,255,.55)}
+  .estRow .estTile.sel{border-color:#ffd23f;box-shadow:0 0 0 3px rgba(255,210,63,.35)}
+  .estRow .estTile.sel::after{content:'\2714';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;font-weight:bold;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
+  .estNome{margin:0;font-size:11.5px;color:#8fa0bf;min-height:14px;text-align:center}
+  .estNome b{color:#ffd23f}
   .bannerProgWrap{width:100%;max-width:240px;height:7px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden;margin:2px 0 0}
   .bannerProgBar{height:100%;background:linear-gradient(90deg,#ffd23f,#f5a623);width:0%}
   .bannerProgTxt{font-size:11px;color:#8fa0bf;margin:3px 0 0}
@@ -3246,27 +3250,6 @@ function trocarEstampa(tipo,dir){
   i=((i<0?0:i)+dir+ESTAMPAS.length)%ESTAMPAS.length;
   estampaSetar(tipo,ESTAMPAS[i].id);
 }
-function pintarEstampas(id,tipo){
-  const el=document.getElementById(id);
-  if(!el)return;
-  el.innerHTML='';
-  const atual=estampaAtual(tipo);
-  for(const e of ESTAMPAS){
-    const b=document.createElement('button');
-    b.className='estBtn'+(e.id===atual?' sel':'');
-    b.textContent=e.nome;
-    b.title='Estampa: '+e.nome;
-    b.setAttribute('aria-pressed',e.id===atual?'true':'false');
-    if(e.css!=='none'){
-      b.style.backgroundImage=e.css;
-      b.style.backgroundBlendMode='soft-light';
-      b.style.backgroundSize=e.css.indexOf('/')>=0?'auto':'auto';
-      b.style.opacity=.95;
-    }
-    b.onclick=()=>estampaSetar(tipo,e.id);
-    el.appendChild(b);
-  }
-}
 
 // ===== BANNER EXCLUSIVO (100 abates, contador do aparelho) =====
 const BANNER_EXCLUSIVO='ouro_coroa',ABATES_DESBLOQUEIO=100;
@@ -3554,8 +3537,87 @@ function pintarCores(id,tipo,sel){
   nome.className='corNome';nome.id=id+'_nome';
   nome.innerHTML=sel?'<b>'+nomeCor(sel)+'</b>':'toque numa cor para ver o nome';
   el.appendChild(nome);
-  pintarEstampas(id==='avC1'?'avE1':'avE2',id==='avC1'?'c1':'c2');
+  pintarEstampas(id==='avC1'?'avE1':'avE2',id==='avC1'?'c1':'c2',sel);
 }
+// Mesmo gerador de padrão do cliente 3D, para a prévia e a roupa baterem.
+function desenharEstampa(ctx,padrao,corHex,tam){
+  const escurece=(hex,k)=>{
+    const n=parseInt(hex.slice(1),16);
+    const r=Math.round(((n>>16)&255)*k),g=Math.round(((n>>8)&255)*k),b=Math.round((n&255)*k);
+    return 'rgb('+r+','+g+','+b+')';
+  };
+  const clara=escurece(corHex,1.45),escura=escurece(corHex,0.55);
+  ctx.fillStyle=corHex;ctx.fillRect(0,0,tam,tam);
+  if(padrao==='xadrez'){
+    const c=tam/8;
+    ctx.fillStyle=escura;
+    for(let y=0;y<8;y++)for(let x=0;x<8;x++)if((x+y)%2===0)ctx.fillRect(x*c,y*c,c,c);
+  }else if(padrao==='listrado'){
+    const c=tam/8;
+    ctx.fillStyle=clara;
+    for(let x=0;x<8;x+=2)ctx.fillRect(x*c,0,c,tam);
+  }else if(padrao==='bolinhas'){
+    const step=tam/4;
+    ctx.fillStyle=escura;
+    for(let y=0;y<4;y++)for(let x=0;x<4;x++){
+      ctx.beginPath();ctx.arc(x*step+step/2+(y%2?step/4:-step/4),y*step+step/2,step*0.16,0,Math.PI*2);ctx.fill();
+    }
+  }else if(padrao==='camuflado'){
+    let semente=7;
+    const rand=()=>{semente=(semente*1103515245+12345)&0x7fffffff;return semente/0x7fffffff};
+    for(let i=0;i<26;i++){
+      ctx.fillStyle=i%2?escura:clara;
+      ctx.beginPath();
+      const cx=rand()*tam,cy=rand()*tam,r=tam*(0.06+rand()*0.09);
+      ctx.ellipse(cx,cy,r*1.6,r,rand()*Math.PI,0,Math.PI*2);ctx.fill();
+    }
+  }
+}
+const PREV_CACHE=new Map(),PREV_MAX=24;
+function previewEstampa(padrao,cor){
+  const chave=padrao+'|'+String(cor).toLowerCase();
+  if(PREV_CACHE.has(chave))return PREV_CACHE.get(chave);
+  let url=null;
+  try{
+    const cv=document.createElement('canvas');cv.width=cv.height=64;
+    desenharEstampa(cv.getContext('2d'),padrao,cor,64);
+    url=cv.toDataURL?cv.toDataURL():null;
+  }catch(e){url=null}
+  if(PREV_CACHE.size>=PREV_MAX)PREV_CACHE.delete(PREV_CACHE.keys().next().value);
+  PREV_CACHE.set(chave,url);
+  return url;
+}
+function pintarEstampas(id,tipo,corSel){
+  const el=document.getElementById(id);
+  if(!el)return;
+  const atual=estampaAtual(tipo);
+  el.innerHTML='';
+  const cores=typeof coresJogador==='function'?coresJogador():{c1:'#4cc9f0',c2:'#23262e'};
+  const cor=corSel||(tipo==='c1'?cores.c1:cores.c2)||'#4cc9f0';
+  const linha=document.createElement('div');
+  linha.className='estRow';
+  for(const e of ESTAMPAS){
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='estTile'+(e.id===atual?' sel':'');
+    b.style.backgroundColor=cor;
+    if(e.id!=='lisa'){
+      const url=(typeof previewEstampa==='function')?previewEstampa(e.id,cor):null;
+      if(url)b.style.backgroundImage='url("'+url+'")';
+    }
+    b.title='Estampa: '+e.nome;
+    b.setAttribute('aria-label','Estampa '+e.nome);
+    b.setAttribute('aria-pressed',e.id===atual?'true':'false');
+    b.onclick=()=>estampaSetar(tipo,e.id);
+    linha.appendChild(b);
+  }
+  el.appendChild(linha);
+  const cap=document.createElement('p');
+  cap.className='estNome';
+  cap.textContent='Estampa: '+((ESTAMPAS.find(x=>x.id===atual)||ESTAMPAS[0]).nome);
+  el.appendChild(cap);
+}
+
 function roupaSetar(tipo,cor){
   const n=contaAtual();if(!n)return;
   if(contaNet.ativo()){
