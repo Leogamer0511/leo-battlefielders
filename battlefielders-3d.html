@@ -5,10 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>BATTLEFIELDERS 3D</title>
 <style>
-  html,body{margin:0;padding:0;overflow:hidden;background:#0a0f1e;font-family:Arial,sans-serif}
-  canvas#gl{display:block;cursor:none}
+  html,body{margin:0;padding:0;overflow:hidden;background:#0a0f1e;font-family:Arial,sans-serif;overscroll-behavior:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
+  canvas#gl{display:block;cursor:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+  /* ===== medidas do HUD de toque, já descontando notch e barra de gestos ===== */
+  :root{
+    --sa-t:env(safe-area-inset-top,0px);--sa-r:env(safe-area-inset-right,0px);
+    --sa-b:env(safe-area-inset-bottom,0px);--sa-l:env(safe-area-inset-left,0px);
+    --base-b:calc(16px + var(--sa-b));--base-r:calc(16px + var(--sa-r));--base-l:calc(14px + var(--sa-l));
+    --chip:54px;--mob-fire:104px;--mob-stick:148px;
+  }
   #hud{position:fixed;top:10px;left:10px;color:#fff;font-size:16px;text-shadow:1px 1px 2px #000;pointer-events:none}
-  .agacharBtn{right:124px;bottom:26px;width:74px;height:74px;font-size:28px}
+  .agacharBtn{right:calc(var(--base-r) + var(--mob-fire) + 10px);bottom:calc(var(--base-b) + 10px);width:74px;height:74px;font-size:28px}
   .agacharBtn.ativo{background:#ffd23f;border-color:#ffd23f;color:#3a2200}
   .agacharBtn.off{display:none}
   /* ===== HUD de toque (só em dispositivos com toque) ===== */
@@ -22,21 +29,38 @@
   body.mob #hud{right:8px;font-size:11.5px;line-height:1.55;top:6px;left:8px}
   body.mob #zone{top:auto;bottom:auto;top:74px;right:8px;font-size:11px}
   body.mob #feed{top:98px;right:6px;font-size:11px;max-width:56vw}
-  body.mob #toast{bottom:212px;font-size:15px}
+  body.mob #toast{bottom:calc(var(--base-b) + 250px);font-size:15px}
+  body.mob #mini{left:var(--base-l);bottom:auto;top:calc(var(--sa-t) + 210px);right:auto;width:104px;height:104px;opacity:.9}
+  body.mob #equipe{right:auto;left:var(--base-l);top:auto;bottom:calc(var(--base-b) + 268px);width:128px;font-size:11px}
+  /* celular baixo: o time sai de cena, sobra espaço para o HUD de toque */
+  @media (max-height:700px){ body.mob #equipe{display:none} }
+  /* deitado (pouca altura): minimapa menor e lista do time escondida, senão invade a barra de gestos */
+  @media (max-height:460px){
+    body.mob #mini{display:none}
+    body.mob #equipe{display:none}
+    body.mob #toast{bottom:calc(var(--base-b) + 236px)}
+  }
+  /* telas estreitas: stick menor para não encostar no agachar */
+  @media (max-width:380px){ :root{--mob-stick:132px} }
   .mbtn{position:fixed;z-index:9;display:none;align-items:center;justify-content:center;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.5);color:#fff;font-size:26px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
   .mbtn.ativo{background:#ffd23f;border-color:#ffd23f;color:#3a2200}
   .mbtn .cnt{position:absolute;right:2px;bottom:0;font-size:12px;font-weight:bold;color:#ffd23f;text-shadow:0 0 3px #000}
   .mbtn.vazio{opacity:.4}
   #mobHud{position:fixed;inset:0;z-index:8;display:none;pointer-events:none}
   body.mob #mobHud{display:block}
-  #mobStick{position:fixed;left:14px;bottom:16px;width:148px;height:148px;border-radius:50%;border:2px solid rgba(255,255,255,.22);background:radial-gradient(circle,rgba(255,255,255,.12),rgba(255,255,255,.03) 70%);z-index:9;touch-action:none;pointer-events:auto}
+  #mobStick{position:fixed;left:var(--base-l);bottom:var(--base-b);width:var(--mob-stick);height:var(--mob-stick);border-radius:50%;border:2px solid rgba(255,255,255,.22);background:radial-gradient(circle,rgba(255,255,255,.12),rgba(255,255,255,.03) 70%);z-index:9;touch-action:none;pointer-events:auto}
   #mobKnob{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:rgba(255,255,255,.32);border:2px solid rgba(255,255,255,.6);pointer-events:none}
-  #mobAim{position:fixed;right:0;top:0;width:54%;height:calc(100% - 210px);z-index:8;touch-action:none;pointer-events:auto}
+  #mobAim{position:fixed;right:0;top:0;width:54%;height:100%;z-index:8;touch-action:none;pointer-events:auto}
   #mobAim .mk{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px dashed rgba(255,255,255,.45);pointer-events:none;display:none}
-  #mobFire{right:16px;bottom:16px;width:104px;height:104px;font-size:34px}
-  #mobKit{right:124px;bottom:132px;width:68px;height:68px;font-size:28px}
-  #mobBag{right:16px;bottom:130px;width:68px;height:68px;font-size:28px}
-  #mobInv{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:13;display:none;flex-direction:column;gap:8px;width:min(560px,94vw);max-height:70vh;overflow:auto;background:rgba(6,11,26,.96);border:2px solid rgba(255,210,63,.5);border-radius:16px;padding:12px;color:#fff;font-family:Arial,sans-serif}
+  #mobFire{right:var(--base-r);bottom:var(--base-b);width:var(--mob-fire);height:var(--mob-fire);font-size:34px}
+  #mobKit{right:calc(var(--base-r) + var(--mob-fire) + 10px);bottom:calc(var(--base-b) + 116px);width:68px;height:68px;font-size:28px}
+  #mobBag{right:var(--base-r);bottom:calc(var(--base-b) + 114px);width:68px;height:68px;font-size:28px}
+  /* barra rápida: granada, flash, parede, habilidade, drone */
+  #mobQuick{position:fixed;right:var(--base-r);bottom:calc(var(--base-b) + 200px);display:none;gap:6px;z-index:9;pointer-events:none}
+  body.mob #mobQuick{display:flex}
+  #mobQuick .mbtn{position:relative;display:flex;width:var(--chip);height:var(--chip);font-size:20px;pointer-events:auto}
+  #girar{position:fixed;left:50%;top:calc(var(--sa-t) + 10px);transform:translateX(-50%);display:none;z-index:11;pointer-events:none;background:rgba(0,0,0,.62);color:#ffd23f;font-size:12.5px;font-weight:bold;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,210,63,.45)}
+  #mobInv{position:fixed;left:50%;bottom:calc(var(--base-b) - 4px);transform:translateX(-50%);z-index:13;display:none;flex-direction:column;gap:8px;width:min(560px,94vw);max-height:70vh;overflow:auto;background:rgba(6,11,26,.96);border:2px solid rgba(255,210,63,.5);border-radius:16px;padding:12px;color:#fff;font-family:Arial,sans-serif}
   #mobInv.on{display:flex}
   #mobInv .miTop{display:flex;align-items:center;justify-content:space-between;color:#ffd23f;font-weight:bold;font-size:15px;letter-spacing:.5px}
   #mobInv .miTop button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:6px 12px;font-size:14px}
@@ -151,7 +175,7 @@
   .lbtn:hover{background:rgba(255,255,255,.12)}
   .personagem{display:flex;flex-direction:column;align-items:center}
   /* 126px = 16 (padding do lobby) + 52 (topbar) + 49,6 (faixa de chips) + 8 de respiro */
-  #vestiario{align-items:flex-start;justify-content:flex-start;padding:126px 16px 16px;box-sizing:border-box;background:rgba(5,10,25,.32)}
+  #vestiario{align-items:flex-start;justify-content:flex-start;padding:calc(var(--menu-h,126px) + 6px) 16px calc(var(--sa-b) + 12px);box-sizing:border-box;background:rgba(5,10,25,.32)}
   .vestiario-card{display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(0,0,0,.82);border:1px solid rgba(255,210,63,.45);border-radius:18px;padding:14px;max-height:100%;overflow-y:auto;box-sizing:border-box;backdrop-filter:blur(8px);width:min(280px,calc(100vw - 32px))}
   .vestiario-card h1{font-size:30px;margin:0 0 4px}
   .vestiario-card .skinBar{width:100%;min-height:36px;justify-content:center;margin-top:0!important}
@@ -309,6 +333,14 @@
   <div id="mobAim"><span class="mk" id="mobAimMk"></span></div>
   <div id="mobStick"><i id="mobKnob"></i></div>
 </div>
+<div id="mobQuick" aria-label="Ações rápidas">
+  <button id="mobNade" class="mbtn" aria-label="Granada">💣<span class="cnt" id="mobNadeN">0</span></button>
+  <button id="mobFlash" class="mbtn" aria-label="Flashbang">⚡<span class="cnt" id="mobFlashN">0</span></button>
+  <button id="mobParede" class="mbtn" aria-label="Parede">🧊<span class="cnt" id="mobParedeN">0</span></button>
+  <button id="mobHab" class="mbtn" aria-label="Habilidade">✨</button>
+  <button id="mobDrone" class="mbtn" aria-label="Drone">🛸<span class="cnt" id="mobDroneN">0</span></button>
+</div>
+<div id="girar">🔄 Vire o celular para jogar deitado</div>
 <button id="mobFire" class="mbtn" aria-label="Atirar">🔥</button>
 <button id="mobKit" class="mbtn" aria-label="Usar kit médico">🩹<span class="cnt" id="mobKitN">0</span></button>
 <button id="mobBag" class="mbtn" aria-label="Inventário e kit">🎒</button>
@@ -651,9 +683,15 @@
     if(p>=100){clearInterval(iv);setTimeout(()=>{boot.classList.add('off');setTimeout(()=>boot.style.display='none',800)},450)}
   },110);
 })();
+// Celular/tablet: detectado antes de montar o renderer porque os tetos de performance dependem disso.
+// (pointer:coarse) é o sinal certo; o fallback cobre WebView antiga que só reporta hover:none.
+const MOB=!!(window.matchMedia&&(matchMedia('(pointer:coarse)').matches||
+  (matchMedia('(hover:none)').matches&&!matchMedia('(pointer:fine)').matches&&navigator.maxTouchPoints>0)));
+// Tetos de celular: metade dos texels de sombra, DPR 1,5 e menos props instanciados.
+const MOB_LIM={pixel:1.5,sombra:1536,rochas:90,tufos:260};
 const cv=document.getElementById('gl'),mini=document.getElementById('mini'),mctx=mini.getContext('2d');
-const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:!MOB,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,MOB?MOB_LIM.pixel:2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -675,7 +713,7 @@ const WORLD={w:2000,h:1200};
 // leste do mapa sem sombra). Se o aparelho não suportar 3072, cai para maxTextureSize.
 const hemi=new THREE.HemisphereLight(0xc4d8ff,0x2b3324,0.75);scene.add(hemi);
 const sol=new THREE.DirectionalLight(0xfff0d6,2.35);
-const SOMBRA_PX=Math.min(3072,renderer.capabilities.maxTextureSize);
+const SOMBRA_PX=Math.min(MOB?MOB_LIM.sombra:3072,renderer.capabilities.maxTextureSize);
 sol.castShadow=true;sol.shadow.mapSize.set(SOMBRA_PX,SOMBRA_PX);
 sol.shadow.bias=-0.00045;sol.shadow.normalBias=0.5;
 sol.shadow.camera.left=-1180;sol.shadow.camera.right=1180;
@@ -863,7 +901,7 @@ function montarProps(mapa){
   MAT_MAPA.serra.color.set(mapa.ceu).multiplyScalar(0.6);
   const g=rnd(mapa.seed*7919+13);
   const d=new THREE.Object3D();
-  const nRochas=170,nTufos=560;
+  const nRochas=MOB?MOB_LIM.rochas:170,nTufos=MOB?MOB_LIM.tufos:560;
   const rochas=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),MAT_MAPA.rocha,nRochas);
   rochas.castShadow=true;rochas.receiveShadow=true;rochas.frustumCulled=false;
   let n=0;
@@ -3691,15 +3729,25 @@ function renderLoja(){
 let prevR=null,prevScene=null,prevCam=null,prevChar=null,prevT=0;
 function mapasEnv(){return (mapaAtual&&mapaAtual._env)||MAPAS[0]._env||null}
 function abrirVestiario(){
+  medirMenuTopo();
   document.getElementById('vestiario').style.display='flex';
   montarPrev3D();
 }
 function fecharVestiario(){document.getElementById('vestiario').style.display='none'}
+// O respiro do topo do vestiário acompanha a altura real da barra de chips: em celular ela
+// quebra em mais linhas que no desktop, então 126px fixos cortavam o card em telas estreitas.
+function medirMenuTopo(){
+  const m=document.querySelector('.menu-topo');
+  if(!m)return;
+  const h=Math.round(m.getBoundingClientRect().height);
+  if(h>0)document.documentElement.style.setProperty('--menu-h',h+'px');
+}
+addEventListener('resize',medirMenuTopo);addEventListener('orientationchange',medirMenuTopo);
 function montarPrev3D(){
   if(prevR)return;
   const cv=document.getElementById('prevCv');
   prevR=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
-  prevR.setPixelRatio(Math.min(devicePixelRatio,2));
+  prevR.setPixelRatio(Math.min(devicePixelRatio,MOB?MOB_LIM.pixel:2));
   prevR.outputColorSpace=THREE.SRGBColorSpace;
   prevR.toneMapping=THREE.ACESFilmicToneMapping;
   prevR.toneMappingExposure=1.25;
@@ -4329,20 +4377,35 @@ function morrerOnline(){
   if(net.ws.readyState===1)net.ws.send(JSON.stringify({t:'morri',assassino:net.assassino}));
 }
 // ===== HUD DE TOQUE (celular/tablet) =====
-const MOB=!!(window.matchMedia&&(matchMedia('(pointer:coarse)').matches||(matchMedia('(hover:none)').matches&&navigator.maxTouchPoints>0)));
+const MOB_BOTOES=['mobStick','mobAim','mobFire','mobKit','mobBag','mobQuick'];
 const mobMove={x:0,y:0};
 const mobAim={on:false,ang:0,desligado:false};
 let mobInvAberto=false;
 if(MOB)document.body.classList.add('mob');
+medirMenuTopo();
+// user-scalable=no é ignorado no Chrome Android: pinch (2+ dedos) é bloqueado na mão.
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 function mobTick(){
   if(!MOB)return;
   const on=!!(running&&player&&player.hp>0);
   if(!on){mobMove.x=0;mobMove.y=0;MOUSE.down=false}
-  for(const id of ['mobStick','mobAim','mobFire','mobKit','mobBag']){
+  for(const id of MOB_BOTOES){
     const el=document.getElementById(id);if(el)el.style.display=on?'':'none';
   }
-  const n=document.getElementById('mobKitN');if(n)n.textContent=player?player.kits:0;
+  const cnt=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};
+  cnt('mobKitN',player?player.kits:0);
+  cnt('mobNadeN',player?player.granadas:0);
+  cnt('mobFlashN',player?player.flashes:0);
+  cnt('mobParedeN',player?player.paredes:0);
+  cnt('mobDroneN',player?player.drone:0);
   const kb=document.getElementById('mobKit');if(kb)kb.classList.toggle('vazio',!(player&&player.kits>0));
+  const vazio=(id,cond)=>{const el=document.getElementById(id);if(el)el.classList.toggle('vazio',cond)};
+  vazio('mobNade',!(player&&player.granadas>0));
+  vazio('mobFlash',!(player&&player.flashes>0));
+  vazio('mobParede',!(player&&player.paredes>0));
+  vazio('mobDrone',!(player&&player.drone>0));
+  const gi=document.getElementById('girar');
+  if(gi)gi.style.display=(on&&innerHeight>innerWidth)?'block':'none';
   if(mobInvAberto&&on)mobRenderInv();
 }
 function mobFecharInv(){mobInvAberto=false;const p=document.getElementById('mobInv');if(p)p.classList.remove('on')}
@@ -4377,6 +4440,8 @@ function mobRenderInv(){
   add('🛸','Drone',player.drone,usarDrone);
   add('✨','Habilidade',undefined,()=>{habUsar();return true});
   add('🦘','Pular',undefined,pularJogador);
+  // sem tecla Escape no celular: sair da partida tem que estar a um toque
+  add('🚪','Sair da partida',undefined,()=>{mobFecharInv();encerrarOnline('🔌 Você saiu da partida');return false});
 }
 (function montarToque(){
   if(!MOB)return;
@@ -4399,6 +4464,7 @@ function mobRenderInv(){
     stick.addEventListener('pointermove',e=>{if(e.pointerId!==sid)return;e.preventDefault();moverStick(e)});
     stick.addEventListener('pointerup',e=>{if(e.pointerId===sid)soltarStick()});
     stick.addEventListener('pointercancel',()=>soltarStick());
+    stick.addEventListener('lostpointercapture',()=>{if(sid!==null)soltarStick()});
   }
   let mobAimUlt={x:0,y:0};
   function mirar(e,nova){
@@ -4419,12 +4485,19 @@ function mobRenderInv(){
     aim.addEventListener('pointercancel',()=>{aid=null;mobAimUlt=null});
   }
   if(fire){
-    fire.addEventListener('pointerdown',e=>{e.preventDefault();MOUSE.down=true;fire.classList.add('ativo')});
-    const solta=()=>{MOUSE.down=false;fire.classList.remove('ativo')};
-    fire.addEventListener('pointerup',solta);fire.addEventListener('pointercancel',solta);fire.addEventListener('pointerleave',solta);
+    let fid=null;
+    fire.addEventListener('pointerdown',e=>{e.preventDefault();fid=e.pointerId;try{fire.setPointerCapture(fid)}catch(_){}MOUSE.down=true;fire.classList.add('ativo')});
+    const solta=(e)=>{if(fid!==null&&e&&e.pointerId!==undefined&&e.pointerId!==fid)return;fid=null;MOUSE.down=false;fire.classList.remove('ativo')};
+    fire.addEventListener('pointerup',solta);fire.addEventListener('pointercancel',solta);fire.addEventListener('lostpointercapture',solta);
   }
   if(kit)kit.addEventListener('pointerdown',e=>{e.preventDefault();usarKit()});
   if(bag)bag.addEventListener('pointerdown',e=>{e.preventDefault();mobAbrirInv()});
+  const chip=(id,fn)=>{const b=document.getElementById(id);if(b)b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn()})};
+  chip('mobNade',()=>jogarNade('frag'));
+  chip('mobFlash',()=>jogarNade('flash'));
+  chip('mobParede',()=>soltarParede());
+  chip('mobHab',()=>habUsar());
+  chip('mobDrone',()=>usarDrone());
 })();
 
 zone={x:WORLD.w/2,y:WORLD.h/2,r:Math.max(WORLD.w,WORLD.h)*0.75,r0:Math.max(WORLD.w,WORLD.h)*0.75,timer:10*60,shrinking:false};
