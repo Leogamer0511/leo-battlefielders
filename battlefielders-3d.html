@@ -138,6 +138,7 @@
   .jogador{display:flex;align-items:center;gap:10px;min-width:0;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);padding:6px 14px 6px 6px;border-radius:30px}
   .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ffd23f,#f5a623);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;color:#3a2200}
   .nickTxt{color:#fff;font-weight:bold;font-size:15px;text-shadow:1px 1px 2px #000;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nickTxt.comBanner{display:inline-block;max-width:34vw;padding:4px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);vertical-align:middle}
   .sair{cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;margin-left:6px}
   .sair:hover{background:rgba(255,255,255,.15)}
   .conta-card{display:flex;flex-direction:column;gap:12px;align-items:center;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:34px 40px;backdrop-filter:blur(6px)}
@@ -153,8 +154,19 @@
   .avatar{overflow:hidden;cursor:pointer}
   .avatar img{width:100%;height:100%;object-fit:cover}
   .corLinha{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-  .corSw{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid rgba(255,255,255,.2)}
-  .corSw.sel{border-color:#ffd23f}
+  .corSw{position:relative;width:44px;height:44px;border-radius:50%;cursor:pointer;border:3px solid rgba(255,255,255,.22);box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+  .corSw:hover{border-color:rgba(255,255,255,.55)}
+  .corSw.sel{border-color:#ffd23f;box-shadow:0 0 0 3px rgba(255,210,63,.35)}
+  .corSw.sel::after{content:'✔';color:#fff;font-size:18px;font-weight:bold;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+  .corNome{margin:6px 0 0;font-size:11.5px;color:#8fa0bf;min-height:14px;text-align:center}
+  .corNome b{color:#ffd23f}
+  .estRow{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:2px 0 4px}
+  .estBtn{border:2px solid rgba(255,255,255,.22);background:rgba(0,0,0,.35);color:#dfe8ff;border-radius:10px;padding:6px 9px;font-size:11.5px;cursor:pointer;min-height:32px}
+  .estBtn.sel{border-color:#ffd23f;color:#ffd23f}
+  .bannerProgWrap{width:100%;max-width:240px;height:7px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden;margin:2px 0 0}
+  .bannerProgBar{height:100%;background:linear-gradient(90deg,#ffd23f,#f5a623);width:0%}
+  .bannerProgTxt{font-size:11px;color:#8fa0bf;margin:3px 0 0}
+  .bannerProgTxt b{color:#ffd23f}
   .lobby-corpo{display:flex;gap:14px;align-items:center;justify-content:center;width:min(1000px,100%);z-index:2;position:relative;flex:1}
   .menu-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 6px;width:100%;padding:4px 0;margin:8px 0 0;flex:0 0 auto;z-index:2;position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
   .menu-topo::-webkit-scrollbar{display:none}
@@ -494,8 +506,10 @@
     </div>
     <div class="amigosSec" style="margin:0">CAMISA</div>
     <div class="corLinha" id="avC1"></div>
+    <div class="estRow" id="avE1"></div>
     <div class="amigosSec" style="margin:0">CALÇA</div>
     <div class="corLinha" id="avC2"></div>
+    <div class="estRow" id="avE2"></div>
     <button class="como" onclick="roupaReset()">↩ Roupa padrão da skin</button>
     <button class="jogar" style="min-width:260px" onclick="fecharAvatar()">✔ SALVAR / VOLTAR</button>
   </div>
@@ -672,6 +686,14 @@
       <button class="favBtn" data-fav="mochila" onclick="favAlternarUI('mochila')" aria-label="Favoritar mochila">☆</button>
       <button onclick="trocarMochila(1)">▶</button>
     </div>
+    <div class="skinBar">
+      <button onclick="trocarBanner(-1)">◀</button>
+      <span id="btnBanner">🔥 Chamas</span>
+      <button class="favBtn" data-fav="banner" onclick="favAlternarUI('banner')" aria-label="Favoritar banner">☆</button>
+      <button onclick="trocarBanner(1)">▶</button>
+    </div>
+    <div class="bannerProgWrap" id="coroaWrap" style="display:none"><div class="bannerProgBar" id="coroaBar"></div></div>
+    <p class="bannerProgTxt" id="coroaTxt" style="display:none"></p>
     <button class="lbtn favFiltro" id="favFiltroBtn" onclick="favFiltrarUI()">⭐ Só favoritos</button>
     <button class="lbtn" onclick="abrirLoja()">🎨 TROCAR SKIN</button>
     <button class="como" onclick="fecharVestiario()">VOLTAR</button>
@@ -2067,6 +2089,11 @@ function placarMostrar(on){
   if(placarAberto){placarCache=placarFonte();placarRender();el.style.display='flex'}
   else el.style.display='none';
 }
+function bannerCssInline(){
+  const b=bannerDef(bannerAtual());
+  return 'background-image:linear-gradient(135deg,'+b.stops.join(',')+');color:'+b.cor
+    +';box-shadow:inset 0 0 0 100px rgba(0,0,0,'+(b.scrim||0)+')';
+}
 function placarRender(){
   const el=document.getElementById('placarLista');if(!el)return;
   const lista=(placarAberto?placarFonte():placarCache)||[];
@@ -2074,7 +2101,7 @@ function placarRender(){
   const total=ord.length;
   el.innerHTML='<div class="pl-lin cab"><span>#</span><span>Jogador</span><span>Abates</span><span>Mortes</span><span>HP</span></div>'
     +ord.map((j,i)=>'<div class="pl-lin'+(j.eu?' eu':'')+(j.vivo===false?' morto':'')+'"><span>'+(i+1)+'</span>'
-      +'<span class="pl-nick">'+escapaHtml(j.nick)+'</span><span>'+j.a+'</span><span>'+j.d+'</span>'
+      +'<span class="pl-nick"'+(j.eu?' style="'+bannerCssInline()+' padding:2px 8px;border-radius:999px"':'')+'>'+escapaHtml(j.nick)+'</span><span>'+j.a+'</span><span>'+j.d+'</span>'
       +'<span>'+(j.vivo===false?'—':(j.hp==null?'?':j.hp))+'</span></div>').join('');
   const n=document.getElementById('placarN');
   if(n)n.textContent=(net&&net.online?'online':'local')+' • '+total+' jogador'+(total===1?'':'es');
@@ -2353,6 +2380,14 @@ function criarMesh(cor,corCalca,wcor,genero='m',cabeloId='curto',roupaId='padrao
   const corCorpo=new THREE.Color(corTop).offsetHSL(((chave%5)-2)*0.012,((chave%7)-3)*0.02,((chave%9)-4)*0.02);
   const matCorpo=new THREE.MeshStandardMaterial({color:corCorpo,roughness:0.92,metalness:0});
   const matCalca=new THREE.MeshStandardMaterial({color:corCalcaFinal,roughness:0.95,metalness:0});
+  if(typeof texturaEstampa==='function'){
+    const estC=typeof estampaAtual==='function'?estampaAtual('c1'):'lisa';
+    const estP=typeof estampaAtual==='function'?estampaAtual('c2'):'lisa';
+    const tC=texturaEstampa(estC,hexDeCor(typeof corTop==='number'?corTop:0x3d6f9e));
+    const tP=texturaEstampa(estP,hexDeCor(typeof corCalcaFinal==='number'?corCalcaFinal:0x23262e));
+    if(tC){matCorpo.map=tC;matCorpo.needsUpdate=true}
+    if(tP){matCalca.map=tP;matCalca.needsUpdate=true}
+  }
   const matPreto=new THREE.MeshStandardMaterial({color:wcor||0x1a1a1a,roughness:0.45,metalness:0.55});
 
   const QUADRIL=16.8,OM_MEIA=isFem?5.4:5.9,OMBRO_Y=30.6;
@@ -2602,10 +2637,12 @@ function atualizarBarra(e){
   e.mesh.userData.bar.tex.needsUpdate=true;
 }
 
-function criarNickSprite(txt,cor){
+function criarNickSprite(txt,cor,bannerId){
   const c=document.createElement('canvas');c.width=256;c.height=64;
   const x=c.getContext('2d');
-  x.font='bold 28px Arial';x.textAlign='center';x.fillStyle=cor;
+  x.font='bold 28px Arial';x.textAlign='center';
+  if(bannerId)bannerCanvas(x,28,8,200,48,bannerId,24);
+  x.fillStyle=cor;
   x.shadowColor='#000';x.shadowBlur=5;x.fillText(txt,128,40);
   const tex=new THREE.CanvasTexture(c);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));
@@ -2628,7 +2665,7 @@ function criarEnt(x,y,team,isPlayer){
   const genero=isPlayer?generoAtual():(Math.random()<0.45?'f':'m');
   const mesh=criarMesh(cor,isPlayer?parseInt(coresJ.c2.slice(1),16):null,isPlayer?wskinHex():null,genero,isPlayer?cabeloAtual():'curto',isPlayer?roupaAtual():'padrao',isPlayer?oculosAtual():'nenhum',isPlayer?boneAtual():'nenhum',isPlayer?mochilaAtual():'nenhuma');
   if(!isPlayer){
-    const spr=criarNickSprite(nick,team===0?'#3ddc63':'#ff9aa5');
+    const spr=criarNickSprite(nick,team===0?'#3ddc63':'#ff9aa5',isPlayer?bannerAtual():null);
     spr.position.y=56;mesh.add(spr);mesh.userData.nickSpr=spr;
   }
   if(team===0&&!isPlayer){
@@ -3281,6 +3318,7 @@ function fim(venceu){
   document.getElementById('hab').style.display='none';
   miraEl.style.display='none';
   registrarStats(venceu);
+  if(typeof bannerVerificarDesbloqueio==='function')bannerVerificarDesbloqueio();
   const equipesVivas=new Set(ents.filter(e=>e.hp>0||e.derrubado).map(e=>e.team)).size;
   const colocacao=venceu?1:(mode==='x1'?(x1&&x1.ps>x1.bs?1:2):equipesVivas+1);
   document.getElementById('otitle').textContent=venceu?(espec?'🏆 SEU TIME VENCEU!':'🏆 VITÓRIA!'):(espec?'☠️ SEU TIME FOI ELIMINADO':'☠️ VOCÊ MORREU');
@@ -3943,6 +3981,190 @@ function atualizarBtnGenero(){
   btn.textContent=g==='f'?'♀ Feminino':'♂ Masculino';
 }
 
+// ===== BANNERS (cosmético da barrinha de nome) =====
+// Tudo gerado em código: gradiente + emblema. O texto vai por cima, com scrim quando o tom mais
+// claro do gradiente não segura 4,5:1 com a cor do texto (números no harness).
+const BANNERS=[
+  {id:'chamas',nome:'Chamas',emoji:'🔥',stops:['#3b0d05','#b3341a','#f5a623'],cor:'#fff',scrim:0.38},
+  {id:'gelo',nome:'Gelo',emoji:'❄️',stops:['#0b2b45','#1f6fa8','#9fe0ff'],cor:'#fff',scrim:0.48},
+  {id:'neon',nome:'Neon',emoji:'💜',stops:['#12002b','#6a1b9a','#ff2fd0'],cor:'#fff',scrim:0.21},
+  {id:'selva',nome:'Selva',emoji:'🌿',stops:['#0d2b12','#1f6b2a','#7ddc6a'],cor:'#fff',scrim:0.44},
+  {id:'ouro',nome:'Ouro',emoji:'🏆',stops:['#3a2400','#8a6a12','#ffd23f'],cor:'#fff',scrim:0.48},
+  {id:'sangue',nome:'Sangue',emoji:'🩸',stops:['#2a0308','#8a0f1e','#ff5b68'],cor:'#fff',scrim:0.23},
+  {id:'oceano',nome:'Oceano',emoji:'🌊',stops:['#04202b','#0b5568','#38d6d6'],cor:'#fff',scrim:0.42},
+  {id:'por_do_sol',nome:'Pôr do sol',emoji:'🌅',stops:['#33132b','#b5384a','#ff9a3f'],cor:'#fff',scrim:0.37},
+  {id:'asfalto',nome:'Asfalto',emoji:'🏁',stops:['#111318','#2a2f3a','#5a6272'],cor:'#fff',scrim:0.02},
+  {id:'camuflado',nome:'Camuflado',emoji:'🎖️',stops:['#1d2417','#3f4a2e','#7d8a5c'],cor:'#fff',scrim:0.14},
+  {id:'ouro_coroa',nome:'Coroa',emoji:'👑',stops:['#2a1c00','#7a5a00','#ffd23f'],cor:'#fff',scrim:0.48,requer:100},
+];
+const BANNER_PADRAO='chamas';
+function bannerDef(id){
+  return BANNERS.find(x=>x.id===id)||BANNERS.find(x=>x.id===BANNER_PADRAO)||BANNERS[0];
+}
+function bannerAtual(){
+  const n=contaAtual();
+  const c=n&&contasCarregar()[n];
+  const id=(c&&c.banner)||BANNER_PADRAO;
+  return bannerDef(id).id;
+}
+function bannerEstilo(el,id){
+  if(!el)return;
+  const b=bannerDef(id);
+  el.style.backgroundImage='linear-gradient(135deg,'+b.stops.join(',')+')';
+  el.style.backgroundColor=b.stops[0];
+  el.style.boxShadow='inset 0 0 0 100px rgba(0,0,0,'+(b.scrim||0)+')';
+  el.style.color=b.cor;
+  el.style.textShadow=b.cor==='#fff'?'0 1px 2px rgba(0,0,0,.85)':'0 1px 1px rgba(255,255,255,.35)';
+}
+function bannerAplicar(){
+  const id=bannerAtual();
+  const el=document.getElementById('nickTxt');
+  if(el){
+    bannerEstilo(el,id);
+    el.classList.add('comBanner');
+    const b=bannerDef(id);
+    el.dataset.banner=b.nome;
+    el.setAttribute('title','Banner: '+b.nome);
+  }
+  return id;
+}
+function trocarBanner(dir){
+  const n=contaAtual();if(!n)return;
+  const livre=(typeof bannerDesbloqueado==='function')?bannerDesbloqueado:()=>true;
+  const lista=BANNERS.filter(b=>livre(b.id));
+  const novo=proxItemFavorito(lista,bannerAtual(),dir,'banner',favFiltroLigado());
+  if(!novo)return;
+  if(!livre(novo)){const p=typeof bannerProgresso==='function'?bannerProgresso():null;flash('🔒 Banner bloqueado'+(p?' — '+p.abates+'/'+p.meta+' abates':'')+'');return}
+  const contas=contasCarregar();
+  if(contas[n]){contas[n].banner=novo;contasSalvar(contas);}
+  bannerAplicar();atualizarVestiarioUI();
+  const b=bannerDef(novo);flash(b.emoji+' Banner: '+b.nome);
+}
+function bannerProgressoUI(){
+  const wrap=document.getElementById('coroaWrap'),bar=document.getElementById('coroaBar'),txt=document.getElementById('coroaTxt');
+  if(!wrap||!bar||!txt)return;
+  const p=typeof bannerProgresso==='function'?bannerProgresso():{abates:0,meta:100,pct:0};
+  const ok=typeof bannerDesbloqueado==='function'?bannerDesbloqueado('ouro_coroa'):false;
+  if(ok){wrap.style.display='none';txt.style.display='none';return}
+  wrap.style.display='block';txt.style.display='block';
+  bar.style.width=p.pct+'%';
+  txt.innerHTML='🔒 <b>'+p.abates+'/'+p.meta+' abates</b> para o banner Coroa';
+}
+function bannerCanvas(ctx,x,y,w,h,id,raio){
+  const b=bannerDef(id);
+  const g=ctx.createLinearGradient(x,y,x+w,y+h);
+  b.stops.forEach((c,i)=>g.addColorStop(b.stops.length===1?0:i/(b.stops.length-1),c));
+  const r=raio==null?h/2:raio;
+  ctx.beginPath();
+  if(ctx.roundRect){ctx.roundRect(x,y,w,h,r);}
+  else{
+    ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+    ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+  }
+  ctx.save();ctx.fillStyle=g;ctx.fill();
+  if(b.scrim){ctx.fillStyle='rgba(0,0,0,'+b.scrim+')';ctx.fill();}
+  ctx.restore();
+  return b;
+}
+
+// ===== ESTAMPAS (padrão por cima da cor escolhida) =====
+// Padrão vira textura no mesmo material da camisa/calça: nenhum draw call a mais, nenhum asset.
+const ESTAMPAS=[
+  {id:'lisa',nome:'Lisa'},
+  {id:'xadrez',nome:'Xadrez'},
+  {id:'camuflado',nome:'Camuflado'},
+  {id:'listrado',nome:'Listrado'},
+  {id:'bolinhas',nome:'Bolinhas'},
+];
+const ESTAMPA_CACHE=new Map(),ESTAMPA_CACHE_MAX=32;
+function estampaAtual(tipo){
+  const n=contaAtual();const c=n&&contasCarregar()[n];
+  const e=c&&c.estampa&&c.estampa[tipo];
+  return ESTAMPAS.some(x=>x.id===e)?e:'lisa';
+}
+function estampaSetar(tipo,padrao){
+  const n=contaAtual();if(!n)return;
+  const contas=contasCarregar();
+  if(!contas[n])return;
+  contas[n].estampa=contas[n].estampa||{};
+  contas[n].estampa[tipo]=ESTAMPAS.some(x=>x.id===padrao)?padrao:'lisa';
+  contasSalvar(contas);
+  montarCharPrev();avatarRender();atualizarVestiarioUI();
+}
+function trocarEstampa(tipo,dir){
+  const atual=estampaAtual(tipo);
+  let i=ESTAMPAS.findIndex(x=>x.id===atual);
+  i=((i<0?0:i)+dir+ESTAMPAS.length)%ESTAMPAS.length;
+  estampaSetar(tipo,ESTAMPAS[i].id);
+}
+// Desenha o padrão em canvas (128x128) na cor pedida. Cache por padrão+cor, com teto fixo.
+function desenharEstampa(ctx,padrao,corHex,tam){
+  const escurece=(hex,k)=>{
+    const n=parseInt(hex.slice(1),16);
+    const r=Math.round(((n>>16)&255)*k),g=Math.round(((n>>8)&255)*k),b=Math.round((n&255)*k);
+    return 'rgb('+r+','+g+','+b+')';
+  };
+  const clara=escurece(corHex,1.45),escura=escurece(corHex,0.55);
+  ctx.fillStyle=corHex;ctx.fillRect(0,0,tam,tam);
+  if(padrao==='xadrez'){
+    const c=tam/8;
+    ctx.fillStyle=escura;
+    for(let y=0;y<8;y++)for(let x=0;x<8;x++)if((x+y)%2===0)ctx.fillRect(x*c,y*c,c,c);
+  }else if(padrao==='listrado'){
+    const c=tam/8;
+    ctx.fillStyle=clara;
+    for(let x=0;x<8;x+=2)ctx.fillRect(x*c,0,c,tam);
+  }else if(padrao==='bolinhas'){
+    const step=tam/4;
+    ctx.fillStyle=escura;
+    for(let y=0;y<4;y++)for(let x=0;x<4;x++){
+      ctx.beginPath();ctx.arc(x*step+step/2+(y%2?step/4:-step/4),y*step+step/2,step*0.16,0,Math.PI*2);ctx.fill();
+    }
+  }else if(padrao==='camuflado'){
+    let semente=7;
+    const rand=()=>{semente=(semente*1103515245+12345)&0x7fffffff;return semente/0x7fffffff};
+    for(let i=0;i<26;i++){
+      ctx.fillStyle=i%2?escura:clara;
+      ctx.beginPath();
+      const cx=rand()*tam,cy=rand()*tam,r=tam*(0.06+rand()*0.09);
+      ctx.ellipse(cx,cy,r*1.6,r,rand()*Math.PI,0,Math.PI*2);ctx.fill();
+    }
+  }
+}
+function texturaEstampa(padrao,corHex){
+  if(!padrao||padrao==='lisa')return null;
+  const chave=padrao+'|'+String(corHex).toLowerCase();
+  if(ESTAMPA_CACHE.has(chave))return ESTAMPA_CACHE.get(chave);
+  const cv=document.createElement('canvas');cv.width=cv.height=128;
+  desenharEstampa(cv.getContext('2d'),padrao,corHex,128);
+  const tex=new THREE.CanvasTexture(cv);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(2,2);
+  if('colorSpace' in tex&&THREE.SRGBColorSpace)tex.colorSpace=THREE.SRGBColorSpace;
+  if(ESTAMPA_CACHE.size>=ESTAMPA_CACHE_MAX){const primeira=ESTAMPA_CACHE.keys().next().value;ESTAMPA_CACHE.delete(primeira);}
+  ESTAMPA_CACHE.set(chave,tex);
+  return tex;
+}
+function hexDeCor(cor){return '#'+((cor>>>0)&0xffffff).toString(16).padStart(6,'0')}
+// ===== BANNER EXCLUSIVO (100 abates) =====
+const BANNER_EXCLUSIVO='ouro_coroa',ABATES_DESBLOQUEIO=100;
+function abatesTotais(){try{const s=statsCarregar();return Math.max(0,Math.round(+s.a||0))}catch(e){return 0}}
+function bannerDesbloqueado(id){
+  if(id!==BANNER_EXCLUSIVO)return true;
+  return abatesTotais()>=ABATES_DESBLOQUEIO;
+}
+function bannerProgresso(){return {abates:abatesTotais(),meta:ABATES_DESBLOQUEIO,pct:Math.min(100,Math.round(abatesTotais()/ABATES_DESBLOQUEIO*100))}}
+function bannerVerificarDesbloqueio(){
+  if(abatesTotais()<ABATES_DESBLOQUEIO)return false;
+  const n=contaAtual();if(!n)return false;
+  const contas=contasCarregar();const c=contas[n];if(!c)return false;
+  if(c.coroaVista)return false;
+  c.coroaVista=1;contasSalvar(contas);
+  flash('👑 Banner Coroa desbloqueado!');
+  toastLobby('👑 Você desbloqueou o banner Coroa (100 abates)!');
+  return true;
+}
 const SKINS=[
   {nome:'RAIO',c1:'#4cc9f0',c2:'#123a4a',preco:0},
   {nome:'FÚRIA',c1:'#ff5b68',c2:'#4a1218',preco:0},
@@ -4105,6 +4327,13 @@ function atualizarVestiarioUI(){
     const m=MOCHILAS.find(x=>x.id===mochilaAtual())||MOCHILAS[0];
     bm.textContent='🎒 '+m.nome;
   }
+  const bbn=document.getElementById('btnBanner');
+  if(bbn){
+    const id=bannerAtual(),b=bannerDef(id),ok=(typeof bannerDesbloqueado==='function')?bannerDesbloqueado(id):true;
+    bbn.textContent=(ok?'':'🔒 ')+b.emoji+' '+b.nome;
+    bbn.style.opacity=ok?'1':'.6';
+  }
+  if(typeof bannerProgressoUI==='function')bannerProgressoUI();
   atualizarFavoritosUI();
 }
 
@@ -4193,6 +4422,7 @@ function favAtual(chave){
   if(chave==='oculos')return oculosAtual();
   if(chave==='bone')return boneAtual();
   if(chave==='mochila')return mochilaAtual();
+  if(chave==='banner')return bannerAtual();
   return null;
 }
 function favAlternarUI(chave){
@@ -4206,7 +4436,7 @@ function favFiltrarUI(){
   PREFS.set('favFiltro',favFiltroLigado()?0:1);
   atualizarFavoritosUI();
   if(!favFiltroLigado())return false;
-  const mapa={skin:SKINS,cabelo:CABELOS,roupa:ROUPAS,oculos:OCULOS,bone:BONES,mochila:MOCHILAS};
+  const mapa={skin:SKINS,cabelo:CABELOS,roupa:ROUPAS,oculos:OCULOS,bone:BONES,mochila:MOCHILAS,banner:BANNERS};
   if(Object.keys(mapa).every(k=>favLista(k).length===0))flash('⭐ Marque itens com a estrela para usar o filtro');
   return true;
 }
@@ -4450,14 +4680,45 @@ function avatarRender(){
   const r=(c&&c.roupa)||{};
   pintarCores('avC1','c1',r.c1);pintarCores('avC2','c2',r.c2);
 }
+const NOMES_COR={'#4cc9f0':'Azul claro','#ff5b68':'Vermelho','#b366ff':'Roxo','#7dff5b':'Verde limão',
+  '#ffd23f':'Amarelo','#e8eefc':'Branco','#ff9a3f':'Laranja','#3ddc63':'Verde','#23262e':'Preto','#8a5a1e':'Marrom'};
+function nomeCor(c){return NOMES_COR[c]||c}
 function pintarCores(id,tipo,sel){
-  const el=document.getElementById(id);el.innerHTML='';
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.innerHTML='';
+  const linha=document.createElement('div');
+  linha.className='corLinha';
   for(const cor of CORES_ROUPA){
     const d=document.createElement('div');
     d.className='corSw'+(sel===cor?' sel':'');
     d.style.background=cor;
+    d.title=nomeCor(cor);
+    d.setAttribute('role','button');
+    d.setAttribute('aria-label',nomeCor(cor));
     d.onclick=()=>roupaSetar(tipo,cor);
-    el.appendChild(d);
+    d.onpointerdown=()=>{const n=document.getElementById(id+'_nome');if(n)n.innerHTML='<b>'+nomeCor(cor)+'</b>';};
+    linha.appendChild(d);
+  }
+  el.appendChild(linha);
+  const nome=document.createElement('p');
+  nome.className='corNome';nome.id=id+'_nome';
+  nome.innerHTML=sel?'<b>'+nomeCor(sel)+'</b>':'toque numa cor para ver o nome';
+  el.appendChild(nome);
+  pintarEstampas(id==='avC1'?'avE1':'avE2',id==='avC1'?'c1':'c2');
+}
+function pintarEstampas(id,tipo){
+  const el=document.getElementById(id);
+  if(!el)return;
+  const atual=estampaAtual(tipo);
+  el.innerHTML='';
+  for(const e of ESTAMPAS){
+    const b=document.createElement('button');
+    b.className='estBtn'+(e.id===atual?' sel':'');
+    b.textContent=e.nome;
+    b.title='Estampa: '+e.nome;
+    b.onclick=()=>estampaSetar(tipo,e.id);
+    el.appendChild(b);
   }
 }
 function roupaSetar(tipo,cor){
@@ -5518,6 +5779,7 @@ novidadesBuscar();novidadesAtualizarDot();
 contaPreencherCampos();
 contaAvisoServidor();
 contaAutoLogin();
+bannerAplicar();
 loop();
 </script>
 </body>
