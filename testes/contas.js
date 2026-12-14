@@ -409,7 +409,7 @@ function portaVaga() {
     checar('token continua valendo depois do restart',
       sessaoRestart.t === 'contaOk' && sessaoRestart.perfil.id === idA, sessaoRestart.codigo);
     checar('saldo e skin sobrevivem ao restart',
-      sessaoRestart.perfil.moedas === 755 && sessaoRestart.perfil.skin === 'TÓXICA',
+      sessaoRestart.perfil.moedas === 765 && sessaoRestart.perfil.skin === 'TÓXICA',
       { moedas: sessaoRestart.perfil.moedas, skin: sessaoRestart.perfil.skin });
     depoisRestart.envia({ t: 'entrar', nick: 'ProGamerBR', senha: 'segredo1' });
     const relogin = await depoisRestart.espera(m => m.t === 'contaOk' || m.t === 'erro', 6000, 'login pós-restart');
@@ -462,6 +462,103 @@ function portaVaga() {
     checar('socket com sessão revogada em outro aparelho perde o acesso',
       revogada.t === 'erro' && revogada.codigo === 'SEM_SESSAO', revogada);
     rev1.fecha(); rev2.fecha();
+
+    console.log('\n[13] partida online credita no servidor, com decaimento por par');
+    const A = await Cliente.abrir(porta);
+    A.envia({ t: 'criar', nick: 'Matador', senha: 'senha123' });
+    await A.espera(m => m.t === 'contaOk' || m.t === 'erro', 6000, 'criar Matador');
+    A.envia({ t: 'join', ranked: true });
+    const bemA = await A.espera(m => m.t === 'bemvindo', 6000, 'bemvindo Matador');
+    const Bv = await Cliente.abrir(porta);
+    Bv.envia({ t: 'criar', nick: 'Vitima', senha: 'senha123' });
+    await Bv.espera(m => m.t === 'contaOk' || m.t === 'erro', 6000, 'criar Vitima');
+    Bv.envia({ t: 'join' });
+    const bemB = await Bv.espera(m => m.t === 'bemvindo', 6000, 'bemvindo Vitima');
+    const colados = () => {
+      A.envia({ t: 'estado', x: 600, y: 500, ang: 0, hp: 100, arma: 'pistola' });
+      Bv.envia({ t: 'estado', x: 640, y: 520, ang: 0, hp: 100, arma: 'pistola' });
+    };
+    colados();
+    await esperar(200);
+    Bv.envia({ t: 'morri', assassino: bemA.id });
+    const ab1 = await A.espera(m => m.t === 'abate', 4000, 'primeiro abate');
+    checar('abate credita as 10 moedas do servidor', ab1.ganho === 10 && ab1.moedas === 110, ab1);
+    checar('abate em partida ranqueada dá +2 RP', ab1.rp === 2, ab1.rp);
+    checar('abate soma +1 no passe', ab1.passe === 1, ab1.passe);
+    Bv.envia({ t: 'morri', assassino: bemA.id });
+    await esperar(500);
+    checar('repetir o morri da mesma morte não credita de novo', A.fila.filter(m => m.t === 'abate').length === 0);
+    await esperar(8600);                       // respawn + janela de 8 s por vítima
+    colados();
+    await esperar(200);
+    Bv.envia({ t: 'morri', assassino: bemA.id });
+    const ab2 = await A.espera(m => m.t === 'abate', 4000, 'segundo abate');
+    checar('segundo crédito ao mesmo par vale 5 (decaimento)', ab2.ganho === 5, ab2.ganho);
+    await esperar(8600);
+    colados();
+    await esperar(200);
+    Bv.envia({ t: 'morri', assassino: bemA.id });
+    const ab3 = await A.espera(m => m.t === 'abate', 4000, 'terceiro abate');
+    checar('terceiro crédito ao mesmo par vale 2', ab3.ganho === 2, ab3.ganho);
+    await esperar(8600);
+    colados();
+    await esperar(200);
+    Bv.envia({ t: 'morri', assassino: bemA.id });
+    await esperar(600);
+    checar('quartro crédito ao mesmo par não rende mais nada', A.fila.filter(m => m.t === 'abate').length === 0);
+    A.envia({ t: 'perfil' });
+    const pA = await A.espera(m => m.t === 'perfil', 4000, 'perfil do matador');
+    checar('saldo do matador = 100 + 10 + 5 + 2', pA.moedas === 117, pA.moedas);
+    checar('stats de abate do matador', pA.stats.a === 4, pA.stats);
+    A.fecha(); Bv.fecha();
+
+    console.log('\n[14] solo credita com teto diário de 150 e sem RP');
+    const S = await Cliente.abrir(porta);
+    S.envia({ t: 'criar', nick: 'SoloTeto', senha: 'senha123' });
+    await S.espera(m => m.t === 'contaOk' || m.t === 'erro', 6000, 'criar SoloTeto');
+    S.envia({ t: 'partida', tipo: 'solo', kills: 40, venceu: true, seq: 1 });
+    const p1 = await S.espera(m => m.t === 'perfil' || m.t === 'erro', 5000, 'partida solo');
+    checar('solo respeita o teto de 150 moedas no dia', p1.premio && p1.premio.moedas === 150, p1.premio);
+    checar('solo não mexe no RP', p1.rk === 0, p1.rk);
+    checar('solo soma partidas, vitórias e abates', p1.stats && p1.stats.p === 1 && p1.stats.v === 1 && p1.stats.a === 40, p1.stats);
+    checar('solo soma passe (+1 pela partida, +1 por abate)', p1.passPts === 41, p1.passPts);
+    checar('resposta diz que o teto diário foi atingido', /teto/.test(p1.premio.motivo), p1.premio.motivo);
+    checar('saldo do solo = 100 + 150', p1.moedas === 250, p1.moedas);
+    S.envia({ t: 'partida', tipo: 'solo', kills: 5, venceu: false, seq: 2 });
+    const recusa = await S.espera(m => m.t === 'erro', 5000, 'partida recente');
+    checar('relato em sequência é recusado (1 a cada 8 min)', recusa.codigo === 'PARTIDA_RECENTE', recusa);
+    S.envia({ t: 'partida', tipo: 'solo', kills: 5, venceu: false, seq: 2 });
+    const replay = await S.espera(m => m.t === 'erro', 5000, 'replay da partida');
+    checar('replay do mesmo seq não credita', replay.codigo === 'SEQ_ANTIGO', replay);
+    S.fecha();
+
+    console.log('\n[15] join transacional: sem sinal de vida do cliente, o loadout fica na conta');
+    const T = await Cliente.abrir(porta);
+    T.envia({ t: 'criar', nick: 'Transacional', senha: 'senha123' });
+    await T.espera(m => m.t === 'contaOk' || m.t === 'erro', 6000, 'criar Transacional');
+    T.envia({ t: 'loadout', acao: 'comprar', item: 'kit', seq: 1 });
+    await T.espera(m => m.t === 'perfil' || m.t === 'erro', 4000, 'kit comprado');
+    T.envia({ t: 'join' });
+    const bemT = await T.espera(m => m.t === 'bemvindo', 5000, 'bemvindo transacional');
+    checar('bemvindo entrega o inventário do loadout', bemT.inv && bemT.inv.k === 1, bemT.inv);
+    T.fecha();
+    await esperar(500);
+    const T2 = await Cliente.abrir(porta);
+    T2.envia({ t: 'entrar', nick: 'Transacional', senha: 'senha123' });
+    const okT2 = await T2.espera(m => m.t === 'contaOk' || m.t === 'erro', 6000, 'login T2');
+    checar('cliente que caiu antes de jogar não perde o kit', okT2.perfil && okT2.perfil.loadout.kit === 1, okT2.perfil && okT2.perfil.loadout);
+    T2.envia({ t: 'join' });
+    await T2.espera(m => m.t === 'bemvindo', 5000, 'bemvindo T2');
+    T2.envia({ t: 'estado', x: 600, y: 500, ang: 0, hp: 100, arma: 'pistola' });
+    await esperar(500);
+    T2.envia({ t: 'perfil' });
+    const depoisT = await T2.espera(m => m.t === 'perfil', 4000, 'perfil depois de jogar');
+    checar('quem entra e joga tem o item consumido', !depoisT.loadout.kit, depoisT.loadout);
+    T2.fecha();
+
+    // reinicia o servidor: os contadores de cadastro/login são em memória e as seções acima criaram várias contas
+    await parar(servidor);
+    servidor = await subirServidor(dados, porta);
 
     console.log('\n[12] limite de tentativas de login');
     const rl = await Cliente.abrir(porta);

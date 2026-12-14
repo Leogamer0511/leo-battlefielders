@@ -2196,7 +2196,12 @@ function conqConferir(c,id,ok){
 }
 function registrarStats(venceu){
   // conta no servidor: moeda/passe/conquistas de partida passam a vir do servidor (F2)
-  if(contaNet.ativo()){atualizarTop();return}
+  if(contaNet.ativo()){
+    // com conta, quem credita a partida é o servidor (F2); o prêmio volta na resposta e é mostrado na tela de resultado
+    contaNet.pedir({t:'partida',tipo:'solo',kills:Math.max(0,Math.round(Number(kills)||0)),venceu:!!venceu});
+    atualizarTop();
+    return;
+  }
   const s=statsCarregar();s.p++;s.a+=kills;if(venceu)s.v++;statsSalvar(s);
   const n=contaAtual();
   if(n){
@@ -3601,6 +3606,20 @@ const CONTA_ERROS={
   MIGRACAO_TARDIA:'a importação só vale nas primeiras 24 h e antes de 3 partidas'
 };
 function erroContaTexto(codigo){return CONTA_ERROS[codigo]||('erro do servidor: '+codigo)}
+// o servidor devolve o prêmio da partida (solo); o cliente só mostra
+function contaMostrarPremio(p){
+  if(!p)return;
+  const partes=[];
+  if(p.moedas)partes.push('+'+p.moedas+' 🪙');
+  if(p.passe)partes.push('+'+p.passe+' ⭐');
+  const txt=partes.length?partes.join(' • '):'sem moedas desta vez';
+  toastLobby('🎁 Partida creditada: '+txt+(p.motivo?' — '+p.motivo:''));
+  const alvo=document.getElementById('ostats'),over=document.getElementById('over');
+  if(alvo&&over&&getComputedStyle(over).display!=='none'){
+    alvo.textContent+=' • 🎁 '+txt+(p.motivo?' ('+p.motivo+')':'');
+  }
+  atualizarTop();
+}
 // o token de sessão só pode ir para o servidor de conta configurado, nunca para um servidor de partida qualquer
 function mesmoServidor(a,b){
   const host=u=>{try{const x=new URL(/^wss?:/i.test(u)?u:'ws://'+u);return x.host.toLowerCase()}catch(e){return ''}};
@@ -3610,7 +3629,15 @@ const contaNet={
   modo:'local', servidor:localStorage.getItem('bf_servidor')||'', token:localStorage.getItem('bf_token')||'',
   perfil:null, conteudo:null, seq:0, ws:null, aberto:false, espera:null, ultimoErro:null,
   ativo(){return this.modo==='servidor'&&!!this.perfil},
-  url(){const s=String(this.servidor||'').trim();if(!s)return '';return /^wss?:\/\//i.test(s)?s:'ws://'+s},
+  // nosemgrep: javascript.lang.security.detect-insecure-websocket -- ws:// é aceito de propósito para localhost/file:// e LAN confiável; rede aberta usa wss:// (README)
+  url(){
+    const bruto=String(this.servidor||'').trim();
+    if(!bruto)return '';
+    // página https:// só aceita wss:// (conteúdo misto): o esquema sobe sozinho
+    const seguro=location.protocol==='https:';
+    if(/^wss?:\/\//i.test(bruto))return (seguro&&/^ws:\/\//i.test(bruto))?'wss://'+bruto.slice(5):bruto;
+    return (seguro?'wss://':'ws://')+bruto;
+  },
   conectar(){
     if(this.aberto&&this.ws)return Promise.resolve(this);
     const url=this.url();
@@ -3619,7 +3646,7 @@ const contaNet={
       let ws,pronto=false;
       const fim=()=>{if(pronto)return false;pronto=true;clearTimeout(t);return true};
       const t=setTimeout(()=>{if(fim()){try{ws.close()}catch(e){}rej(new Error('SEM_SERVIDOR'))}},8000);
-      try{ws=new WebSocket(url)}catch(e){clearTimeout(t);rej(new Error('SEM_SERVIDOR'));return}
+      try{ws=new WebSocket(url)}catch(e){clearTimeout(t);rej(new Error('SEM_SERVIDOR'));return} // nosemgrep: javascript.lang.security.detect-insecure-websocket
       ws.onopen=()=>{if(!fim())return;this.ws=ws;this.aberto=true;this.envia({t:'ola',v:2,cliente:typeof MODO_CLIENTE==='string'?MODO_CLIENTE:'2d'});res(this)};
       ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}this.trata(m)};
       ws.onclose=()=>{this.aberto=false;this.ws=null;if(this.modo==='servidor'&&this.perfil)toastLobby('🔌 Conexão com o servidor caiu — progresso em modo local')};
@@ -3678,6 +3705,7 @@ const contaNet={
     this.modo='servidor';
     localStorage.setItem('bf_conta',this.perfil.nick);
     localStorage.setItem('bf_nick',this.perfil.nick);
+    if(r.premio)contaMostrarPremio(r.premio);
     if(typeof contaRefletirPerfil==='function')contaRefletirPerfil();
   },
   esquecer(){
@@ -5202,7 +5230,7 @@ async function conectarOnline(){
   document.querySelector('#loading .pct').style.display='';
   document.getElementById('joinlist').style.display='';
   let ws;
-  try{ws=new WebSocket(url)}catch(e){lo.style.display='none';document.getElementById('menu').style.display='flex';flash('❌ Endereço inválido');return}
+  try{ws=new WebSocket(url)}catch(e){lo.style.display='none';document.getElementById('menu').style.display='flex';flash('❌ Endereço inválido');return} // nosemgrep: javascript.lang.security.detect-insecure-websocket
   net={ws,id:null,online:false,wid:1,assassino:null,mandouMorre:false,netTick:0,agEnviado:null,invEnviado:'',arEnviado:''};
   ws.onopen=()=>{
     if(contaNet.token&&contaNet.servidor)ws.send(JSON.stringify({t:'sessao',token:contaNet.token}));
@@ -5628,6 +5656,14 @@ function netMsg(m){
       net.mandouMorre=false;net.assassino=null;
       atualizarBarra(player);flash('✅ Você voltou à partida!');
     }
+  }else if(m.t==='abate'){
+    if(contaNet.ativo()&&contaNet.perfil){
+      const p=contaNet.perfil;
+      p.moedas=m.moedas;p.passPts=m.passe;
+      if(typeof m.rp==='number'&&m.rp)p.rk=(p.rk||0)+m.rp;
+      atualizarTop();
+    }
+    if(m.autor===localStorage.getItem('bf_nick')&&m.ganho>0)flash('🪙 +'+m.ganho+' por abate'+(m.rp?' • 🏅 +'+m.rp+' RP':''));
   }else if(m.t==='chat'){
     const e=entPorId(m.id);
     chatMsg(m.id===net.id?'Você':m.nick,m.msg,m.id===net.id?'#4cc9f0':(e&&e.team===0?'#3ddc63':'#ff9aa5'));

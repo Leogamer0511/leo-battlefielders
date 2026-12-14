@@ -187,6 +187,17 @@ O `server.js` guarda contas de jogador num arquivo, sem nenhuma dependência nov
 5. Na primeira entrada com conta, se houver progresso local daquele nick, aparece um cartão **📦 Progresso local encontrado** com **Importar** e **Começar do zero**. A importação vale **uma vez** por conta: teto de 50.000 🪙, cosméticos do catálogo, **RP zerado** e o ranqueado só volta depois de partidas online.
 6. Nick com acento, espaço ou caractere fora de `A-Z a-z 0-9 _ . -` é recusado com a dica na própria tela.
 
+<!-- nosemgrep: javascript.lang.security.detect-insecure-websocket -->
+### Recompensa de partida (F2)
+
+Quem tem conta no servidor passa a ganhar moeda **jogando**, e quem decide é o servidor — o cliente só mostra o que voltou.
+
+- **Online:** cada abate creditado vale **10 🪙 + 1 passe** (e **+2 RP** em partida ranqueada, se a conta for elegível). O servidor valida o par: distância plausível, o matador tem de estar vivo, no mesmo par vale 1 crédito a cada 3 s com decaimento **10 → 5 → 2 → 0** dentro de 10 min, e uma mesma vítima só rende a cada 8 s. Teto de **60 abates por hora** por conta. A mensagem `{t:'abate'}` leva o saldo novo para o cliente.
+- **Ao sair da partida:** conta partida nas stats (só sessões com **60 s ou mais**), dá **+1 passe** e, em ranqueada, tira **6 RP** de quem morreu 5+ vezes sem nenhum abate.
+- **Solo:** o cliente relata `{t:'partida', tipo:'solo', kills, venceu, seq}` e o servidor credita `kills × 10 + (vitória ? 100 : 0)` com **teto de 150 🪙 por dia**, **1 relato a cada 8 min** e **sem RP**. `venceu` conta para as stats, não para o ranqueado.
+- **Nada duplica:** o abate só credita na primeira morte de cada vida (e o par tem janela/decaimento), e o relato do solo usa o `seq` da conta — reenviar o mesmo `seq` devolve `SEQ_ANTIGO` sem creditar, e um relato em sequência devolve `PARTIDA_RECENTE`.
+- **Join transacional:** o loadout (itens e caixas de munição) só é debitado da conta quando o cliente confirma que recebeu o `bemvindo`. Se a conexão cair antes disso, os itens continuam com o jogador.
+
 > **Segurança em rede:** a conta fala `ws://` (texto puro). Isso serve para `localhost`, `file://` e rede local confiável. Em rede aberta ou hospedagem pública use **`wss://`** atrás de um proxy com TLS — a partir de uma página `https://` o navegador bloqueia `ws://` (conteúdo misto) e senha/token viajariam à vista. TLS está fora do escopo desta fase (spec §12).
 
 Com conta logada, o `join` da partida online vai com a sessão: o servidor manda o inventário montado do loadout (e as caixas de munição viram pente + reserva no cliente, pela tabela `WEAPONS` de `armas.js`). Sem conta, o online continua como visitante — nick livre, sem progresso — exatamente como antes.

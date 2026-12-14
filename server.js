@@ -426,6 +426,180 @@ function registrarFalha(mapa, chave, janela) {
   return lista.length;
 }
 
+// ===== CRÉDITO DE PARTIDA (F2) =====
+// O servidor decide a recompensa; o cliente só pede e mostra. Tudo idempotente: o crédito de abate
+// acontece uma vez por morte, e o resultado do solo passa pelo `seq` da conta (replay não credita).
+const CREDITO = {
+  abate: 10,                 // 🪙 por abate creditado (spec §6.4)
+  passeAbate: 1,
+  rpAbate: 2,
+  tetoAbatesHora: 60,
+  janelaPar: 10 * 60 * 1000,
+  esperaPar: 3000,
+  esperaVitima: 8000,
+  distanciaMax: 1400,
+  decaimento: [10, 5, 2, 0], // 1º, 2º, 3º... crédito ao mesmo par dentro de 10 min
+  minimoPartida: 60 * 1000,  // partida mais curta que isso não conta (anti farm de reconexão)
+  rpPenalidade: 6,
+  mortesPenalidade: 5,
+  solo: { moedasPorAbate: 10, vitoria: 100, tetoDia: 150, intervalo: 8 * 60 * 1000, maxAbates: 40 }
+};
+
+const paresAbate = new Map();   // conta|vitima -> {t, n}
+const vitimaAbate = new Map();  // vitima -> t do último crédito sofrido
+
+function chaveDupla(matador, vitima) {
+  return matador + '>' + (vitima.conta || 'n:' + vitima.nick);
+}
+
+// Credita um abate ao matador. Devolve o resumo ou null quando o abate não é creditável.
+function creditarAbate(matador, vitima) {
+  if (!matador || !vitima || matador === vitima) return null;
+  if (!matador.conta) return null;                       // visitante não progride
+  const conta = estado.contas[matador.conta];
+  if (!conta) return null;
+  if (!matador.emPartida || !vitima.emPartida) return null;
+  // a morte em si é o evento (o cliente manda "morri"): aqui só se valida quem matou e o quão plausível é
+  if (!(Number(matador.est.hp) > 0)) return null;         // morto não mata
+  const dist = Math.hypot((Number(matador.est.x) || 0) - (Number(vitima.est.x) || 0),
+                          (Number(matador.est.y) || 0) - (Number(vitima.est.y) || 0));
+  if (Number.isFinite(dist) && dist > CREDITO.distanciaMax) return null;
+
+  const t = agoraMs();
+  const ab = conta.antiAbuso;
+  if (t - Number(ab.janelaKills || 0) > 3600000) { ab.janelaKills = t; ab.killsCreditadosHora = 0; }
+
+  // mesmo par: espera de 3 s e decaimento dentro de 10 min
+  const chave = chaveDupla(conta.id, vitima);
+  const par = paresAbate.get(chave) || { t: 0, n: 0 };
+  if (t - par.t < CREDITO.esperaPar) return null;
+  const mesmoCiclo = t - par.t < CREDITO.janelaPar;
+  const n = mesmoCiclo ? par.n : 0;
+
+  // vítima: no máximo um crédito a cada 8 s (contra farm com cúmplice em paralelo)
+  const chaveV = vitima.conta || ('n:' + vitima.nick);
+  if (t - Number(vitimaAbate.get(chaveV) || 0) < CREDITO.esperaVitima) return null;
+
+  const valor = CREDITO.decaimento[Math.min(n, CREDITO.decaimento.length - 1)];
+  const tetado = Number(ab.killsCreditadosHora || 0) >= CREDITO.tetoAbatesHora;
+
+  paresAbate.set(chave, { t, n: n + 1 });
+  vitimaAbate.set(chaveV, t);
+  if (paresAbate.size > 20000) paresAbate.delete(paresAbate.keys().next().value);
+  if (vitimaAbate.size > 20000) vitimaAbate.delete(vitimaAbate.keys().next().value);
+
+  const ganho = tetado ? 0 : valor;
+  conta.stats.a = limitar(conta.stats.a, 0, 100000000, 0) + 1;   // o abate conta mesmo sem moeda
+  const ganhoPasse = ganho > 0 ? CREDITO.passeAbate : 0;
+  if (ganho > 0) {
+    conta.moedas = limitar(conta.moedas + ganho, 0, TETO_MOEDAS, 0);
+    conta.passPts = limitar(conta.passPts + ganhoPasse, 0, 1000000, 0);
+    ab.killsCreditadosHora = Number(ab.killsCreditadosHora || 0) + 1;
+  }
+  // RP só em ranqueada e com a conta elegível (importação local zera a elegibilidade)
+  let rp = 0;
+  if (matador.ranked && conta.migracao.rankedElegivel !== false && ganho > 0) {
+    rp = CREDITO.rpAbate;
+    conta.rk = limitar(conta.rk + rp, 0, 100000, 0);
+  }
+  const wk = Math.floor(t / 2592000000);
+  if (!conta.lk || conta.lk.wk !== wk) conta.lk = { wk, k: 0 };
+  conta.lk.k = Number(conta.lk.k || 0) + 1;
+  agendarSalvar();
+  matador.abatesCreditados = (matador.abatesCreditados || 0) + 1;
+  if (ganho > 0) console.log('[econ] ' + conta.id + ' abate de ' + vitima.nick + ' +' + ganho + ' 🪙 (total ' + conta.moedas + ')');
+  return { moedas: conta.moedas, passe: conta.passPts, ganho, rp, tetado, valor };
+}
+
+// Fecha a partida do jogador: stats, passe e penalidade de RP (spec §6.4)
+function fecharPartida(j) {
+  if (!j || !j.emPartida) return;
+  j.emPartida = false;
+  const conta = j.conta ? estado.contas[j.conta] : null;
+  if (!conta) return;
+  const duracao = agoraMs() - Number(j.entrouEm || agoraMs());
+  if (duracao < CREDITO.minimoPartida) return;
+  conta.stats.p = limitar(conta.stats.p, 0, 10000000, 0) + 1;
+  conta.passPts = limitar(conta.passPts + 1, 0, 1000000, 0);   // +1 passe por partida
+  const mortes = Number(j.est.mortes || 0);
+  const abates = Number(j.abatesCreditados || 0);
+  if (j.ranked && conta.migracao.rankedElegivel !== false && mortes >= CREDITO.mortesPenalidade && abates === 0) {
+    conta.rk = limitar(conta.rk - CREDITO.rpPenalidade, 0, 100000, 0);
+  }
+  agendarSalvar();
+}
+
+// Confirma o consumo do loadout só depois que o cliente deu sinal de vida (join transacional)
+function confirmarConsumo(j) {
+  if (!j || !j.pendente) return;
+  const { conta, loadout } = j.pendente;
+  j.pendente = null;
+  if (!conta) return;
+  conta.loadout = loadout;
+  agendarSalvar();
+}
+
+// Planeja o loadout da partida sem mexer na conta: só é consumido quando o bemvindo chega de verdade
+function planejarLoadoutDaConta(conta) {
+  const inv = { k: 0, p: 0, g: 0, f: 0, d: 0, a: 0 };
+  const lo = {};
+  const loadout = Object.assign({}, conta.loadout);
+  for (const [item, slot] of Object.entries(SLOT_LOADOUT)) {
+    const tem = Number(loadout[item] || 0);
+    const usa = Math.min(tem, LIMITES[slot]);
+    if (!usa) continue;
+    inv[slot] = usa;
+    lo[item] = usa;
+    loadout[item] = tem - usa;
+    if (!loadout[item]) delete loadout[item];
+  }
+  let municao = null;
+  const caixas = Number(loadout.municao || 0);
+  if (caixas) {
+    const arma = 'pistola';
+    const porCaixa = Math.max(1, Math.ceil(TABELA_ARMAS[arma].reserva / 2));
+    const cabem = Math.max(1, Math.ceil(TABELA_ARMAS[arma].reserva / porCaixa));
+    const usadas = Math.min(caixas, cabem);
+    delete loadout.municao;
+    if (caixas > usadas) loadout.municao = caixas - usadas;
+    municao = { caixas: usadas, arma };
+  }
+  return { inv, lo, municao, loadout };
+}
+
+// ----- solo: relato de partida com teto diário (spec §6.4) -----
+
+function creditarSolo(conta, m) {
+  const t = agoraMs();
+  const ab = conta.antiAbuso;
+  const desde = t - Number(ab.ultimoRelatoSolo || 0);
+  if (desde < CREDITO.solo.intervalo) {
+    return { erro: 'PARTIDA_RECENTE', espera: Math.ceil((CREDITO.solo.intervalo - desde) / 1000) };
+  }
+  const dia = Math.floor(t / 86400000);            // dia UTC, previsível e estável
+  if (Number(ab.diaSolo) !== dia) { ab.diaSolo = dia; ab.moedasSoloDia = 0; }
+  const abates = limitar(m.kills, 0, CREDITO.solo.maxAbates, 0);
+  const venceu = m.venceu === true;
+  const bruto = abates * CREDITO.solo.moedasPorAbate + (venceu ? CREDITO.solo.vitoria : 0);
+  const sobra = Math.max(0, CREDITO.solo.tetoDia - Number(ab.moedasSoloDia || 0));
+  const premio = Math.min(bruto, sobra);
+  ab.moedasSoloDia = Number(ab.moedasSoloDia || 0) + premio;
+  ab.ultimoRelatoSolo = t;
+  conta.moedas = limitar(conta.moedas + premio, 0, TETO_MOEDAS, 0);
+  conta.stats.p = limitar(conta.stats.p, 0, 10000000, 0) + 1;
+  if (venceu) conta.stats.v = limitar(conta.stats.v + 1, 0, 10000000, 0);
+  conta.stats.a = limitar(conta.stats.a, 0, 100000000, 0) + abates;
+  const passe = 1 + abates;
+  conta.passPts = limitar(conta.passPts + passe, 0, 1000000, 0);
+  agendarSalvar();
+  return {
+    premio: { tipo: 'solo', moedas: premio, passe, bruto, tetoHoje: CREDITO.solo.tetoDia,
+              restanteHoje: Math.max(0, CREDITO.solo.tetoDia - ab.moedasSoloDia),
+              motivo: premio < bruto ? 'teto diário do solo atingido' : (venceu ? 'vitória no solo' : 'partida solo') }
+  };
+}
+
+
 // ----- perfil e respostas -----
 
 function perfilDe(c) {
@@ -478,35 +652,6 @@ function consumirSeq(conta, seq) {
 // ----- loadout aplicado na partida (§6.3) -----
 
 const SLOT_LOADOUT = { kit:'k', parede:'p', granada:'g', flash:'f', drone:'d' };
-
-function aplicarLoadoutDaConta(conta) {
-  const inv = { k: 0, p: 0, g: 0, f: 0, d: 0, a: 0 };
-  const lo = {};
-  for (const [item, slot] of Object.entries(SLOT_LOADOUT)) {
-    const tem = conta.loadout[item] || 0;
-    const usa = Math.min(tem, LIMITES[slot]);
-    if (!usa) continue;
-    inv[slot] = usa;
-    lo[item] = usa;
-    conta.loadout[item] = tem - usa;
-    if (!conta.loadout[item]) delete conta.loadout[item];
-  }
-  let municao = null;
-  const caixas = conta.loadout.municao || 0;
-  if (caixas) {
-    // só consome as caixas que cabem na reserva (uma caixa enche metade da reserva); o resto fica na conta
-    const arma = 'pistola';
-    const porCaixa = Math.max(1, Math.ceil(TABELA_ARMAS[arma].reserva / 2));
-    const cabem = Math.max(1, Math.ceil(TABELA_ARMAS[arma].reserva / porCaixa));
-    const usadas = Math.min(caixas, cabem);
-    delete conta.loadout.municao;
-    if (caixas > usadas) conta.loadout.municao = caixas - usadas;
-    // a conversão em munição é do cliente, com a tabela WEAPONS (nenhum número duplicado aqui)
-    municao = { caixas: usadas, arma };
-  }
-  if (municao || Object.keys(lo).length) agendarSalvar();
-  return { inv, lo, municao };
-}
 
 // ----- protocolo de conta -----
 
@@ -717,6 +862,17 @@ function processarConta(m, ctx, sock) {
       return true;
     }
 
+    case 'partida': {
+      const c = exigirConta(ctx, sock);
+      if (!c) return true;
+      if (!consumirSeq(c, m.seq)) return erro(sock, 'SEQ_ANTIGO');
+      if (m.tipo !== 'solo') return erro(sock, 'ITEM_DESCONHECIDO', 'tipo de partida desconhecido');
+      const r = creditarSolo(c, m);
+      if (r.erro) return erro(sock, r.erro, 'faltam ' + r.espera + 's');
+      enviar(sock, Object.assign({ t: 'perfil' }, perfilDe(c), { premio: r.premio }));
+      return true;
+    }
+
     case 'migrar': {
       const c = exigirConta(ctx, sock);
       if (!c) return true;
@@ -797,7 +953,10 @@ function lerFrame(buf) {
   return { op, payload, total: off + len };
 }
 
-function enviar(ws, obj) { try { ws.write(codificar(JSON.stringify(obj))) } catch (e) {} }
+function enviar(ws, obj) {
+  try { if (!ws || ws.destroyed) return false; ws.write(codificar(JSON.stringify(obj))); return true; }
+  catch (e) { return false; }
+}
 function broadcast(obj, excetoId) {
   const s = codificar(JSON.stringify(obj));
   for (const [id, j] of jogadores) {
@@ -811,13 +970,15 @@ function processarJoin(m, sock, ctx) {
   const p = spawnLivre();
   // Com sessão: nick, arsenal e inventário vêm da conta (§6.3). Sem sessão: visitante, como hoje.
   const conta = contaDaCtx(ctx);
-  let nick, lo, armas, inv, municao = null;
+  let nick, lo, armas, inv, municao = null, pendente = null;
   if (conta) {
     nick = conta.nick;
-    const aplicado = aplicarLoadoutDaConta(conta);
-    inv = aplicado.inv;
-    lo = aplicado.lo;
-    municao = aplicado.municao;
+    // join transacional: nada sai da conta até o cliente confirmar que recebeu o bemvindo
+    const planejado = planejarLoadoutDaConta(conta);
+    inv = planejado.inv;
+    lo = planejado.lo;
+    municao = planejado.municao;
+    pendente = { conta, loadout: planejado.loadout };
     armas = ['pistola'];
     console.log('[+] ' + nick + ' entrou com conta ' + conta.id + ' (inv ' + JSON.stringify(inv) + ')');
   } else {
@@ -828,17 +989,20 @@ function processarJoin(m, sock, ctx) {
   }
   jogadores.set(id, {
     ws: sock, nick, lo, conta: conta ? conta.id : null, invAplicado: inv,
+    emPartida: true, entrouEm: agoraMs(), ranked: false, pendente, abatesCreditados: 0,
     est: { x: p.x, y: p.y, ang: 0, hp: 100, ag: inteiro(m.ag, 1), arma: armas[0],
            armas, slot: 0, inv, abates: 0, mortes: 0 }
   });
   const eu = jogadores.get(id);
+  eu.ranked = m.ranked === true && !!conta;   // ranqueada só para quem tem conta
   broadcast({ t:'entrou', id, nick: eu.nick, x: p.x, y: p.y, hp: 100, ag: eu.est.ag,
               armas: eu.est.armas, slot: eu.est.slot, inv: eu.est.inv, lo: eu.lo }, id);
   const lista = [...jogadores].filter(([oid]) => oid !== id)
     .map(([oid, o]) => ({ id: oid, nick: o.nick, x: o.est.x, y: o.est.y, hp: o.est.hp, ag: o.est.ag,
                           armas: o.est.armas, slot: o.est.slot, inv: o.est.inv, lo: o.lo }));
-  enviar(sock, { t:'bemvindo', v: 2, id, nick, convidado: !conta, conta: conta ? conta.id : null,
+  const entregue = enviar(sock, { t:'bemvindo', v: 2, id, nick, convidado: !conta, conta: conta ? conta.id : null,
                  municao, lo, inv, eu: { x: p.x, y: p.y }, jogadores: lista, zona: zone, loot });
+  if (!entregue && jogadores.has(id)) jogadores.get(id).pendente = null; // não entregou: o loadout fica com o jogador
   console.log(`[+] ${jogadores.get(id).nick} entrou (${jogadores.size} online)`);
   return id;
 }
@@ -894,7 +1058,16 @@ function processar(m, id) {
     // placar: o servidor é a autoridade dos abates/mortes no online
     if (matador && matador !== j) matador.est.abates = (matador.est.abates || 0) + 1;
     j.est.mortes = (j.est.mortes || 0) + 1;
+    const jaMorto = Number(j.est.hp) <= 0;
     j.est.hp = 0;
+    // crédito de abate (F2): só a primeira morte de cada vida vale, e o servidor decide o valor
+    if (!jaMorto && matador && matador !== j) {
+      const resumo = creditarAbate(matador, j);
+      if (resumo && (resumo.ganho > 0 || resumo.rp > 0)) {
+        enviar(matador.ws, { t:'abate', autor: matador.nick, vitima: j.nick, moedas: resumo.moedas,
+                             passe: resumo.passe, ganho: resumo.ganho, rp: resumo.rp });
+      }
+    }
     // a arma da morte vai junto para o kill feed; cliente antigo ignora o campo
     const armaMorte = WKEYS.includes(m.arma) ? m.arma : null;
     broadcast({ t:'morri', id, nick: j.nick, nickA, arma: armaMorte, hs: !!m.hs });
@@ -931,6 +1104,7 @@ server.on('upgrade', (req, sock) => {
                 ip: String((req.socket && req.socket.remoteAddress) || 'desconhecido').replace(/^::ffff:/, '') };
   const encerrar = () => {
     if (id !== null && jogadores.has(id)) {
+      fecharPartida(jogadores.get(id));
       broadcast({ t:'saiu', id, nick: jogadores.get(id).nick });
       console.log(`[-] ${jogadores.get(id).nick} saiu (${jogadores.size - 1} online)`);
       jogadores.delete(id);
@@ -957,6 +1131,7 @@ server.on('upgrade', (req, sock) => {
       }
       let m;
       try { m = JSON.parse(f.payload.toString()) } catch (e) { continue; }
+      if (id !== null && jogadores.has(id)) confirmarConsumo(jogadores.get(id));
       if (m && m.t === 'join') { if (id === null) id = processarJoin(m, sock, ctx); }
       else if (!processarConta(m, ctx, sock)) processar(m, id);
     }
