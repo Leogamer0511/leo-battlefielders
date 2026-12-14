@@ -11,9 +11,12 @@ on:
 permissions:
   contents: read
 
+# PR que recebe commit novo tem o run anterior cancelado (economiza runner e o que vale é o
+# último commit). Push na main NÃO cancela: com três merges em 40 s, o run de um commit da main
+# saía "cancelled" e aquele ponto do histórico ficava sem veredito.
 concurrency:
   group: verificar-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verificar:
