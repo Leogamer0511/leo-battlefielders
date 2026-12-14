@@ -1482,33 +1482,47 @@ function criarMesh(cor,corCalca,wcor,genero='m',cabeloId='curto',roupaId='padrao
   boca.position.set(4.72,32.3,0);cabecaG.add(boca);
   g.userData.boca=boca;
 
-  // Cabelo
+  // Cabelo: touca rente ao crânio (nunca desce até a linha dos olhos) + massa de trás
+  // separada, que é onde o volume comprido pode descer sem cobrir o rosto.
   const matCabelo=isFem?MAT_CHAR.cabeloF:MAT_CHAR.cabeloM;
+  const cabeloG=new THREE.Group();cabeloG.name='cabelo';cabecaG.add(cabeloG);
   if(cabeloId!=='careca'){
-    if(cabeloId==='longo'||cabeloId==='rabo'){
-      const cabelo=new THREE.Mesh(new THREE.SphereGeometry(5.5,16,12,0,Math.PI*2,0,Math.PI*0.75),matCabelo);cabelo.position.y=34.4;cabecaG.add(cabelo);
-      if(cabeloId==='rabo'){
-        const rabo=new THREE.Mesh(new THREE.CapsuleGeometry(1.6,7,4,8),matCabelo);rabo.position.set(-2,29.5,0);rabo.rotation.z=0.5;cabecaG.add(rabo);
-      }else{
-        const lado1=new THREE.Mesh(new THREE.CapsuleGeometry(1.4,6,4,6),matCabelo);lado1.position.set(1.5,30,2);lado1.rotation.z=-0.2;cabecaG.add(lado1);
-        const lado2=new THREE.Mesh(new THREE.CapsuleGeometry(1.4,6,4,6),matCabelo);lado2.position.set(1.5,30,-2);lado2.rotation.z=0.2;cabecaG.add(lado2);
-      }
-    }else if(cabeloId==='moicano'){
-      const base=new THREE.Mesh(new THREE.SphereGeometry(5.2,14,10,0,Math.PI*2,0,Math.PI/2.5),matCabelo);base.position.y=34.8;cabecaG.add(base);
-      const moicano=new THREE.Mesh(new THREE.BoxGeometry(1.2,4,6),matCabelo);moicano.position.set(0,37.5,0);cabecaG.add(moicano);
+    const touca=(r,y,theta)=>{
+      const m=new THREE.Mesh(new THREE.SphereGeometry(r,18,12,0,Math.PI*2,0,Math.PI*theta),matCabelo);
+      m.position.y=y;cabeloG.add(m);return m;
+    };
+    const tras=(r,y,theta)=>{
+      const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12,Math.PI*1.5,Math.PI,0,Math.PI*theta),matCabelo);
+      m.position.set(-0.3,y,0);cabeloG.add(m);return m;
+    };
+    if(cabeloId==='moicano'){
+      touca(5.2,34.8,0.4);
+      const moicano=new THREE.Mesh(new THREE.BoxGeometry(1.2,4,6),matCabelo);moicano.position.set(0,37.5,0);cabeloG.add(moicano);
     }else if(cabeloId==='espigao'){
-      const base=new THREE.Mesh(new THREE.SphereGeometry(5.25,14,10,0,Math.PI*2,0,Math.PI/2.3),matCabelo);base.position.y=34.6;cabecaG.add(base);
+      touca(5.25,34.6,0.44);
       for(let i=0;i<5;i++){
         const esp=new THREE.Mesh(new THREE.ConeGeometry(0.6,2.5,6),matCabelo);
         const a=i*Math.PI*0.4-0.8;
-        esp.position.set(Math.cos(a)*2.2,36.5,Math.sin(a)*2.2);esp.rotation.z=a*0.3;cabecaG.add(esp);
+        esp.position.set(Math.cos(a)*2.2,36.5,Math.sin(a)*2.2);esp.rotation.z=a*0.3;cabeloG.add(esp);
       }
     }else if(cabeloId==='franja'){
-      const cabelo=new THREE.Mesh(new THREE.SphereGeometry(5.35,16,12,0,Math.PI*2,0,Math.PI*0.6),matCabelo);cabelo.position.y=34.8;cabecaG.add(cabelo);
-      const franja=new THREE.Mesh(new THREE.BoxGeometry(4.5,1.8,1.2),matCabelo);franja.position.set(3.2,35.8,0);cabecaG.add(franja);
+      touca(5.15,34.9,0.5);
+      tras(5.15,34.9,0.6);
+      const franja=new THREE.Mesh(new THREE.BoxGeometry(4.2,1.6,1.2),matCabelo);franja.position.set(3.3,36.0,0);cabeloG.add(franja);
+    }else if(cabeloId==='longo'||cabeloId==='rabo'){
+      touca(5.15,34.9,0.5);
+      tras(5.2,34.9,0.85);
+      if(cabeloId==='rabo'){
+        const rabo=new THREE.Mesh(new THREE.CapsuleGeometry(1.6,7,4,8),matCabelo);rabo.position.set(-3.4,30,0);rabo.rotation.z=0.5;cabeloG.add(rabo);
+      }else{
+        const lado1=new THREE.Mesh(new THREE.CapsuleGeometry(1.4,6,4,6),matCabelo);lado1.position.set(-0.6,30.5,3.6);lado1.rotation.z=-0.2;cabeloG.add(lado1);
+        const lado2=new THREE.Mesh(new THREE.CapsuleGeometry(1.4,6,4,6),matCabelo);lado2.position.set(-0.6,30.5,-3.6);lado2.rotation.z=0.2;cabeloG.add(lado2);
+      }
+    }else if(cabeloId==='medio'){
+      touca(5.15,34.9,0.5);
+      tras(5.15,34.9,0.66);
     }else{
-      const altura=cabeloId==='medio'?0.65:0.5;
-      const cabelo=new THREE.Mesh(new THREE.SphereGeometry(5.3,16,10,0,Math.PI*2,0,Math.PI*altura),matCabelo);cabelo.position.y=35.0;cabecaG.add(cabelo);
+      touca(5.15,34.9,0.5);
     }
   }
 
@@ -1536,21 +1550,22 @@ function criarMesh(cor,corCalca,wcor,genero='m',cabeloId='curto',roupaId='padrao
   }
 
   // Boné / Chapéu
+  const boneG=new THREE.Group();boneG.name='bone';cabecaG.add(boneG);
   if(boneId&&boneId!=='nenhum'){
     const matBone=new THREE.MeshStandardMaterial({color:corCorpo,roughness:0.9,metalness:0});
     if(boneId==='bone'||boneId==='bone_invertido'){
-      const copa=new THREE.Mesh(new THREE.SphereGeometry(5.3,14,10,0,Math.PI*2,0,Math.PI/2.2),matBone);copa.position.y=35.4;cabecaG.add(copa);
+      const copa=new THREE.Mesh(new THREE.SphereGeometry(5.3,14,10,0,Math.PI*2,0,Math.PI/2.2),matBone);copa.position.y=35.4;boneG.add(copa);
       const abaBone=new THREE.Mesh(new THREE.BoxGeometry(5.5,0.6,5.5),matBone);
       if(boneId==='bone_invertido')abaBone.position.set(-4.5,35.2,0);
       else abaBone.position.set(5.2,35.2,0);
-      cabecaG.add(abaBone);
+      boneG.add(abaBone);
     }else if(boneId==='bucket'){
-      const copa=new THREE.Mesh(new THREE.CylinderGeometry(4.2,5.5,3.5,16),matBone);copa.position.y=36.5;cabecaG.add(copa);
-      const abaB=new THREE.Mesh(new THREE.CylinderGeometry(6.5,6.5,0.4,16),matBone);abaB.position.y=34.8;cabecaG.add(abaB);
+      const copa=new THREE.Mesh(new THREE.CylinderGeometry(4.2,5.5,3.5,16),matBone);copa.position.y=36.5;boneG.add(copa);
+      const abaB=new THREE.Mesh(new THREE.CylinderGeometry(6.5,6.5,0.4,16),matBone);abaB.position.y=35.1;boneG.add(abaB);
     }else if(boneId==='boina'){
-      const boina=new THREE.Mesh(new THREE.SphereGeometry(4.8,14,10),matBone);boina.position.y=36.2;boina.scale.set(1,0.45,1);cabecaG.add(boina);
+      const boina=new THREE.Mesh(new THREE.SphereGeometry(4.8,14,10),matBone);boina.position.y=37.0;boina.scale.set(1,0.45,1);boneG.add(boina);
     }else if(boneId==='bandana'){
-      const band=new THREE.Mesh(new THREE.TorusGeometry(5.0,0.6,8,16),matBone);band.position.y=35.0;band.rotation.x=Math.PI/2;cabecaG.add(band);
+      const band=new THREE.Mesh(new THREE.TorusGeometry(5.0,0.6,8,16),matBone);band.position.y=35.55;band.rotation.x=Math.PI/2;boneG.add(band);
     }
   }
 
